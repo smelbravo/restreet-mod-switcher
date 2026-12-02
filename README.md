@@ -1,5 +1,7 @@
 # ReStreet Mod Switcher
 
+<a href="https://recomplauncher.com"><picture><source media="(prefers-color-scheme: dark)" srcset="https://recomplauncher.com/assets/press/launcher/badge-light.svg"><img alt="Get it on RecompLauncher" src="https://recomplauncher.com/assets/press/launcher/badge-dark.svg" height="48"></picture></a>
+
 [English](#english) · [Português de Portugal](#português-de-portugal) · [Español](#español)
 
 [Mod Switcher Discord / Discord do Mod Switcher](https://discord.gg/6S6dftU3ww) · [ReStreet on Thunderstore / ReStreet no Thunderstore](https://thunderstore.io/c/restreet/)
@@ -7,6 +9,10 @@
 ## English
 
 ReStreet Mod Switcher is a Windows launcher fork of [SamuelitoDaVila’s ReStreet](https://github.com/samuelit0davila/fifa-street-pc-port), the PC port of FIFA Street (2012). Use **Mods → Profiles** to switch between **Vanilla** and your installed mods. Each mod runs offline with its own game folder and World Tour saves.
+
+### Play with RecompLauncher
+
+Use the **Windows x64 portable ZIP** from this fork’s releases. In RecompLauncher, add the extracted folder with **Developer tools → Add a build**, then choose your FIFA Street (2012) Xbox 360 ISO in Easy Setup. Enable the verified ReStreet base download and allow room for both the extracted game and a local ISO copy for future rebuilds. **Play** starts the selected profile. Open `FifaStreetLauncher.exe` from the extracted folder to install or switch mods. For a managed install, saves are in `recompdata/saves` and mods are in `recompdata/Mods`.
 
 ### Install from GitHub Releases
 
@@ -54,6 +60,10 @@ In v0.2.0, select **Vanilla** and open **Online** to set your nickname and regio
 
 O ReStreet Mod Switcher é um fork para Windows do [ReStreet de SamuelitoDaVila](https://github.com/samuelit0davila/fifa-street-pc-port), o port de FIFA Street (2012) para PC. Usa **Mods → Perfis** para alternar entre **Vanilla** e os mods instalados. Cada mod arranca offline com a sua própria pasta de jogo e dados do Tour Mundial.
 
+### Jogar com o RecompLauncher
+
+Usa o **ZIP portátil para Windows x64** das releases deste fork. No RecompLauncher, adiciona a pasta extraída em **Developer tools → Add a build** e seleciona o ISO de FIFA Street (2012) para Xbox 360 no Easy Setup. Autoriza a transferência verificada da base ReStreet e reserva espaço para o jogo extraído e uma cópia local do ISO para futuras atualizações. O botão **Jogar** arranca o perfil selecionado. Abre o `FifaStreetLauncher.exe` da pasta extraída para instalar ou mudar de mod. Os saves ficam em `recompdata/saves` e os mods em `recompdata/Mods`.
+
 ### Instalar a partir das Releases do GitHub
 
 1. Descarrega **ReStreet-Mod-Switcher-Setup.exe** das [releases para Windows](https://github.com/smelbravo/restreet-mod-switcher/releases).
@@ -99,6 +109,10 @@ Na v0.2.0, seleciona **Vanilla** e abre **Online** para definires o teu nick e a
 ## Español
 
 ReStreet Mod Switcher es un fork para Windows del launcher de ReStreet, la adaptación de FIFA Street (2012) para PC. Usa **Mods → Perfiles** para alternar entre **Vanilla** y los mods instalados. Cada mod se ejecuta sin conexión con su propia carpeta de juego y sus propias partidas guardadas de World Tour. [ReStreet de SamuelitoDaVila](https://github.com/samuelit0davila/fifa-street-pc-port)
+
+### Jugar con RecompLauncher
+
+Usa el **ZIP portátil para Windows x64** publicado en las releases de este fork. En RecompLauncher, añade la carpeta extraída con **Developer tools → Add a build** y elige tu ISO de FIFA Street (2012) para Xbox 360 en Easy Setup. Autoriza la descarga verificada de la base de ReStreet y reserva espacio para el juego extraído y una copia local de la ISO para futuras actualizaciones. **Jugar** inicia el perfil seleccionado. Abre `FifaStreetLauncher.exe` desde la carpeta extraída para instalar o cambiar de mod. Las partidas se guardan en `recompdata/saves` y los mods en `recompdata/Mods`.
 
 ### Instalar desde GitHub Releases
 
