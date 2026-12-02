@@ -5,16 +5,12 @@ using System.Diagnostics;
 using System.IO;
 using System.IO.Compression;
 using System.Linq;
-using System.Net;
 using System.Reflection;
-using System.Security.Cryptography;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 
 internal static class SwitcherSetup
 {
-    private const string SetupUrl = "https://github.com/samuelit0davila/fifa-street-pc-port/releases/download/v2.1.5-online-beta/ReStreet-2.1.5-Setup.exe";
-    private const string SetupHash = "51A69D52DCDFB4207B15292A67DB8E155D8BA4EA5A35AC0BEDD157CB2EE37DEE";
     internal const string LauncherName = "FifaStreetLauncher.exe";
 
     [STAThread]
@@ -87,20 +83,7 @@ internal static class SwitcherSetup
         try
         {
             Directory.CreateDirectory(workspace);
-            var setup = Path.Combine(workspace, "ReStreet-Setup.exe");
-            ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
-            using (var client = new WebClient())
-            {
-                client.Headers[HttpRequestHeader.UserAgent] = "ReStreet-Mod-Switcher-Setup";
-                client.DownloadProgressChanged += (source, progress) =>
-                    report("Downloading the ReStreet base installer… " + progress.ProgressPercentage + "%", progress.ProgressPercentage);
-                report("Downloading the ReStreet base installer…", null);
-                await client.DownloadFileTaskAsync(new Uri(SetupUrl), setup);
-            }
-            report("Verifying the download…", null);
-            await Task.Run(() => VerifySetup(setup));
-            report("Extracting FIFA Street from your ISO. This may take several minutes.", null);
-            await Task.Run(() => InstallBase(setup, iso, destination));
+            await ReStreetBaseSetup.InstallAsync(destination, iso, workspace, report);
             report("Installing the Mod Switcher launcher…", null);
             await Task.Run(() => ExtractLauncher(destination));
         }
@@ -110,69 +93,11 @@ internal static class SwitcherSetup
         }
     }
 
-    private static void VerifySetup(string setup)
-    {
-        using (var file = File.OpenRead(setup))
-        using (var sha = SHA256.Create())
-            if (!string.Equals(BitConverter.ToString(sha.ComputeHash(file)).Replace("-", ""), SetupHash, StringComparison.Ordinal))
-                throw new InvalidDataException("The downloaded ReStreet installer failed SHA-256 verification.");
-    }
-
-    private static void InstallBase(string setup, string iso, string destination)
-    {
-        var target = destination.TrimEnd(Path.DirectorySeparatorChar);
-        var logPath = target + ".iso-install-test.log";
-        var args = "--iso-install-test \"" + iso + "\" \"" + target + "\" Player";
-        var startInfo = new ProcessStartInfo(setup, args)
-        {
-            UseShellExecute = false,
-            CreateNoWindow = true,
-            RedirectStandardError = true
-        };
-        using (var process = Process.Start(startInfo))
-        {
-            var standardError = process.StandardError.ReadToEnd();
-            process.WaitForExit();
-            if (process.ExitCode != 0)
-                throw new IOException(DescribeBaseFailure(process.ExitCode, standardError, logPath));
-
-            if (!File.Exists(Path.Combine(destination, "Binaries", "fifastreet.exe")) ||
-                !File.Exists(Path.Combine(destination, "Game", "default.xex")))
-                throw new IOException("ReStreet setup did not create the expected game files.\n\nInstallation log: " + logPath);
-        }
-    }
-
-    private static string DescribeBaseFailure(int exitCode, string standardError, string logPath)
-    {
-        var message = "ReStreet setup failed (exit code " + exitCode + ").";
-        if (!string.IsNullOrWhiteSpace(standardError))
-        {
-            using (var reader = new StringReader(standardError.Trim()))
-                message += "\n\n" + reader.ReadLine();
-
-            if (standardError.IndexOf(logPath, StringComparison.OrdinalIgnoreCase) >= 0)
-                return message + "\n\nChoose a new empty installation folder inside a folder you can write to.";
-        }
-
-        if (File.Exists(logPath))
-        {
-            string error = null;
-            try
-            {
-                foreach (var line in File.ReadLines(logPath))
-                    if (line.StartsWith("ERROR:", StringComparison.Ordinal)) error = line;
-            }
-            catch (IOException) { }
-            catch (UnauthorizedAccessException) { }
-
-            if (error != null) message += "\n\n" + error;
-            message += "\n\nInstallation log: " + logPath;
-        }
-        return message;
-    }
-
     private static void RequireInstallation(string destination)
     {
+        if (Environment.GetEnvironmentVariable("RECOMPLAUNCHER") == "1" ||
+            File.Exists(Path.Combine(destination, "recomplauncher.json")))
+            throw new IOException("RecompLauncher keeps this installation up to date.");
         var launcher = Path.Combine(destination, LauncherName);
         var page = Path.Combine(destination, "ui", "launcher.html");
         EnsureOrdinaryPath(launcher);

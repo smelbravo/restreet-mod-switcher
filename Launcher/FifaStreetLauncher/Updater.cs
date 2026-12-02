@@ -29,6 +29,7 @@ public partial class LauncherForm
     // 60 requests an hour per address) until one is found.
     private void StartUpdateChecks()
     {
+        if (RecompSetup.Managed) return;
         _ = CheckForUpdateAsync();
         updateTimer = new System.Windows.Forms.Timer { Interval = 2 * 60 * 60 * 1000 };
         updateTimer.Tick += (_, _) => { if (pendingUpdate == null) _ = CheckForUpdateAsync(); };
@@ -47,7 +48,7 @@ public partial class LauncherForm
     // Sets pendingUpdate when GitHub has a newer release with a patch; true when it did.
     private async Task<bool> FindUpdateAsync(CancellationToken cancel = default)
     {
-        if (Environment.GetEnvironmentVariable("RESTREET_NO_UPDATE") == "1") return false;
+        if (RecompSetup.Managed || Environment.GetEnvironmentVariable("RESTREET_NO_UPDATE") == "1") return false;
         try
         {
             using var doc = JsonDocument.Parse(await UpdateHttp.GetStringAsync(ReleasesApi, cancel));
@@ -92,7 +93,7 @@ public partial class LauncherForm
 
     private async Task OfferUpdateAsync()
     {
-        if (pendingUpdate is not { } u) return;
+        if (RecompSetup.Managed || pendingUpdate is not { } u) return;
         if (PageConnected)
         {
             PostToPage(new { type = "update", version = u.Version, notes = u.Notes });
@@ -113,7 +114,7 @@ public partial class LauncherForm
 
     private async Task InstallUpdateAsync()
     {
-        if (pendingUpdate is not { } u || updating) return;
+        if (RecompSetup.Managed || pendingUpdate is not { } u || updating) return;
         if (thunderstoreInstalling || uninstallingMod)
         {
             ReportUpdateError("Wait for the mod operation to finish before updating.");

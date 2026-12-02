@@ -26,7 +26,7 @@ public partial class LauncherForm : Form, ISceneHost, IUiScaled
         var running = Process.GetProcessesByName("ReStreetAssetExplorer");
         foreach (var process in running) process.Dispose();
         if (running.Length > 0) return;
-        string tool = Path.Combine(AppContext.BaseDirectory, "tools", "ReStreetAssetExplorer.exe");
+        string tool = Path.Combine(RecompSetup.BaseRoot, "tools", "ReStreetAssetExplorer.exe");
         if (!File.Exists(tool)) return;
         try
         {
@@ -112,6 +112,8 @@ public partial class LauncherForm : Form, ISceneHost, IUiScaled
     private bool gameRunning;
     private Process? gameProcess;  // the game this launcher started, while it runs
     private bool closeAfterGame;
+    internal int DirectExitCode { get; private set; } = 1;
+    private bool ManagedDirectPlay { get; set; }
     private DiscordPresence? discord;
     private System.Windows.Forms.Timer? presenceTimer;
     private string? changedDisplay;
@@ -120,7 +122,7 @@ public partial class LauncherForm : Form, ISceneHost, IUiScaled
     private bool compatibilityVisible;
 
     private string SettingsPath =>
-        Path.Combine(AppContext.BaseDirectory, "settings.json");
+        Path.Combine(RecompSetup.UserRoot, "settings.json");
 
     public LauncherForm()
     {
@@ -158,7 +160,12 @@ public partial class LauncherForm : Form, ISceneHost, IUiScaled
         // Stay invisible until the new page has loaded, so the classic controls underneath never flash on screen.
         if (Environment.GetEnvironmentVariable("RESTREET_CLASSIC_UI") != "1") Opacity = 0;
         // Direct play asks for updates itself, before the game starts (StartDirect).
-        Shown += (_, _) => { InitGlassUi(); if (!closeAfterGame) { StartUpdateChecks(); BeginInvoke(WarnOneDriveOnce); } };
+        Shown += (_, _) =>
+        {
+            if (ManagedDirectPlay) return;
+            InitGlassUi();
+            if (!closeAfterGame) { StartUpdateChecks(); BeginInvoke(WarnOneDriveOnce); }
+        };
     }
 
     // Layout on an 8 px grid (design pixels, window 1250 x 720): left column margin 48; glass sheet
@@ -246,7 +253,7 @@ public partial class LauncherForm : Form, ISceneHost, IUiScaled
     {
         try
         {
-            string path = Path.Combine(AppContext.BaseDirectory, "online.json");
+            string path = Path.Combine(RecompSetup.UserRoot, "online.json");
             if (!File.Exists(path)) return null;
             using var doc = JsonDocument.Parse(File.ReadAllText(path));
             string? server = doc.RootElement.TryGetProperty("server", out var s) ? s.GetString() : null;
@@ -677,13 +684,14 @@ displayModeBox.SelectedIndexChanged += (_, _) => { UpdateRefreshRates(); UpdateS
     private void LoadDefaults()
     {
         // 1.5.5 layout: Binaries\ (exe, DLLs, Logs) and Game\ (the game's files); older installs had Game\ + GameData\.
-        bool oldLayout = !Directory.Exists(Path.Combine(AppContext.BaseDirectory, "Binaries")) &&
-            Directory.Exists(Path.Combine(AppContext.BaseDirectory, "GameData"));
+        string gameBase = RecompSetup.BaseRoot;
+        bool oldLayout = !Directory.Exists(Path.Combine(gameBase, "Binaries")) &&
+            Directory.Exists(Path.Combine(gameBase, "GameData"));
         exePathBox.Text =
-            Path.Combine(AppContext.BaseDirectory, oldLayout ? "Game" : "Binaries", "fifastreet.exe");
+            Path.Combine(gameBase, oldLayout ? "Game" : "Binaries", "fifastreet.exe");
 
         gamePathBox.Text =
-            Path.Combine(AppContext.BaseDirectory, oldLayout ? "GameData" : "Game");
+            Path.Combine(gameBase, oldLayout ? "GameData" : "Game");
 
         displayModeBox.Items.AddRange(new object[]
         {
@@ -1075,6 +1083,7 @@ displayModeBox.SelectedIndexChanged += (_, _) => { UpdateRefreshRates(); UpdateS
     public void StartDirect()
     {
         closeAfterGame = true;
+        ManagedDirectPlay = RecompSetup.Managed;
         ShowInTaskbar = false;
         Opacity = 0;
         StartPosition = FormStartPosition.Manual;
@@ -1147,11 +1156,14 @@ displayModeBox.SelectedIndexChanged += (_, _) => { UpdateRefreshRates(); UpdateS
     {
         if (launchingGame || gameRunning || OtherGameFromHere() is not null) {
             ShowError("ReStreet is already running.");
+            if (ManagedDirectPlay) Close();
             return;
         }
         string? temporaryLocale = null;
+        FileStream? playLock = null;
         try
         {
+            if (RecompSetup.DataRoot != null) playLock = RecompSetup.LockData();
             string exe = exePathBox.Text.Trim();
             launchingGame = true;
             bool modded = UseMod;
@@ -1258,10 +1270,7 @@ displayModeBox.SelectedIndexChanged += (_, _) => { UpdateRefreshRates(); UpdateS
             };
 
 
-            string logsDir = Path.Combine(
-                Path.GetDirectoryName(exe)!,
-                "Logs"
-            );
+            string logsDir = GameLogsDirectory(exe);
 
             Directory.CreateDirectory(logsDir);
 
@@ -1280,7 +1289,7 @@ displayModeBox.SelectedIndexChanged += (_, _) => { UpdateRefreshRates(); UpdateS
             // The REX_* variables set here therefore win over the TOML file.
 
             startInfo.Environment["REX_GAME_DATA_ROOT"] = gameRoot;
-            if (modded)
+            if (modded || RecompSetup.DataRoot != null)
             {
                 string saveRoot = ProfileSavesRoot();
                 Directory.CreateDirectory(saveRoot);
@@ -1439,6 +1448,8 @@ startInfo.Environment["REX_DRAW_RESOLUTION_SCALE_Y"] =
             // Mantemos game_data_root também como argumento porque esta
             // aplicação já confirmou que o aceita diretamente.
             startInfo.ArgumentList.Add($"--game_data_root={gameRoot}");
+            if (RecompSetup.DataRoot is { } data)
+                startInfo.ArgumentList.Add($"--cache_root={Path.Combine(data, "cache", "runtime")}");
 
             // Settings and the diagnostic summary are conveniences: a read-only install folder must not
             // prevent the game from starting.
@@ -1477,7 +1488,7 @@ startInfo.Environment["REX_DRAW_RESOLUTION_SCALE_Y"] =
 
             // Discord live state: the game DLL writes "mode=<key>" to this file (presence_state.cpp).
             // A file left over from the last session would show a stale mode, so start from none.
-            var presenceConfig = PresenceConfig.Load(AppContext.BaseDirectory);
+            var presenceConfig = PresenceConfig.Load(RecompSetup.BaseRoot);
             if (presenceConfig.Usable && ResolveStateFile(presenceConfig.StateFile) is { } presenceFile)
             {
                 try { File.Delete(presenceFile); }
@@ -1506,6 +1517,7 @@ startInfo.Environment["REX_DRAW_RESOLUTION_SCALE_Y"] =
                               internalResolutionScale, gpuBox.Text,
                               GameLanguageIds[Math.Max(0, gameLanguageBox.SelectedIndex)]);
                 await process.WaitForExitAsync();
+                DirectExitCode = process.ExitCode;
                 OnSessionEnded(perfReport, logFile, perfSettings, process.ExitCode);
                 UpdateStatus(ReadyText(), true);
                 SuggestD3D12AfterVulkanCrash(graphicsApi, process.ExitCode, DateTime.UtcNow - started);
@@ -1515,7 +1527,8 @@ startInfo.Environment["REX_DRAW_RESOLUTION_SCALE_Y"] =
         {
             UpdateStatus("Launch failed", false);
 
-            MessageBox.Show(
+            if (ManagedDirectPlay) Console.Error.WriteLine(ex.Message);
+            else MessageBox.Show(
                 ex.Message,
                 "Error starting ReStreet",
                 MessageBoxButtons.OK,
@@ -1534,6 +1547,7 @@ startInfo.Environment["REX_DRAW_RESOLUTION_SCALE_Y"] =
             launchingGame = false;
             gameRunning = false;
             gameProcess = null;
+            playLock?.Dispose();
             if (closeAfterGame) Close();
         }
     }
@@ -1549,7 +1563,7 @@ startInfo.Environment["REX_DRAW_RESOLUTION_SCALE_Y"] =
     {
         try
         {
-            var config = PresenceConfig.Load(AppContext.BaseDirectory);
+            var config = PresenceConfig.Load(RecompSetup.BaseRoot);
             if (!config.Usable) return;
 
             // The card follows the game language chosen in the launcher.
@@ -1717,6 +1731,11 @@ startInfo.Environment["REX_DRAW_RESOLUTION_SCALE_Y"] =
 
     private void ShowError(string message)
     {
+        if (ManagedDirectPlay)
+        {
+            Console.Error.WriteLine(message);
+            return;
+        }
         UpdateStatus("Check your settings", false);
 
         MessageBox.Show(
@@ -1758,10 +1777,7 @@ startInfo.Environment["REX_DRAW_RESOLUTION_SCALE_Y"] =
             return;
         }
 
-        string logs = Path.Combine(
-            Path.GetDirectoryName(exe)!,
-            "Logs"
-        );
+        string logs = GameLogsDirectory(exe);
 
         Directory.CreateDirectory(logs);
 
@@ -1772,6 +1788,10 @@ startInfo.Environment["REX_DRAW_RESOLUTION_SCALE_Y"] =
             UseShellExecute = true
         });
     }
+
+    private static string GameLogsDirectory(string exe) => RecompSetup.DataRoot is { } data
+        ? Path.Combine(data, "logs")
+        : Path.Combine(Path.GetDirectoryName(exe)!, "Logs");
 
     private void OpenGameFolder()
     {
@@ -1836,8 +1856,8 @@ startInfo.Environment["REX_DRAW_RESOLUTION_SCALE_Y"] =
         {
             var settings = new LauncherSettings
             {
-                ExePath = exePathBox.Text,
-                GamePath = gamePathBox.Text,
+                ExePath = RecompSetup.DataRoot == null ? exePathBox.Text : null,
+                GamePath = RecompSetup.DataRoot == null ? gamePathBox.Text : null,
                 Resolution = resolutionBox.Text,
                 RefreshRate = refreshBox.Text,
                 Fullscreen = displayModeBox.SelectedIndex == 0,
@@ -1859,11 +1879,11 @@ startInfo.Environment["REX_DRAW_RESOLUTION_SCALE_Y"] =
                 VRR = vrrBox.Checked,
                 MSAA = msaaBox.Checked,
                 Profile = profileBox.SelectedIndex,
-                ClassicGamePath = classicGamePath,
-                Street2026GamePath = street2026GamePath,
+                ClassicGamePath = StoreModPath(classicGamePath),
+                Street2026GamePath = StoreModPath(street2026GamePath),
                 ManualModSetup = manualModSetup,
                 RemovedManualProfiles = removedManualProfiles.ToArray(),
-                ThunderstoreProfiles = communityProfiles.Values.ToArray(),
+                ThunderstoreProfiles = communityProfiles.Values.Select(profile => profile with { GamePath = StoreModPath(profile.GamePath) }).ToArray(),
                 ModProfile = modProfile,
                 OnlineMode = onlineModeBox.Checked
             };
@@ -1879,6 +1899,7 @@ startInfo.Environment["REX_DRAW_RESOLUTION_SCALE_Y"] =
             string pendingPath = SettingsPath + "." + Guid.NewGuid().ToString("N") + ".tmp";
             try
             {
+                if (RecompSetup.DataRoot is { } data) Directory.CreateDirectory(data);
                 File.WriteAllText(pendingPath, json);
                 File.Move(pendingPath, SettingsPath, overwrite: true);
             }
@@ -1900,6 +1921,7 @@ startInfo.Environment["REX_DRAW_RESOLUTION_SCALE_Y"] =
         {
             if (!File.Exists(SettingsPath))
             {
+                if (RecompSetup.DataRoot != null) onlineModeBox.Checked = false;
                 LoadModProfiles(new LauncherSettings());
                 return;
             }
@@ -1916,8 +1938,11 @@ startInfo.Environment["REX_DRAW_RESOLUTION_SCALE_Y"] =
             gameLanguageBox.SelectedIndex = Math.Max(0, languageIndex);
 
             // A saved path that no longer exists (the folders moved to the 1.5.5 layout) gives way to the default.
-            if (settings.ExePath != null && File.Exists(settings.ExePath)) exePathBox.Text = settings.ExePath;
-            if (settings.GamePath != null && Directory.Exists(settings.GamePath)) gamePathBox.Text = settings.GamePath;
+            if (RecompSetup.DataRoot == null)
+            {
+                if (settings.ExePath != null && File.Exists(settings.ExePath)) exePathBox.Text = settings.ExePath;
+                if (settings.GamePath != null && Directory.Exists(settings.GamePath)) gamePathBox.Text = settings.GamePath;
+            }
             LoadModProfiles(settings);
 
             displayModeBox.SelectedIndex =

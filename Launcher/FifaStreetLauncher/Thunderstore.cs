@@ -27,7 +27,7 @@ public partial class LauncherForm
     private Dictionary<string, ThunderstorePackage> thunderstorePackages = new();
     private bool thunderstoreLoading;
     private bool thunderstoreInstalling;
-    private static string ThunderstoreInstallRoot => Path.Combine(AppContext.BaseDirectory, "Mods", "Thunderstore");
+    private static string ThunderstoreInstallRoot => Path.Combine(RecompSetup.UserRoot, "Mods", "Thunderstore");
     private static FileStream LockThunderstoreInstalls() =>
         new(Path.Combine(ThunderstoreInstallRoot, ".install.lock"), FileMode.OpenOrCreate, FileAccess.Write, FileShare.None);
 

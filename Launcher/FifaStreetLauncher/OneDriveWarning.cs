@@ -20,6 +20,7 @@ public partial class LauncherForm
 
     private void WarnOneDriveOnce()
     {
+        if (RecompSetup.DataRoot != null) return;
         try
         {
             string marker = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),

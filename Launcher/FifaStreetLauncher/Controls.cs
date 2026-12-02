@@ -39,7 +39,7 @@ public partial class LauncherForm
     public static readonly IReadOnlyDictionary<string, string> DefaultKeys = MouseKeys;
 
     private ControlsSettings? controls;
-    private string ControlsPath => Path.Combine(AppContext.BaseDirectory, "controls.json");
+    private string ControlsPath => Path.Combine(RecompSetup.UserRoot, "controls.json");
 
     private ControlsSettings InputControls()
     {
