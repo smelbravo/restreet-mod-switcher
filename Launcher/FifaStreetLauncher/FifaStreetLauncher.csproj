@@ -6,7 +6,7 @@
     <Nullable>enable</Nullable>
     <UseWindowsForms>true</UseWindowsForms>
     <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
-    <Version>0.3.1</Version>
+    <Version>0.3.2</Version>
     <ApplicationIcon>switcher.ico</ApplicationIcon>
     <Product>ReStreet Mod Switcher</Product>
     <Description>ReStreet Mod Switcher</Description>
@@ -16,6 +16,7 @@
     <EmbeddedResource Include="cover.jpg" LogicalName="cover.jpg" />
     <EmbeddedResource Include="switcher.ico" LogicalName="switcher.ico" />
     <Compile Include="..\..\Installer\FifaStreetSetupTool\ThemeKit.cs" Link="ThemeKit.cs" />
+    <Compile Include="..\..\Installer\ReStreetBaseSetup.cs" Link="ReStreetBaseSetup.cs" />
     <Compile Include="..\..\Installer\FifaStreetSetupTool\ThirdParty\LzxDecoder.cs" Link="ThirdParty\LzxDecoder.cs" />
     <Compile Include="..\..\Tools\ReStreetAssetScan\Textures.cs" Link="Textures.cs" />
     <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.2903.40" />

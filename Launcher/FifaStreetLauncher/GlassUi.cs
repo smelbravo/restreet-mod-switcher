@@ -88,7 +88,7 @@ public partial class LauncherForm
         // Wine/Proton: WebView2 is not reliable there, so the same page opens in the system browser.
         if (RunningOnWine() || Environment.GetEnvironmentVariable("RESTREET_BROWSER_UI") == "1")
         {
-            if (RunningOnWine() && !RunningOnMac()) await EnsureViewerAsync();  // first run on Proton: fetch the viewer once
+            if (!RecompSetup.Managed && RunningOnWine() && !RunningOnMac()) await EnsureViewerAsync();  // first run on Proton: fetch the viewer once
             StartBrowserUi();
             if (browserActive) StartPageServices();
             RevealWindow();
@@ -98,7 +98,9 @@ public partial class LauncherForm
         {
             string ui = Path.Combine(AppContext.BaseDirectory, "ui");
             if (!File.Exists(Path.Combine(ui, "launcher.html"))) { RevealWindow(); return; }
-            string data = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ReStreet", "WebView2");
+            string data = RecompSetup.DataRoot is { } portable
+                ? Path.Combine(portable, "cache", "WebView2")
+                : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ReStreet", "WebView2");
             // A minimized launcher must keep polling at full rate: Chromium otherwise slows the page's timers to once a
             // minute, and a host waiting in a room started the game a minute late (the guest gave up meanwhile).
             var options = new CoreWebView2EnvironmentOptions(
@@ -330,7 +332,7 @@ public partial class LauncherForm
         string exeFolder;
         try { exeFolder = Path.GetDirectoryName(Path.GetFullPath(exePathBox.Text.Trim())) ?? AppContext.BaseDirectory; }
         catch (Exception ex) when (ex is ArgumentException or NotSupportedException or PathTooLongException) { exeFolder = AppContext.BaseDirectory; }
-        return new[] { Path.Combine(AppContext.BaseDirectory, "online.json"), Path.Combine(exeFolder, "online.json") };
+        return new[] { Path.Combine(RecompSetup.UserRoot, "online.json"), Path.Combine(exeFolder, "online.json") };
     }
 
     private PlayerKey.Result ChangeOnlineName(string? name, string? address)

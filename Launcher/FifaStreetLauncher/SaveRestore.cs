@@ -17,6 +17,7 @@ public partial class LauncherForm
 
     // Documents\fifastreet, the game's user data root (RESTREET_SAVES_ROOT points it elsewhere, for tests).
     internal static string SavesRoot() =>
+        RecompSetup.DataRoot is { } data ? Path.Combine(data, "saves") :
         Environment.GetEnvironmentVariable("RESTREET_SAVES_ROOT") is { Length: > 0 } custom
             ? custom
             : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "fifastreet");

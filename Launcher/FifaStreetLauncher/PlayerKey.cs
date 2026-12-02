@@ -23,10 +23,15 @@ internal static class PlayerKey
     private sealed record ConfigChange(string Path, string? Before, string After);
 
     // RESTREET_KEY_BACKUP points the copy elsewhere, for tests.
-    internal static string BackupPath() =>
-        Environment.GetEnvironmentVariable("RESTREET_KEY_BACKUP") is { Length: > 0 } custom
+    internal static string BackupPath()
+    {
+#if WINDOWS
+        if (RecompSetup.DataRoot is { } data) return Path.Combine(data, "player-key.json");
+#endif
+        return Environment.GetEnvironmentVariable("RESTREET_KEY_BACKUP") is { Length: > 0 } custom
             ? custom
             : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ReStreet", "player-key.json");
+    }
 
     // At launcher start, with the online.json copies (the first is the one the launcher reads). Makes them and the
     // backup agree; online.json without a key gets a new one so the name can be claimed.

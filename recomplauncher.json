@@ -1,0 +1,117 @@
+{
+  "$schema": "https://recomplauncher.com/schema/recomplauncher.json",
+  "format": 1,
+  "name": "ReStreet Mod Switcher",
+  "repo": "smelbravo/restreet-mod-switcher",
+  "inputs": [
+    {
+      "id": "game",
+      "role": "game",
+      "label": "Your FIFA Street (2012) Xbox 360 disc image (.iso)",
+      "formats": [{ "type": "file", "extensions": ["iso"] }],
+      "check": { "ids": ["4541097B"] },
+      "dumps": [
+        { "name": "USA, Europe (En,Fr,De,Es,It)", "size": 7838695424, "crc32": "b3e48e44" }
+      ]
+    }
+  ],
+  "start": {
+    "program": ["FifaStreetLauncher.exe"],
+    "args": ["--play"]
+  },
+  "prepare": {
+    "program": ["FifaStreetLauncher.exe"],
+    "args": ["--prepare", "--game={input:game}"],
+    "label": "Preparing the ReStreet base from your FIFA Street disc",
+    "done": [
+      "{data}/base/prepared.json",
+      "{data}/base/Binaries/fifastreet.exe",
+      "{data}/base/Game/default.xex",
+      "{data}/base/Game/data0.big"
+    ],
+    "keeps_copy": true,
+    "options": [
+      {
+        "id": "download_base",
+        "label": "Download the ReStreet base from GitHub",
+        "note": "The download is verified. Setup keeps a local copy of your ISO for future rebuilds.",
+        "args": ["--download-base"],
+        "default": false,
+        "required": true
+      }
+    ]
+  },
+  "config": [
+    {
+      "id": "main",
+      "format": "json",
+      "file": [{ "path": "{data}/settings.json" }],
+      "new": { "OnlineMode": "false" }
+    },
+    {
+      "id": "video",
+      "format": "toml",
+      "file": [{ "path": "{data}/base/Binaries/fifastreet.toml" }],
+      "new": {
+        "fullscreen": "true",
+        "resolucion_interna": "\"1\"",
+        "sincronia_vertical": "false"
+      }
+    }
+  ],
+  "settings": [
+    {
+      "id": "renderer",
+      "label": "Graphics API",
+      "group": "Video",
+      "choices": [
+        { "label": "Direct3D 12", "set": { "GraphicsApi": "0" } },
+        { "label": "Vulkan", "set": { "GraphicsApi": "1" } }
+      ],
+      "defaults": { "GraphicsApi": "0" }
+    },
+    {
+      "id": "window",
+      "label": "Window mode",
+      "group": "Video",
+      "in": "video",
+      "choices": [
+        { "label": "Fullscreen", "set": { "fullscreen": "true" } },
+        { "label": "Windowed", "set": { "fullscreen": "false" } }
+      ],
+      "defaults": { "fullscreen": "true" }
+    },
+    {
+      "id": "resolution",
+      "label": "Internal resolution",
+      "help": "Higher resolutions sharpen the picture and use more GPU power.",
+      "group": "Video",
+      "in": "video",
+      "choices": [
+        { "label": "720p (1×)", "set": { "resolucion_interna": "\"1\"" } },
+        { "label": "1440p (2×)", "set": { "resolucion_interna": "\"2\"" } },
+        { "label": "2160p (3×)", "set": { "resolucion_interna": "\"3\"" } },
+        { "label": "2880p (4×)", "set": { "resolucion_interna": "\"4\"" } }
+      ],
+      "defaults": { "resolucion_interna": "\"1\"" }
+    },
+    {
+      "id": "vsync",
+      "label": "VSync",
+      "group": "Video",
+      "in": "video",
+      "choices": [
+        { "label": "Off", "set": { "sincronia_vertical": "false" } },
+        { "label": "On", "set": { "sincronia_vertical": "true" } }
+      ],
+      "defaults": { "sincronia_vertical": "false" }
+    }
+  ],
+  "saves": ["{data}/saves"],
+  "folders": {
+    "game": [{ "path": "{data}/base" }],
+    "saves": [{ "path": "{data}/saves" }],
+    "logs": [{ "path": "{data}/logs" }],
+    "mods": [{ "path": "{data}/Mods" }]
+  }
+}

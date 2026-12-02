@@ -6,8 +6,9 @@ namespace FifaStreetLauncher;
 internal static class Program
 {
     [STAThread]
-    static void Main(string[] args)
+    static int Main(string[] args)
     {
+        if (RecompSetup.IsPrepare(args)) return RecompSetup.Prepare(args);
         ApplicationConfiguration.Initialize();
         // --preview-lobby <png>: the lobby window with sample players and no server.
         if (args.Length >= 2 && args[0] == "--preview-lobby")
@@ -19,7 +20,7 @@ internal static class Program
             using var shot = new System.Drawing.Bitmap(lobby.Width, lobby.Height);
             lobby.DrawToBitmap(shot, new System.Drawing.Rectangle(System.Drawing.Point.Empty, lobby.Size));
             shot.Save(args[1]);
-            return;
+            return 0;
         }
         // --preview-friends <png>: the friends window with sample rows and no server (127.0.0.1 refuses the connection).
         if (args.Length >= 2 && args[0] == "--preview-friends")
@@ -31,7 +32,7 @@ internal static class Program
             using var shot = new System.Drawing.Bitmap(friends.Width, friends.Height);
             friends.DrawToBitmap(shot, new System.Drawing.Rectangle(System.Drawing.Point.Empty, friends.Size));
             shot.Save(args[1]);
-            return;
+            return 0;
         }
         if (args.Length >= 2 && args[0] == "--preview")
         {
@@ -46,7 +47,7 @@ internal static class Program
             using var bitmap = new System.Drawing.Bitmap(form.Width, form.Height);
             form.DrawToBitmap(bitmap, new System.Drawing.Rectangle(System.Drawing.Point.Empty, form.Size));
             bitmap.Save(args[1]);
-            return;
+            return 0;
         }
         if (Array.Exists(args, a => a.Equals("--play", StringComparison.OrdinalIgnoreCase)))
         {
@@ -54,8 +55,9 @@ internal static class Program
             var direct = new LauncherForm();
             direct.StartDirect();
             Application.Run(direct);
-            return;
+            return RecompSetup.Managed ? direct.DirectExitCode : 0;
         }
         Application.Run(new LauncherForm());
+        return 0;
     }
 }

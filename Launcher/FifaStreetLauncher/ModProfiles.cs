@@ -21,7 +21,7 @@ public partial class LauncherForm
     private bool launchingGame;
     private bool uninstallingMod;
     private bool ManualModSetupLocked => launchingGame || gameRunning || thunderstoreInstalling || uninstallingMod || updating;
-    private bool UseMod => modProfile != "vanilla" && PageConnected;
+    private bool UseMod => modProfile != "vanilla" && (PageConnected || ManagedDirectPlay);
     private bool IsBuiltInMod => modProfile is "classic" or "street2026";
     private string ModGamePath => modProfile switch
     {
@@ -48,17 +48,18 @@ public partial class LauncherForm
     {
         manualModSetup = settings.ManualModSetup;
         removedManualProfiles.UnionWith((settings.RemovedManualProfiles ?? []).Where(IsManualProfile));
-        classicGamePath = settings.ClassicGamePath ?? "";
-        street2026GamePath = settings.Street2026GamePath ?? "";
+        classicGamePath = ResolveSavedModPath(settings.ClassicGamePath);
+        street2026GamePath = ResolveSavedModPath(settings.Street2026GamePath);
         foreach (var profile in settings.ThunderstoreProfiles ?? [])
         {
             if (profile?.Author is not { } author || profile.Name is not { } name ||
-                !PackageSegment.IsMatch(author) || !PackageSegment.IsMatch(name) ||
-                string.IsNullOrWhiteSpace(profile.GamePath) || !Path.IsPathFullyQualified(profile.GamePath))
+                !PackageSegment.IsMatch(author) || !PackageSegment.IsMatch(name))
                 continue;
             try
             {
-                string path = Path.TrimEndingDirectorySeparator(Path.GetFullPath(profile.GamePath));
+                string path = ResolveSavedModPath(profile.GamePath);
+                if (!Path.IsPathFullyQualified(path)) continue;
+                path = Path.TrimEndingDirectorySeparator(Path.GetFullPath(path));
                 communityProfiles.TryAdd(profile.Id, profile with { GamePath = path });
             }
             catch (Exception ex) when (ex is ArgumentException or NotSupportedException or PathTooLongException)
@@ -76,13 +77,37 @@ public partial class LauncherForm
         modProfile = InstalledMods().FirstOrDefault(mod => mod.Id.Equals(selectedId, StringComparison.OrdinalIgnoreCase))?.Id ?? "vanilla";
     }
 
+    private static string StoreModPath(string path)
+    {
+        if (RecompSetup.DataRoot is not { } data || !Path.IsPathFullyQualified(path)) return path;
+        string mods = Path.Combine(data, "Mods") + Path.DirectorySeparatorChar;
+        return path.StartsWith(mods, StringComparison.OrdinalIgnoreCase) ? Path.GetRelativePath(data, path) : path;
+    }
+
+    private static string ResolveSavedModPath(string? path)
+    {
+        if (string.IsNullOrWhiteSpace(path)) return "";
+        if (RecompSetup.DataRoot is not { } data || Path.IsPathFullyQualified(path)) return path;
+        if (Path.IsPathRooted(path)) return "";
+        try
+        {
+            string full = Path.GetFullPath(path, data);
+            string mods = Path.Combine(data, "Mods") + Path.DirectorySeparatorChar;
+            return full.StartsWith(mods, StringComparison.OrdinalIgnoreCase) ? full : "";
+        }
+        catch (Exception ex) when (ex is ArgumentException or NotSupportedException or PathTooLongException)
+        {
+            return "";
+        }
+    }
+
     private string ResolveBuiltInGameFolder(string profileId, string folder, string configured)
     {
         if (removedManualProfiles.Contains(profileId)) return "";
         if (HasModGameFiles(configured) && !SameGameFolder(configured, gamePathBox.Text.Trim()) &&
             !IsOtherModFolder(configured, profileId))
             return configured;
-        string local = Path.Combine(AppContext.BaseDirectory, "Mods", folder, "Game");
+        string local = Path.Combine(RecompSetup.UserRoot, "Mods", folder, "Game");
         return HasModGameFiles(local) && !SameGameFolder(local, gamePathBox.Text.Trim()) && !IsOtherModFolder(local, profileId)
             ? local
             : "";
@@ -150,7 +175,7 @@ public partial class LauncherForm
     {
         if (!Path.IsPathFullyQualified(mod.Path)) return false;
         string game = Path.TrimEndingDirectorySeparator(Path.GetFullPath(mod.Path));
-        string modsRoot = Path.Combine(AppContext.BaseDirectory, "Mods");
+        string modsRoot = Path.Combine(RecompSetup.UserRoot, "Mods");
         if (mod.Manual)
         {
             if (!SameGameFolder(game, Path.Combine(modsRoot, mod.Id == "classic" ? "Classic" : "2026", "Game")))
@@ -170,7 +195,7 @@ public partial class LauncherForm
 
         try
         {
-            if (OverlapsGameFolder(game, Path.Combine(AppContext.BaseDirectory, "Game")) ||
+            if (OverlapsGameFolder(game, Path.Combine(RecompSetup.BaseRoot, "Game")) ||
                 OverlapsGameFolder(game, gamePathBox.Text.Trim()) ||
                 OverlapsGameFolder(game, exePathBox.Text.Trim()) ||
                 OverlapsGameFolder(game, SavesRoot()) ||

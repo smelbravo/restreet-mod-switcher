@@ -1,0 +1,55 @@
+name: Build portable Mod Switcher
+
+on:
+  workflow_dispatch:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+jobs:
+  portable:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (startsWith(github.event.release.tag_name, 'v') &&
+      !contains(github.event.release.tag_name, '-') &&
+      !(contains(github.event.release.assets.*.name, format('ReStreet-Mod-Switcher-{0}-Windows-x64.zip', github.event.release.tag_name)) &&
+      contains(github.event.release.assets.*.name, format('ReStreet-Mod-Switcher-{0}-Windows-x64.zip.sha256', github.event.release.tag_name))))
+    permissions:
+      contents: write
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+      - name: Build the portable ZIP
+        id: build
+        shell: pwsh
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: |
+          $project = [xml](Get-Content 'Launcher/FifaStreetLauncher/FifaStreetLauncher.csproj' -Raw)
+          $version = $project.Project.PropertyGroup.Version
+          if ($env:RELEASE_TAG -and $env:RELEASE_TAG -ne "v$version") {
+            throw "Release tag $env:RELEASE_TAG must match launcher version v$version."
+          }
+          $zip = "dist/ReStreet-Mod-Switcher-v$version-Windows-x64.zip"
+          ./Installer/BuildSwitcherSetup.ps1 -PortableOutput $zip
+          "zip=$zip" >> $env:GITHUB_OUTPUT
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ReStreet-Mod-Switcher-Windows-x64
+          path: |
+            ${{ steps.build.outputs.zip }}
+            ${{ steps.build.outputs.zip }}.sha256
+          if-no-files-found: error
+      - name: Attach the ZIP to the release
+        if: github.event_name == 'release'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+          PORTABLE_ZIP: ${{ steps.build.outputs.zip }}
+        run: gh release upload $env:RELEASE_TAG $env:PORTABLE_ZIP "$env:PORTABLE_ZIP.sha256"

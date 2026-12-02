@@ -10,10 +10,10 @@ namespace FifaStreetLauncher;
 // server anonymously (a random id per install, no name, no key).
 public partial class LauncherForm
 {
-    private static readonly string PerfPrefsPath = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ReStreet", "perf.json");
-    private static readonly string PerfHistoryPath = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ReStreet", "perf-history.json");
+    private static readonly string PerfDataRoot = RecompSetup.DataRoot ??
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ReStreet");
+    private static readonly string PerfPrefsPath = Path.Combine(PerfDataRoot, "perf.json");
+    private static readonly string PerfHistoryPath = Path.Combine(PerfDataRoot, "perf-history.json");
     private static readonly HttpClient PerfHttp = new() { Timeout = TimeSpan.FromSeconds(8) };
     private string? lastPerfJson;
     private bool perfShareCached = LoadPerfPrefs().Share == true;  // shown on the page every second, read once
