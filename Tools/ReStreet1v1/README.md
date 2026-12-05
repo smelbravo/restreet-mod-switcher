@@ -10,9 +10,21 @@ The local test launches a host and a guest on one PC and uses loopback for the t
 
 The probe reports whether both clients confirmed the peer connection. Record the final score and whether both clients reached the post-match screen separately.
 
+## Test a modded match
+
+Pass `--game-data` with the mod profile's `Game` folder. Both disposable clients load that folder, while the probe still gets the executables from the base installation. Omit the option for Vanilla. The local test uses the default World Tour line-ups.
+
 ## Latest local result
 
 On 2026-12-05, two clients on the same Windows PC played a full Fives match at Venice Canal using the local test service. Both showed 5–3 at half time and 6–7 at full time. Both opened the post-match screen and showed the same team totals for shots, possession, passes, beats and pannas.
+
+A second full match used the Street 2026 profile version 1.0.2 on both clients. Both reported 5–3 at full time with the default World Tour line-ups.
+
+## Matches design for P2P
+
+Keep P2P in Matches as a tab alongside Official. Reuse the existing match form and cards. Give P2P its own open-match list. A room without a password is public. Display password-protected rooms with a lock and prompt for the password before joining.
+
+Show the room's game profile and, for mods, its version. A Vanilla room takes two Vanilla players. A modded room requires the same installed profile and version on both PCs and lets each player choose their team from that profile.
 
 ## Checks for an Internet beta
 

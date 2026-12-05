@@ -1019,7 +1019,7 @@ def guest_server(stack, player):
     return server.server_port
 
 
-def launch(install, binaries, run, label, guest_offset, offline, local_port, session_fixture, invite_test,
+def launch(install, game_data, binaries, run, label, guest_offset, offline, local_port, session_fixture, invite_test,
            server_ip=SERVER_IP, vpn_local=None, *, keyboard=False):
     client = run / label
     binary = binaries / label / "bin"
@@ -1054,7 +1054,7 @@ def launch(install, binaries, run, label, guest_offset, offline, local_port, ses
         "REX_AUDIO_MUTE": "true",
         "REX_GPU_BACKEND": "d3d12",
         "REX_CACHE_ROOT": str(client / "saves" / "cache"),
-        "REX_GAME_DATA_ROOT": str(install / "Game"),
+        "REX_GAME_DATA_ROOT": str(game_data),
         "REX_LOG_FILE": str(client / "game.log"),
         "REX_LOG_LEVEL": "info",
         "REX_LOG_FLUSH_INTERVAL": "1",
@@ -1110,7 +1110,7 @@ def launch(install, binaries, run, label, guest_offset, offline, local_port, ses
     with (client / "console.log").open("wb") as console:
         process = subprocess.Popen(
             [str(binary / "fifastreet.exe"), f"--user_data_root={client / 'saves'}",
-             f"--game_data_root={install / 'Game'}"],
+             f"--game_data_root={game_data}"],
             cwd=binary,
             env=env,
             stdout=console,
@@ -1189,6 +1189,7 @@ def seed_test_room(mode, server_ip=SERVER_IP):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("install", type=Path)
+    parser.add_argument("--game-data", type=Path, help="use this game data folder for both test clients")
     parser.add_argument("--clients", type=int, choices=(1, 2), default=2)
     parser.add_argument("--seconds", type=int,
                         help="time limit after both clients launch (loopback 1v1 has no limit by default)")
@@ -1264,14 +1265,16 @@ def main():
     if args.invite_test and not (args.create_game_test and (args.clients == 2 or args.vpn_role)):
         parser.error("--invite-test requires --create-game-test and two clients")
     install = args.install.resolve()
-    if not (install / "Game" / "default.xex").is_file():
-        parser.error("the install must contain Game/default.xex")
+    game_data = args.game_data.resolve() if args.game_data else install / "Game"
+    if not (game_data / "default.xex").is_file():
+        parser.error("the game data folder must contain default.xex")
     workspace = args.scratch_dir.resolve() if args.scratch_dir else Path(__file__).resolve().parent
     if Path(args.binaries).name != args.binaries or args.binaries in {"", ".", ".."}:
         parser.error("--binaries takes a directory name, not a path")
     binaries = workspace / args.binaries
     labels = {"host": "A", "guest": "B"}.get(args.vpn_role, "AB"[:args.clients])
     prepare_binaries(install, binaries, labels)
+    event(f"Game data for all test clients: {game_data}")
     run_root = workspace
     if args.temp_run:
         local_temp = Path(os.environ["LOCALAPPDATA"]) / "Temp"
@@ -1325,7 +1328,7 @@ def main():
         try:
             if args.room_fixture and serves_room:
                 seed_test_room(args.room_fixture, server_ip)
-            processes.append(launch(install, binaries, run, labels[0], args.guest_port_offset, args.offline,
+            processes.append(launch(install, game_data, binaries, run, labels[0], args.guest_port_offset, args.offline,
                                     adapter_ports[0], args.session_fixture, args.invite_test, server_ip, vpn_local,
                                     keyboard=args.loopback_1v1))
             time.sleep(4)
@@ -1333,7 +1336,7 @@ def main():
                 check_forwarders()
             if len(labels) == 2:
                 time.sleep(max(0, args.launch_gap - 4))
-                processes.append(launch(install, binaries, run, "B", args.guest_port_offset,
+                processes.append(launch(install, game_data, binaries, run, "B", args.guest_port_offset,
                                         args.offline, adapter_ports[1], args.session_fixture, args.invite_test,
                                         keyboard=args.loopback_1v1))
             deadline = time.monotonic() + args.seconds if args.seconds is not None else None
