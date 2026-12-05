@@ -10,6 +10,10 @@ The local test launches a host and a guest on one PC and uses loopback for the t
 
 The probe reports whether both clients confirmed the peer connection. Record the final score and whether both clients reached the post-match screen separately.
 
+## Latest local result
+
+On 2026-12-05, two clients on the same Windows PC played a full Fives match at Venice Canal using the local test service. Both showed 5–3 at half time and 6–7 at full time. Both opened the post-match screen and showed the same team totals for shots, possession, passes, beats and pannas.
+
 ## Checks for an Internet beta
 
 - Implement room creation and joining by code for two players on different networks, independently of the official game servers.
