@@ -20,11 +20,21 @@ On 2026-12-05, two clients on the same Windows PC played a full Fives match at V
 
 A second full match used the Street 2026 profile version 1.0.2 on both clients. Both reported 5–3 at full time with the default World Tour line-ups.
 
-## Matches design for P2P
+## Test P2P rooms from the launcher
 
-Keep P2P in Matches as a tab alongside Official. Reuse the existing match form and cards. Give P2P its own open-match list. A room without a password is public. Display password-protected rooms with a lock and prompt for the password before joining.
+Build the Windows launcher on this branch. Start the catalogue in a dedicated terminal.
 
-Show the room's game profile and, for mods, its version. A Vanilla room takes two Vanilla players. A modded room requires the same installed profile and version on both PCs and lets each player choose their team from that profile.
+```powershell
+python -B .\rooms.py
+```
+
+Set `RESTREET_P2P_ROOMS_URL` to `http://127.0.0.1:29815` in the process that opens the test launcher. Test with separate launcher folders, separate copies of the game executable and separate local player keys.
+
+In Matches, choose Official, P2P or Competitive. The P2P catalogue lists only rooms for the selected profile and version. Public matches allow joining without a password. Private matches show a lock and check the password before opening the team picker. The mod picker reads teams from the active game profile.
+
+The catalogue keeps temporary rooms in memory. It accepts Vanilla and mod profiles with an installed version. A full P2P room shows its two players and selected teams. The launcher-to-game connection and gameplay routing are still in development. Use the local playtest above to exercise the game transport.
+
+On 2026-12-06 the compiled launcher created and removed a Street 2026 1.0.2 room over the local service. The room stayed open while the player viewed the Competitive tab. A separate browser playtest checked the private-room password prompt, an incorrect password, the mod team picker, joining and leaving, and switching between Official, P2P and Competitive. The Competitive server was not needed for this navigation test.
 
 ## Checks for an Internet beta
 

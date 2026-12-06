@@ -7,6 +7,23 @@
   const COL = {'pt-PT': 0, 'pt-BR': 0, es: 1, fr: 2, de: 3, it: 4};
   // English: [Português (Brasil), Español, Français, Deutsch, Italiano]
   const D = {
+    "Official": ["Oficial", "Oficial", "Officiel", "Offiziell", "Ufficiale"],
+    "Match service": ["Serviço de partidas", "Servicio de partidas", "Service de matchs", "Match-Dienst", "Servizio partite"],
+    "Loading P2P rooms…": ["A carregar salas P2P…", "Cargando salas P2P…", "Chargement des salons P2P…", "P2P-Räume werden geladen…", "Caricamento delle stanze P2P…"],
+    "P2P matches are unavailable.": ["As partidas P2P estão indisponíveis.", "Las partidas P2P no están disponibles.", "Les matchs P2P sont indisponibles.", "P2P-Matches sind nicht verfügbar.", "Le partite P2P non sono disponibili."],
+    "No open P2P matches for this profile.": ["Não há partidas P2P abertas para este perfil.", "No hay partidas P2P abiertas para este perfil.", "Aucun match P2P ouvert pour ce profil.", "Keine offenen P2P-Matches für dieses Profil.", "Nessuna partita P2P aperta per questo profilo."],
+    "Your P2P match · waiting for a player": ["A tua partida P2P · à espera de um jogador", "Tu partida P2P · esperando a un jugador", "Votre match P2P · en attente d’un joueur", "Dein P2P-Match · wartet auf einen Spieler", "La tua partita P2P · in attesa di un giocatore"],
+    "Room full · game connection pending": ["Sala cheia · ligação ao jogo pendente", "Sala llena · conexión al juego pendiente", "Salon complet · connexion au jeu en attente", "Raum voll · Spielverbindung ausstehend", "Stanza piena · connessione alla partita in attesa"],
+    "Launching games from P2P rooms is still in development.": ["O arranque de partidas a partir das salas P2P ainda está em desenvolvimento.", "El inicio de partidas desde salas P2P aún está en desarrollo.", "Le lancement de matchs depuis les salons P2P est encore en développement.", "Das Starten von Matches aus P2P-Räumen ist noch in Entwicklung.", "L’avvio delle partite dalle stanze P2P è ancora in sviluppo."],
+    "The P2P room service is not configured.": ["O serviço de salas P2P não está configurado.", "El servicio de salas P2P no está configurado.", "Le service de salons P2P n’est pas configuré.", "Der P2P-Raumdienst ist nicht eingerichtet.", "Il servizio delle stanze P2P non è configurato."],
+    "P2P room service not reachable.": ["O serviço de salas P2P está inacessível.", "No se puede acceder al servicio de salas P2P.", "Impossible de joindre le service de salons P2P.", "Der P2P-Raumdienst ist nicht erreichbar.", "Il servizio delle stanze P2P non è raggiungibile."],
+    "Set your player name in Online settings.": ["Define o teu nome de jogador nas definições Online.", "Configura tu nombre de jugador en los ajustes de conexión.", "Définissez votre nom de joueur dans les paramètres en ligne.", "Lege deinen Spielernamen in den Online-Einstellungen fest.", "Imposta il tuo nome giocatore nelle impostazioni online."],
+    "Select Vanilla or an installed mod with a version.": ["Seleciona Vanilla ou um mod instalado com versão.", "Selecciona Vanilla o un mod instalado con versión.", "Sélectionnez Vanilla ou un mod installé avec une version.", "Wähle Vanilla oder einen installierten Mod mit Versionsangabe.", "Seleziona Vanilla o una mod installata con versione."],
+    "Select the same game profile and mod version as the host.": ["Seleciona o mesmo perfil e a mesma versão do mod do anfitrião.", "Selecciona el mismo perfil y la misma versión del mod del anfitrión.", "Sélectionnez le même profil et la même version du mod que l’hôte.", "Wähle dasselbe Profil und dieselbe Mod-Version wie der Host.", "Seleziona lo stesso profilo e la stessa versione della mod dell’host."],
+    "Wrong password.": ["Palavra-passe errada.", "Contraseña incorrecta.", "Mot de passe incorrect.", "Falsches Passwort.", "Password errata."],
+    "That room is full.": ["Essa sala está cheia.", "Esa sala está llena.", "Ce salon est complet.", "Dieser Raum ist voll.", "Questa stanza è piena."],
+    "That room has closed.": ["Essa sala foi fechada.", "Esa sala se ha cerrado.", "Ce salon a fermé.", "Dieser Raum wurde geschlossen.", "Questa stanza è stata chiusa."],
+    "Leave your current room first.": ["Sai primeiro da sala atual.", "Sal primero de la sala actual.", "Quittez d’abord votre salon actuel.", "Verlasse zuerst deinen aktuellen Raum.", "Esci prima dalla stanza attuale."],
     "Active profile": ["Perfil ativo", "Perfil activo", "Profil actif", "Aktives Profil", "Profilo attivo"],
     "Manage mods": ["Gerenciar mods", "Gestionar mods", "Gérer les mods", "Mods verwalten", "Gestisci mod"],
     "Profiles": ["Perfis", "Perfiles", "Profils", "Profile", "Profili"],
