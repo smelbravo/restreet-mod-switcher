@@ -54,6 +54,10 @@ Tested from full rooms on 2026-12-06 using the installation above. Each pair rea
 
 On 2026-12-06 the compiled launcher created and removed a Street 2026 1.0.2 room over the local service. The room stayed open while the player viewed the Competitive tab. A separate browser playtest checked the private-room password prompt, an incorrect password, the mod team picker, joining and leaving, and switching between Official, P2P and Competitive. The Competitive server was not needed for this navigation test.
 
+## Private two-PC playtest
+
+See [the private two-PC playtest instructions](FRIEND-TEST.md) to prepare a Vanilla match without the official game servers.
+
 ## Checks for an Internet beta
 
 - Implement room creation and joining by code for two players on different networks, independently of the official game servers.

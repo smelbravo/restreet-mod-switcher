@@ -590,8 +590,11 @@ class BlazeProbe(BaseRequestHandler):
                         data += chunk
                     if len(data) == BLAZE_HEADER.size + length:
                         header = (length, component, command, error, flags, sequence)
-                        self.request.sendall(redirector_reply(header, self.server.game_port, self.server.game_ip))
-                        event(f"29813 getServerInstance answered: {self.server.game_ip}:{self.server.game_port}")
+                        game_ip, game_port = self.server.game_ip, self.server.game_port
+                        if self.server.guest_endpoint and self.client_address[0] == self.server.guest_endpoint[0]:
+                            _, game_ip, game_port = self.server.guest_endpoint
+                        self.request.sendall(redirector_reply(header, game_port, game_ip))
+                        event(f"29813 getServerInstance answered: {game_ip}:{game_port}")
                         return
         except TimeoutError:
             event("29813 no client bytes within 3 s")
@@ -1023,7 +1026,7 @@ def guest_server(stack, player):
 
 
 def launch(install, game_data, binaries, run, label, guest_offset, offline, local_port, session_fixture, invite_test,
-           server_ip=SERVER_IP, vpn_local=None, *, keyboard=False):
+           server_ip=SERVER_IP, vpn_local=None, *, keyboard=False, source_bin=None, udp_relay=None):
     client = run / label
     binary = binaries / label / "bin"
     (client / "saves").mkdir(parents=True)
@@ -1046,7 +1049,8 @@ def launch(install, game_data, binaries, run, label, guest_offset, offline, loca
     # The game reads these assets from the install; binaries, cache and saves are disposable.
     env = {key: value for key, value in os.environ.items()
            if not key.upper().startswith(("FIFASTREET_", "REX_"))}
-    deck_options = install / "Binaries" / "ajustes-del-port.txt"
+    source_bin = source_bin or install / "Binaries"
+    deck_options = source_bin / "ajustes-del-port.txt"
     if deck_options.is_file():
         for line in deck_options.read_text(encoding="utf-8-sig").splitlines():
             key, separator, value = line.partition("=")
@@ -1087,6 +1091,12 @@ def launch(install, game_data, binaries, run, label, guest_offset, offline, loca
             env["FIFASTREET_NET_PEER_PORT_OFFSET"] = str(guest_offset)
         if vpn_local or guest_offset:
             env["FIFASTREET_NET_LOCAL_IP"] = vpn_local or CLIENT_PROXY_IP
+        if udp_relay:
+            env.update({
+                "FIFASTREET_UDP_RELAY": udp_relay,
+                "FIFASTREET_UDP_RELAY_FORCE": "1",
+                "REX_AUDIO_MUTE": "false",
+            })
         if keyboard:
             env.update({
                 "REX_MNK_MODE": "true",
@@ -1120,15 +1130,17 @@ def launch(install, game_data, binaries, run, label, guest_offset, offline, loca
             stderr=subprocess.STDOUT,
         )
     event(f"{label} PID {process.pid}, port offset {offset}")
-    threading.Thread(target=keep_muted, args=(process, event), daemon=True).start()
+    if not udp_relay:
+        threading.Thread(target=keep_muted, args=(process, event), daemon=True).start()
     return process
 
 
-def prepare_binaries(install, binaries, labels):
+def prepare_binaries(install, binaries, labels, source_bin=None):
+    source_bin = source_bin or install / "Binaries"
     for label in labels:
         binary = binaries / label / "bin"
         binary.mkdir(parents=True, exist_ok=True)
-        for source in (install / "Binaries").iterdir():
+        for source in source_bin.iterdir():
             if source.is_file() and source.suffix.lower() in {".exe", ".dll"}:
                 target = binary / source.name
                 if not target.exists() or (target.stat().st_size, target.stat().st_mtime_ns) != (
@@ -1136,7 +1148,7 @@ def prepare_binaries(install, binaries, labels):
                 ):
                     shutil.copy2(source, target)
         for name in ("D3D12", "sombreadores_traducidos", "shader-seed"):
-            source = install / "Binaries" / name
+            source = source_bin / name
             if source.is_dir() and not (binary / name).exists():
                 shutil.copytree(source, binary / name)
         (binary / "fifastreet.toml").write_text(
@@ -1189,6 +1201,47 @@ def seed_test_room(mode, server_ip=SERVER_IP, *, stadium=1047, host_team=0, gues
                 or current["stadium"] != stadium or current["teams"] != teams):
             raise RuntimeError("the fixture did not return the same room and settings to both clients")
     event(f"HTTP room fixture: room {room['id']} ({mode}), stadium {stadium}, teams {teams}")
+
+
+def start_room_servers(stack, server_ip, *, players_by_ip, fixture, invite_test, ready_file=None,
+                       redirector_test=True, game_ip=None, guest_endpoint=None, session_port=29814,
+                       preauth=True, xbox_login=True, notify_users=True, create_game=True):
+    http = stack.enter_context(HttpProbeServer((server_ip, 29812), HttpProbe))
+    http.players_by_ip = players_by_ip
+    http.fixture = fixture
+    http.room_lock = threading.Lock()
+    http.room = None
+    http.seen_requests = set()
+    http.invite_test = invite_test
+    http.friend_xuids = {}
+    http.online_clients = set()
+    http.joined_clients = set()
+    http.peer_connection_confirmed = threading.Event()
+    http.ready_file = ready_file
+    http.game_invite = None
+    http.host_pre_game = False
+    http.room_game = None
+    http.invite_accepted = False
+    blaze = stack.enter_context(TcpProbeServer((server_ip, 29813), BlazeProbe))
+    blaze.players_by_ip = players_by_ip
+    blaze.game_port = None
+    blaze.guest_endpoint = guest_endpoint
+    servers = [http, blaze]
+    if redirector_test:
+        blaze.game_ip = game_ip
+        session = stack.enter_context(TcpProbeServer((blaze.game_ip, session_port), SessionProbe))
+        session.players_by_ip = players_by_ip
+        session.preauth = preauth
+        session.xbox_login = xbox_login
+        session.notify_users = notify_users
+        session.create_game = create_game
+        session.http = http
+        blaze.game_port = session.server_address[1]
+        servers.append(session)
+    for server in servers:
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        stack.callback(server.shutdown)
+    return http
 
 
 def main():
@@ -1305,41 +1358,14 @@ def main():
         adapter_ports = [29812 if args.local_service else None] * len(labels)
         if serves_room:
             players_by_ip = {server_ip: PLAYERS[0], str(args.vpn_peer): PLAYERS[1]} if args.vpn_role else None
-            http = stack.enter_context(HttpProbeServer((server_ip, 29812), HttpProbe))
-            http.players_by_ip = players_by_ip
-            http.fixture = args.room_fixture
-            http.room_lock = threading.Lock()
-            http.room = None
-            http.seen_requests = set()
-            http.invite_test = args.invite_test
-            http.friend_xuids = {}
-            http.online_clients = set()
-            http.joined_clients = set()
-            http.peer_connection_confirmed = threading.Event()
-            http.ready_file = args.ready_file
-            http.game_invite = None
-            http.host_pre_game = False
-            http.room_game = None
-            http.invite_accepted = False
-            blaze = stack.enter_context(TcpProbeServer((server_ip, 29813), BlazeProbe))
-            blaze.players_by_ip = players_by_ip
-            blaze.game_port = None
-            servers = [http, blaze]
-            if args.redirector_test:
-                blaze.game_ip = server_ip if args.vpn_role else CLIENT_PROXY_IP
-                session_port = 29814 if args.vpn_role else 0
-                session = stack.enter_context(TcpProbeServer((blaze.game_ip, session_port), SessionProbe))
-                session.players_by_ip = players_by_ip
-                session.preauth = args.preauth_test
-                session.xbox_login = args.xbox_login_test
-                session.notify_users = args.notify_users_test
-                session.create_game = args.create_game_test
-                session.http = http
-                blaze.game_port = session.server_address[1]
-                servers.append(session)
-            for server in servers:
-                threading.Thread(target=server.serve_forever, daemon=True).start()
-                stack.callback(server.shutdown)
+            http = start_room_servers(
+                stack, server_ip, players_by_ip=players_by_ip, fixture=args.room_fixture,
+                invite_test=args.invite_test, ready_file=args.ready_file,
+                redirector_test=args.redirector_test, game_ip=server_ip if args.vpn_role else CLIENT_PROXY_IP,
+                session_port=29814 if args.vpn_role else 0, preauth=args.preauth_test,
+                xbox_login=args.xbox_login_test, notify_users=args.notify_users_test,
+                create_game=args.create_game_test,
+            )
         if args.guest_service:
             adapter_ports = [guest_server(stack, f"VpnProbe{label}") for label in labels]
         try:
