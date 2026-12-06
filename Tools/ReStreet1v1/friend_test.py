@@ -2,7 +2,7 @@
 
 import argparse
 import asyncio
-from contextlib import ExitStack, suppress
+from contextlib import AsyncExitStack, ExitStack, asynccontextmanager, suppress
 import hashlib
 from http import HTTPStatus
 from pathlib import Path
@@ -14,6 +14,7 @@ import subprocess
 import sys
 import tempfile
 from urllib.parse import urlsplit
+from urllib.request import Request, urlopen
 
 from websockets.asyncio.client import connect
 from websockets.asyncio.server import serve
@@ -150,7 +151,8 @@ def stop_process(process):
             process.terminate()
 
 
-async def tunnel(port, connector, stack):
+@asynccontextmanager
+async def tunnel(port, connector):
     if digest(connector).hex() != CLOUDFLARED_SHA:
         raise ValueError("O cloudflared.exe não corresponde à versão oficial indicada nas instruções.")
     process = await asyncio.create_subprocess_exec(
@@ -159,7 +161,6 @@ async def tunnel(port, connector, stack):
         stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
         creationflags=subprocess.CREATE_NO_WINDOW,
     )
-    stack.callback(stop_process, process)
     probe.event("A abrir o relay temporário.")
 
     async def announced():
@@ -177,13 +178,41 @@ async def tunnel(port, connector, stack):
         while await process.stdout.readline():
             pass
 
+    drain_task = None
     try:
-        url = await asyncio.wait_for(announced(), 55)
-    except TimeoutError:
-        raise OSError("O relay Cloudflare não entrou em linha. Nenhum convite foi criado.") from None
-    task = asyncio.create_task(drain())
-    stack.callback(task.cancel)
-    return url
+        try:
+            url = await asyncio.wait_for(announced(), 55)
+        except TimeoutError:
+            raise OSError("O relay Cloudflare não entrou em linha. Nenhum convite foi criado.") from None
+        drain_task = asyncio.create_task(drain())
+        yield url
+    finally:
+        stop_process(process)
+        if drain_task is None:
+            await process.communicate()
+        else:
+            await drain_task
+            await process.wait()
+
+
+async def wait_for_edge(url, secret, fingerprint):
+    request = Request(url + "/health", headers={
+        "Authorization": f"Bearer {secret}", "X-ReStreet-Build": fingerprint,
+    })
+
+    def check():
+        try:
+            with urlopen(request, timeout=5) as response:
+                return response.read(64).strip() == b"ReStreet playtest ready"
+        except (OSError, TimeoutError):
+            return False
+
+    for attempt in range(6):
+        if await asyncio.to_thread(check):
+            return
+        if attempt != 5:
+            await asyncio.sleep(2)
+    raise OSError("O endereço público do relay ainda não responde. Tenta criar um novo convite.")
 
 
 async def open_relay(player, address, stack):
@@ -200,7 +229,6 @@ async def play(stack, install, run, player, relay, online, offset=0, ready=None,
                            probe.guest_server(stack, probe.PLAYERS[player]), True, True,
                            online, PLAYERS[player], keyboard=True, source_bin=binaries,
                            udp_relay=f"{online}:{relay.port}")
-    stack.callback(stop_process, process)
     probe.event("Quando aparecer MATCH SETUP, confirma KICK-OFF com J, Enter ou A no comando.")
     while process.poll() is None and not (disconnected and disconnected.is_set()):
         if ready and ready.is_set():
@@ -226,6 +254,8 @@ async def host(args, stack, install, run, fingerprint):
         if request.headers.get_all("X-ReStreet-Build") != [fingerprint]:
             return connection.respond(HTTPStatus.CONFLICT, "Os dois PCs precisam da mesma versão Vanilla.")
         name = request.path[1:]
+        if name == "health":
+            return connection.respond(HTTPStatus.OK, "ReStreet playtest ready")
         if name != "game" and name not in PORTS:
             return connection.respond(HTTPStatus.NOT_FOUND, "Caminho inválido.")
         if name != "game" and (not connected.is_set() or disconnected.is_set()):
@@ -264,9 +294,13 @@ async def host(args, stack, install, run, fingerprint):
     probe.seed_test_room("fives", HOST, host_team=1354, guest_team=1370)
     relay = await open_relay(0, HOST, stack)
     async with serve(route, "127.0.0.1", 0, process_request=authenticate, origins=[None],
-                     compression=None, max_size=16384, close_timeout=2, server_header=None) as server:
+                     compression=None, max_size=16384, close_timeout=2, server_header=None
+                     ) as server, AsyncExitStack() as connector_stack:
         port = server.sockets[0].getsockname()[1]
-        url = f"http://127.0.0.1:{port}" if args.local else await tunnel(port, args.cloudflared, stack)
+        url = f"http://127.0.0.1:{port}"
+        if not args.local:
+            url = await connector_stack.enter_async_context(tunnel(port, args.cloudflared))
+            await wait_for_edge(url, secret, fingerprint)
         probe.event(f"Convite privado, envia apenas ao teu amigo:\n{url}#{secret}")
         try:
             await asyncio.wait_for(connected.wait(), 600)
@@ -282,7 +316,7 @@ async def guest(args, stack, install, run, fingerprint):
 
     def dial(name):
         return connect(f"{endpoint}/{name}", additional_headers=headers, compression=None,
-                       max_size=16384, ping_interval=10, ping_timeout=12, close_timeout=2)
+                       max_size=16384, open_timeout=15, ping_interval=10, ping_timeout=12, close_timeout=2)
 
     def proxy(name):
         async def forward(reader, writer):
