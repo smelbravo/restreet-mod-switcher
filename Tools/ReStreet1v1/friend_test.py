@@ -154,7 +154,8 @@ async def tunnel(port, connector, stack):
     if digest(connector).hex() != CLOUDFLARED_SHA:
         raise ValueError("O cloudflared.exe não corresponde à versão oficial indicada nas instruções.")
     process = await asyncio.create_subprocess_exec(
-        str(connector), "tunnel", "--no-autoupdate", "--url", f"http://127.0.0.1:{port}",
+        str(connector), "tunnel", "--no-autoupdate", "--protocol", "http2", "--edge-ip-version", "4",
+        "--url", f"http://127.0.0.1:{port}",
         stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
         creationflags=subprocess.CREATE_NO_WINDOW,
     )
