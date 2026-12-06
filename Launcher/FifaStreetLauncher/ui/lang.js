@@ -7,6 +7,14 @@
   const COL = {'pt-PT': 0, 'pt-BR': 0, es: 1, fr: 2, de: 3, it: 4};
   // English: [Português (Brasil), Español, Français, Deutsch, Italiano]
   const D = {
+    "Play locally": ["Jogar localmente", "Jugar en local", "Jouer en local", "Lokal spielen", "Gioca in locale"],
+    "Local playtest room": ["Sala de teste local", "Sala de prueba local", "Salon de test local", "Lokaler Testraum", "Stanza di prova locale"],
+    "Loading game": ["A carregar o jogo", "Cargando el juego", "Chargement du jeu", "Spiel wird geladen", "Caricamento del gioco"],
+    "Starting both test clients on this PC.": ["A iniciar os dois clientes de teste neste PC.", "Iniciando los dos clientes de prueba en este PC.", "Démarrage des deux clients de test sur ce PC.", "Beide Testclients starten auf diesem PC.", "Avvio dei due client di prova su questo PC."],
+    "Choose Kick-Off in each game.": ["Confirma o pontapé de saída nos dois jogos.", "Confirma el saque inicial en ambos juegos.", "Confirmez le coup d’envoi dans chaque jeu.", "Bestätige den Anstoß in beiden Spielen.", "Conferma il calcio d’inizio in entrambi i giochi."],
+    "Closing the local test.": ["A fechar o teste local.", "Cerrando la prueba local.", "Fermeture du test local.", "Der lokale Test wird geschlossen.", "Chiusura della prova locale."],
+    "The local test is closed.": ["O teste local foi fechado.", "La prueba local se ha cerrado.", "Le test local est fermé.", "Der lokale Test ist geschlossen.", "La prova locale è chiusa."],
+    "The local test could not complete. Check the room service log.": ["O teste local não terminou. Consulta o registo do serviço de salas.", "No se pudo completar la prueba local. Consulta el registro del servicio de salas.", "Le test local n’a pas abouti. Consultez le journal du service de salons.", "Der lokale Test konnte nicht abgeschlossen werden. Prüfe das Protokoll des Raumdienstes.", "La prova locale non è stata completata. Consulta il registro del servizio delle stanze."],
     "Official": ["Oficial", "Oficial", "Officiel", "Offiziell", "Ufficiale"],
     "Match service": ["Serviço de partidas", "Servicio de partidas", "Service de matchs", "Match-Dienst", "Servizio partite"],
     "Loading P2P rooms…": ["A carregar salas P2P…", "Cargando salas P2P…", "Chargement des salons P2P…", "P2P-Räume werden geladen…", "Caricamento delle stanze P2P…"],

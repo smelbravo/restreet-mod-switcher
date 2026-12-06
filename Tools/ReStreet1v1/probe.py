@@ -535,14 +535,15 @@ class HttpProbe(BaseHTTPRequestHandler):
             room = {
                 "id": 1, "host": player, "players": [player], "seats": 2,
                 "name": "Loopback fixture", "mode": payload["mode"],
-                "stadium": 1047, "stadium_name": "Loopback", "teams": {player: 0},
+                "stadium": payload.get("stadium", 1047), "stadium_name": "Loopback",
+                "teams": {player: payload.get("team", 0)},
                 "private": True, "joined": False,
             }
             self.server.room = room
         elif action == "join" and player == PLAYERS[1] and room and payload.get("room") == room["id"]:
             if player not in room["players"]:
                 room["players"].append(player)
-                room["teams"][player] = 0
+                room["teams"][player] = payload.get("team", 0)
         elif action == "joined" and room and player in room["players"]:
             self.server.joined_clients.add(player)
         elif action == "invites":
@@ -692,6 +693,8 @@ class SessionProbe(StreamRequestHandler):
             game.host_connection.send_frame(joined)
             game.guest_connection.send_frame(joined)
             http.peer_connection_confirmed.set()
+            if http.ready_file:
+                http.ready_file.touch()
             event("Blaze session listener: both clients confirmed the peer connection; join completed")
 
     def set_match_attributes(self, header, payload, player):
@@ -1162,7 +1165,7 @@ def check_forwarders():
         event(f"29813 caller: {error}")
 
 
-def seed_test_room(mode, server_ip=SERVER_IP):
+def seed_test_room(mode, server_ip=SERVER_IP, *, stadium=1047, host_team=0, guest_team=0):
     def request(player, action, **fields):
         connection = http.client.HTTPConnection(server_ip, 29812, timeout=2)
         try:
@@ -1177,13 +1180,15 @@ def seed_test_room(mode, server_ip=SERVER_IP):
         finally:
             connection.close()
 
-    room = request(PLAYERS[0], "create", mode=mode)
-    request(PLAYERS[1], "join", room=room["id"])
+    room = request(PLAYERS[0], "create", mode=mode, stadium=stadium, team=host_team)
+    request(PLAYERS[1], "join", room=room["id"], team=guest_team)
+    teams = dict(zip(PLAYERS, (host_team, guest_team)))
     for player in PLAYERS:
         current = request(player, "current")
-        if current["id"] != room["id"] or tuple(current["players"]) != PLAYERS:
-            raise RuntimeError("the fixture did not return the same full room to both callers")
-    event(f"HTTP room fixture: both synthetic callers see room {room['id']} ({mode}); game lobby unverified")
+        if (current["id"] != room["id"] or tuple(current["players"]) != PLAYERS
+                or current["stadium"] != stadium or current["teams"] != teams):
+            raise RuntimeError("the fixture did not return the same room and settings to both clients")
+    event(f"HTTP room fixture: room {room['id']} ({mode}), stadium {stadium}, teams {teams}")
 
 
 def main():
@@ -1195,6 +1200,11 @@ def main():
                         help="time limit after both clients launch (loopback 1v1 has no limit by default)")
     parser.add_argument("--binaries", default="isolated-binaries")
     parser.add_argument("--room-fixture", choices=("fives", "sixes", "futsal"))
+    parser.add_argument("--stadium", type=int, default=1047, help="stadium ID for the test room")
+    parser.add_argument("--host-team", type=int, default=0, help="host team ID (0 for World Tour)")
+    parser.add_argument("--guest-team", type=int, default=0, help="guest team ID (0 for World Tour)")
+    parser.add_argument("--stop-file", type=Path, help=argparse.SUPPRESS)
+    parser.add_argument("--ready-file", type=Path, help=argparse.SUPPRESS)
     parser.add_argument("--offline", action="store_true")
     parser.add_argument("--local-service", action="store_true",
                         help="direct the runtime's local adapter probes to the test listeners")
@@ -1228,6 +1238,10 @@ def main():
     parser.add_argument("--vpn-local", type=IPv4Address, help="IPv4 address assigned to this PC by the VPN")
     parser.add_argument("--vpn-peer", type=IPv4Address, help="IPv4 address of the other test PC on the VPN")
     args = parser.parse_args()
+    if not 0 < args.stadium <= 2_147_483_647 or any(
+        not 0 <= team <= 2_147_483_647 for team in (args.host_team, args.guest_team)
+    ):
+        parser.error("invalid stadium or team ID")
     if args.seconds is None and not args.loopback_1v1:
         args.seconds = 45
     if args.loopback_1v1:
@@ -1274,6 +1288,8 @@ def main():
     binaries = workspace / args.binaries
     labels = {"host": "A", "guest": "B"}.get(args.vpn_role, "AB"[:args.clients])
     prepare_binaries(install, binaries, labels)
+    if args.stop_file and args.stop_file.exists():
+        return
     event(f"Game data for all test clients: {game_data}")
     run_root = workspace
     if args.temp_run:
@@ -1300,6 +1316,7 @@ def main():
             http.online_clients = set()
             http.joined_clients = set()
             http.peer_connection_confirmed = threading.Event()
+            http.ready_file = args.ready_file
             http.game_invite = None
             http.host_pre_game = False
             http.room_game = None
@@ -1327,7 +1344,8 @@ def main():
             adapter_ports = [guest_server(stack, f"VpnProbe{label}") for label in labels]
         try:
             if args.room_fixture and serves_room:
-                seed_test_room(args.room_fixture, server_ip)
+                seed_test_room(args.room_fixture, server_ip, stadium=args.stadium,
+                               host_team=args.host_team, guest_team=args.guest_team)
             processes.append(launch(install, game_data, binaries, run, labels[0], args.guest_port_offset, args.offline,
                                     adapter_ports[0], args.session_fixture, args.invite_test, server_ip, vpn_local,
                                     keyboard=args.loopback_1v1))
@@ -1336,11 +1354,15 @@ def main():
                 check_forwarders()
             if len(labels) == 2:
                 time.sleep(max(0, args.launch_gap - 4))
-                processes.append(launch(install, game_data, binaries, run, "B", args.guest_port_offset,
-                                        args.offline, adapter_ports[1], args.session_fixture, args.invite_test,
-                                        keyboard=args.loopback_1v1))
+                if not args.stop_file or not args.stop_file.exists():
+                    processes.append(launch(install, game_data, binaries, run, "B", args.guest_port_offset,
+                                            args.offline, adapter_ports[1], args.session_fixture, args.invite_test,
+                                            keyboard=args.loopback_1v1))
             deadline = time.monotonic() + args.seconds if args.seconds is not None else None
             while all(process.poll() is None for process in processes):
+                if args.stop_file and args.stop_file.exists():
+                    event("Local test stopped from the launcher room")
+                    break
                 if deadline is not None and time.monotonic() >= deadline:
                     event(f"Test reached its {args.seconds} s time limit")
                     break

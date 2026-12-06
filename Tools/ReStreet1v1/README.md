@@ -32,7 +32,25 @@ Set `RESTREET_P2P_ROOMS_URL` to `http://127.0.0.1:29815` in the process that ope
 
 In Matches, choose Official, P2P or Competitive. The P2P catalogue lists only rooms for the selected profile and version. Public matches allow joining without a password. Private matches show a lock and check the password before opening the team picker. The mod picker reads teams from the active game profile.
 
-The catalogue keeps temporary rooms in memory. It accepts Vanilla and mod profiles with an installed version. A full P2P room shows its two players and selected teams. The launcher-to-game connection and gameplay routing are still in development. Use the local playtest above to exercise the game transport.
+The catalogue keeps temporary rooms in memory. It accepts Vanilla and mod profiles with an installed version. A full P2P room shows its two players and selected teams. Internet gameplay routing is still in development.
+
+## Start a game from a full local room
+
+Run the catalogue with the Windows installation and a dedicated scratch directory.
+
+```powershell
+python -B .\rooms.py --playtest-install 'F:\Games\ReStreet Mod Switcher\ReStreet Mod Switcher-v3' --scratch-dir 'E:\Temp\restreet-local-rooms'
+```
+
+Connect two disposable launchers to this loopback catalogue with the same profile and version. Fill a room and choose **Play locally** as the host. Both game windows open on the PC running the catalogue. The match uses the room's mode, stadium and per-player team IDs. Confirm Kick-Off in both games. Closing a game window ends the run. Leaving the room also stops the local run.
+
+The launcher shows the ReStreet Mod Switcher wordmark on the Official and local P2P loading tickets. The separate in-game ticket is drawn by the supplied native runtime.
+
+Tested from full rooms on 2026-12-06 using the installation above. Each pair reached gameplay on both clients.
+
+- Street 2026 1.0.2 — FC Barcelona 26 (111144) vs Real Madrid 26 (697).
+- Classic 0.1.0 — Benfica (110832) vs FC Porto (1853).
+- Vanilla — Portugal (1354) vs Brazil (1370).
 
 On 2026-12-06 the compiled launcher created and removed a Street 2026 1.0.2 room over the local service. The room stayed open while the player viewed the Competitive tab. A separate browser playtest checked the private-room password prompt, an incorrect password, the mod team picker, joining and leaving, and switching between Official, P2P and Competitive. The Competitive server was not needed for this navigation test.
 

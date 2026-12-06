@@ -44,7 +44,7 @@ public partial class LauncherForm
             value.TryGetInt32(out int number) ? number : 0;
 
         string action = Field("action");
-        if (action is not ("list" or "create" or "check" or "join" or "leave")) return;
+        if (action is not ("list" or "create" or "check" or "join" or "leave" or "start")) return;
         var endpoint = P2pRoomsEndpoint();
         var profile = P2pSelectedProfile();
         string? player = LoadOnlineConfig()?.Name;
@@ -54,6 +54,7 @@ public partial class LauncherForm
                 profile != null && !string.IsNullOrWhiteSpace(player), error, data });
 
         if (endpoint == null) { Reply("The P2P room service is not configured."); return; }
+        if (action == "start" && !endpoint.IsLoopback) { Reply("Local game testing is disabled on this room service."); return; }
         if (string.IsNullOrWhiteSpace(player)) { Reply("Set your player name in Online settings."); return; }
         if (profile == null) { Reply("Select Vanilla or an installed mod with a version."); return; }
 
