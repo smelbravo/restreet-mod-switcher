@@ -11,12 +11,22 @@ internal static class Program
 {
     private static int Main(string[] args)
     {
+        if (RecompSetup.IsPrepare(args)) return RecompSetup.Prepare(args);
         string? root = null;
         bool play = false;
         for (int i = 0; i < args.Length; i++)
         {
             if (args[i] == "--root" && i + 1 < args.Length) root = args[++i];
             else if (args[i] == "--play") play = true;
+        }
+        if (root == null && RecompSetup.DataRoot != null)
+        {
+            if (InstallFolder.IsInstall(RecompSetup.BaseRoot)) root = RecompSetup.BaseRoot;
+            else if (play || Environment.GetEnvironmentVariable("RECOMPLAUNCHER") == "1")
+            {
+                Console.Error.WriteLine("Run Easy Setup in RecompLauncher before playing.");
+                return 1;
+            }
         }
         root ??= InstallFolder.Find();
         if (root != null)

@@ -176,11 +176,17 @@ It activates the selected pair beside `fifastreet.exe` before starting the game.
 
     dotnet publish Launcher/FifaStreetLauncher.Linux/FifaStreetLauncher.Linux.csproj -c Release --self-contained -o dist/Linux
 
-Extract `ReStreet-Mod-Switcher-Linux-x64.tar.gz` on Linux and run `Linux/restreet-mod-switcher`. On Steam Deck, start in
+Extract the Linux x64 tarball to its own folder and run `restreet-mod-switcher`, or run the Linux x64 AppImage.
+On Steam Deck, start in
 Desktop Mode. Pick your FIFA Street Xbox 360 ISO and an empty folder on a Linux filesystem with about 12 GiB free.
 The installer verifies the same pinned ReStreet setup as the Windows Switcher and runs it inside a temporary Proton
 prefix on the destination filesystem. This lets the Windows setup query the correct volume through Wine's C: drive.
 The installed launcher is placed in `<install>/Linux`.
+
+For **RecompLauncher**, use the Windows x64 portable ZIP, Linux x64 tarball or Linux x64 AppImage. Easy Setup uses the
+same disc and verified download on both systems. It keeps the ISO copy for rebuilds and stores the game in
+`recompdata/base`, saves in `recompdata/saves` and mods in `recompdata/Mods`. **Play** starts the selected profile
+directly. Open the Switcher executable in the installed build folder to manage mods.
 
 The launcher uses `umu-run` when available, or detects Proton in native and Flatpak Steam folders and secondary
 Steam libraries. Valve's Steam Linux Runtime is used when detected. If discovery misses a custom build, set

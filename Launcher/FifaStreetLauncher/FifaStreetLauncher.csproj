@@ -6,7 +6,7 @@
     <Nullable>enable</Nullable>
     <UseWindowsForms>true</UseWindowsForms>
     <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
-    <Version>0.3.2</Version>
+    <Version>0.3.3</Version>
     <ApplicationIcon>switcher.ico</ApplicationIcon>
     <Product>ReStreet Mod Switcher</Product>
     <Description>ReStreet Mod Switcher</Description>

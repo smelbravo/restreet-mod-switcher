@@ -25,7 +25,7 @@ internal static class PlayerKey
     // RESTREET_KEY_BACKUP points the copy elsewhere, for tests.
     internal static string BackupPath()
     {
-#if WINDOWS
+#if WINDOWS || RESTREET_LINUX
         if (RecompSetup.DataRoot is { } data) return Path.Combine(data, "player-key.json");
 #endif
         return Environment.GetEnvironmentVariable("RESTREET_KEY_BACKUP") is { Length: > 0 } custom

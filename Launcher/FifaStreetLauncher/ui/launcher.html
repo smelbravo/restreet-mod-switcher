@@ -1844,6 +1844,7 @@ function render(s) {
   $('summary').textContent = s.summary || ''; $('status').textContent = s.status || ''; $('status').classList.toggle('bad', s.statusOk === false);
   gameIsRunning = !!s.running; document.body.classList.toggle('deck', !!s.deck);
   $('play').disabled = !!s.running; $('play').textContent = s.running ? 'PLAYING' : 'PLAY';
+  document.querySelector('[data-cmd="shortcut"]').hidden = s.managed === true;
   $('cApi').textContent = s.api || '–'; $('cProfile').textContent = s.profile || '';
   if (s.version) $('ver').textContent = s.version;
   const o = s.online;

@@ -127,6 +127,27 @@ printf '%s\\n' "${FIFASTREET_SERVER:-}" "$STEAM_COMPAT_CLIENT_INSTALL_PATH" > "$
     assert not any(arg.startswith("--user_data_root=") for arg in args), args
     assert (saves / "fixture").is_file()
 
+    data = temp / "managed library/recompdata"
+    base = data / "base"
+    for path in (base / "Binaries/fifastreet.exe", base / "Binaries/Backends/Vulkan/rexruntime.dll",
+                 base / "Binaries/Backends/Vulkan/rexgpu-xenos.dll", base / "Game/default.xex", base / "Game/data0.big"):
+        write(path)
+    write(data / "settings.json", json.dumps({"GraphicsApi": 1, "OnlineMode": False, "preserve": "value"}))
+    write(base / "prepared.json", json.dumps({
+        "SetupHash": "51A69D52DCDFB4207B15292A67DB8E155D8BA4EA5A35AC0BEDD157CB2EE37DEE",
+        "Source": {"Path": "fixture.iso", "Size": 0, "Modified": 0},
+        "Copy": "4c286ecc-2b64-4a56-9cee-0aa116ac2b68",
+    }))
+    managed = dict(env, RECOMPLAUNCHER="1", RECOMPLAUNCHER_DATA=str(data))
+    prepared = subprocess.run([launcher, "--prepare"], env=managed, check=True, timeout=30, capture_output=True, text=True)
+    assert "progress 1 Already built" in prepared.stdout
+    subprocess.run([launcher, "--play"], env=managed, check=True, timeout=30)
+    args = captures.read_text().splitlines()
+    assert f"--game_data_root={wine_path(base / 'Game')}" in args, args
+    assert f"--user_data_root={wine_path(data / 'saves')}" in args, args
+    assert (data / "cache/proton").is_dir()
+    assert json.loads((data / "settings.json").read_text())["preserve"] == "value"
+
 
 with tempfile.TemporaryDirectory(prefix="switcher-linux-") as work:
     smoke(Path(sys.argv[1]).resolve(), Path(work))

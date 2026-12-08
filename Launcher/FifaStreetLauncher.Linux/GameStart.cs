@@ -12,6 +12,7 @@ internal sealed partial class Launcher
     private static readonly bool CpuHasX86_64V3 =
         System.Runtime.Intrinsics.X86.Avx2.IsSupported && System.Runtime.Intrinsics.X86.Bmi2.IsSupported &&
         System.Runtime.Intrinsics.X86.Fma.IsSupported && System.Runtime.Intrinsics.X86.Lzcnt.IsSupported;
+    private string LogsPath => managed ? Path.Combine(userRoot, "logs") : Path.Combine(binaries, "Logs");
 
     public int PlayAndWait()
     {
@@ -33,6 +34,7 @@ internal sealed partial class Launcher
         }
         try
         {
+            using var playLock = managed ? RecompSetup.LockData() : null;
             ProcessStartInfo startInfo;
             lock (sync) startInfo = BuildStartInfo();
             SetStatus("Starting ReStreet...", true);
@@ -91,7 +93,7 @@ internal sealed partial class Launcher
         int internalScale = Math.Max(1, fields["internal"].Index + 1);
         string readbackResolve = ReadbackResolveModes[Math.Clamp(fields["readback"].Index, 0, ReadbackResolveModes.Length - 1)];
 
-        string logsDir = Path.Combine(binaries, "Logs");
+        string logsDir = LogsPath;
         Directory.CreateDirectory(logsDir);
         string logFile = Path.Combine(logsDir, "fifastreet.log");
 
@@ -198,12 +200,14 @@ internal sealed partial class Launcher
                 env.Remove(key);
         }
         startInfo.ArgumentList.Add($"--game_data_root={wineGameRoot}");
-        if (UseMod)
+        if (UseMod || managed)
         {
-            string savePath = ModSavesPath();
+            string savePath = SavesPath();
             Directory.CreateDirectory(savePath);
             startInfo.ArgumentList.Add($"--user_data_root={InstallFolder.WindowsPath(savePath)}");
         }
+        if (managed)
+            startInfo.ArgumentList.Add($"--cache_root={InstallFolder.WindowsPath(Path.Combine(userRoot, "cache", "runtime"))}");
 
         SaveSettings();
         try

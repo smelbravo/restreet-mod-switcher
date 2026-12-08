@@ -16,11 +16,11 @@
     }
   ],
   "start": {
-    "program": ["FifaStreetLauncher.exe"],
+    "program": ["FifaStreetLauncher.exe", "restreet-mod-switcher"],
     "args": ["--play"]
   },
   "prepare": {
-    "program": ["FifaStreetLauncher.exe"],
+    "program": ["FifaStreetLauncher.exe", "restreet-mod-switcher"],
     "args": ["--prepare", "--game={input:game}"],
     "label": "Preparing the ReStreet base from your FIFA Street disc",
     "done": [

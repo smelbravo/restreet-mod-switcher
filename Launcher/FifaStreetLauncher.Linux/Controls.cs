@@ -39,7 +39,7 @@ internal sealed partial class Launcher
     public static readonly IReadOnlyDictionary<string, string> DefaultKeys = MouseKeys;
 
     private ControlsSettings? controls;
-    private string ControlsPath => Path.Combine(root, "controls.json");
+    private string ControlsPath => Path.Combine(userRoot, "controls.json");
 
     private ControlsSettings InputControls()
     {

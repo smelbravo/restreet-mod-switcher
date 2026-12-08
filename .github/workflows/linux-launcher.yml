@@ -9,6 +9,7 @@ on:
       - "Installer/ReStreetBaseSetup.cs"
       - "Installer/FifaStreetSetupTool/ThirdParty/LzxDecoder.cs"
       - "ci/linux-launcher-smoke.py"
+      - "recomplauncher.json"
       - ".github/workflows/linux-launcher.yml"
   pull_request:
     paths:
@@ -17,6 +18,7 @@ on:
       - "Installer/ReStreetBaseSetup.cs"
       - "Installer/FifaStreetSetupTool/ThirdParty/LzxDecoder.cs"
       - "ci/linux-launcher-smoke.py"
+      - "recomplauncher.json"
       - ".github/workflows/linux-launcher.yml"
 
 permissions:
@@ -24,7 +26,7 @@ permissions:
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-22.04
     timeout-minutes: 20
 
     steps:
@@ -44,14 +46,54 @@ jobs:
 
       - name: Package
         run: |
+          version=$(sed -n 's/.*<Version>\([^<]*\)<\/Version>.*/\1/p' Launcher/FifaStreetLauncher.Linux/FifaStreetLauncher.Linux.csproj)
+          test -n "$version"
+          name="ReStreet-Mod-Switcher-v$version-Linux-x64"
           rm -f dist/Linux/*.pdb
-          tar -C dist -czf ReStreet-Mod-Switcher-Linux-x64.tar.gz Linux
-          sha256sum ReStreet-Mod-Switcher-Linux-x64.tar.gz > ReStreet-Mod-Switcher-Linux-x64.tar.gz.sha256
+          cp recomplauncher.json LICENSE CREDITS.md dist/Linux/
+          cp dist/Linux/ui/switcher-mark.png dist/Linux/restreet-mod-switcher.png
+          cat > dist/Linux/restreet-mod-switcher.desktop <<'EOF'
+          [Desktop Entry]
+          Type=Application
+          Name=ReStreet Mod Switcher
+          Exec=restreet-mod-switcher
+          Icon=restreet-mod-switcher
+          Categories=Game;
+          Terminal=false
+          EOF
+          cat > dist/Linux/AppRun <<'EOF'
+          #!/bin/sh
+          set -eu
+          here=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+          exec "$here/restreet-mod-switcher" "$@"
+          EOF
+          chmod +x dist/Linux/AppRun
+          tar -C dist/Linux -czf "$name.tar.gz" .
+          tar -tzf "$name.tar.gz" | grep -Fx './recomplauncher.json'
+          tool="$RUNNER_TEMP/appimagetool-x86_64.AppImage"
+          curl --fail --silent --show-error --location --retry 3 \
+            https://github.com/AppImage/appimagetool/releases/download/1.9.1/appimagetool-x86_64.AppImage -o "$tool"
+          echo "ed4ce84f0d9caff66f50bcca6ff6f35aae54ce8135408b3fa33abfc3cb384eb0  $tool" | sha256sum -c
+          chmod +x "$tool"
+          ARCH=x86_64 APPIMAGE_EXTRACT_AND_RUN=1 "$tool" --no-appstream dist/Linux "$name.AppImage"
+          abs_image="$(realpath "$name.AppImage")"
+          (
+            cd "$RUNNER_TEMP"
+            "$abs_image" --appimage-extract >/dev/null
+            cmp "$GITHUB_WORKSPACE/recomplauncher.json" squashfs-root/recomplauncher.json
+            test -x squashfs-root/restreet-mod-switcher
+            python3 "$GITHUB_WORKSPACE/ci/linux-launcher-smoke.py" squashfs-root/AppRun
+          )
+          sha256sum "$name.tar.gz" > "$name.tar.gz.sha256"
+          sha256sum "$name.AppImage" > "$name.AppImage.sha256"
 
       - name: Upload
         uses: actions/upload-artifact@v4
         with:
           name: ReStreet-Mod-Switcher-Linux-x64
           path: |
-            ReStreet-Mod-Switcher-Linux-x64.tar.gz
-            ReStreet-Mod-Switcher-Linux-x64.tar.gz.sha256
+            ReStreet-Mod-Switcher-v*-Linux-x64.tar.gz
+            ReStreet-Mod-Switcher-v*-Linux-x64.tar.gz.sha256
+            ReStreet-Mod-Switcher-v*-Linux-x64.AppImage
+            ReStreet-Mod-Switcher-v*-Linux-x64.AppImage.sha256
+          if-no-files-found: error

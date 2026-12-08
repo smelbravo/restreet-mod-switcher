@@ -23,9 +23,12 @@ internal static class RecompSetup
     {
         string? path = Environment.GetEnvironmentVariable("RECOMPLAUNCHER_DATA");
         if (!string.IsNullOrWhiteSpace(path)) return Path.GetFullPath(path);
-        return File.Exists(Path.Combine(AppContext.BaseDirectory, "recomplauncher.json"))
-            ? Path.Combine(AppContext.BaseDirectory, "recompdata")
-            : null;
+        string fallback = Path.Combine(AppContext.BaseDirectory, "recompdata");
+#if RESTREET_LINUX
+        return HasBaseFiles(Path.Combine(fallback, "base")) ? fallback : null;
+#else
+        return File.Exists(Path.Combine(AppContext.BaseDirectory, "recomplauncher.json")) ? fallback : null;
+#endif
     }
 
     internal static bool IsPrepare(string[] args) => args.Contains(PrepareFlag, StringComparer.Ordinal);
@@ -105,6 +108,11 @@ internal static class RecompSetup
             throw new InvalidOperationException("Enable the ReStreet base download in Easy Setup to prepare the game.");
 
         selected ??= cachedBuild!.Source;
+#if RESTREET_LINUX
+        long required = 12L * 1024 * 1024 * 1024 + (reuseCopy ? 0 : selected.Size);
+        if (Linux.Setup.AvailableSpace(data) < required)
+            throw new IOException($"The RecompLauncher library needs about {Math.Ceiling(required / (1024d * 1024 * 1024))} GiB free to prepare the game.");
+#endif
         Guid copy = reuseCopy ? oldCopy!.Value : Guid.NewGuid();
         string source = SourceFile(cache, copy);
         string next = Path.Combine(staging, "base");
@@ -122,12 +130,18 @@ internal static class RecompSetup
 
             try
             {
+#if RESTREET_LINUX
+                await Linux.LinuxBaseInstall.PrepareAsync(next, source, staging, Path.Combine(data, "cache", "setup-download"),
+                    (message, percent) => Progress(0.20 + 0.24 * (percent ?? 0) / 100, message),
+                    (message, percent) => Progress(0.45 + 0.48 * (percent ?? 0) / 100, message));
+#else
                 await ReStreetBaseSetup.InstallAsync(next, source, staging,
                     (message, percent) => Progress(0.20 + 0.24 * (percent ?? 0) / 100, message),
                     (message, percent) => Progress(0.45 + 0.48 * (percent ?? 0) / 100, message),
                     cache: Path.Combine(data, "cache", "setup-download"));
+#endif
             }
-            catch (IOException) when (iso != null && IsRejectedDisc(logPath))
+            catch (Exception ex) when ((ex is IOException or InvalidOperationException) && iso != null && IsRejectedDisc(logPath))
             {
                 return WrongInput("ReStreet could not use this disc image. Choose a complete, supported Xbox 360 FIFA Street (2012) ISO.");
             }

@@ -20,9 +20,6 @@ internal sealed partial class Setup : IPageHost
     [GeneratedRegex(@"^[A-Za-z0-9][A-Za-z0-9 _-]{1,13}[A-Za-z0-9_-]\z")]
     private static partial Regex OnlineName();
 
-    [GeneratedRegex(@"^\[(\d+)%\]\s*(.*)$")]
-    private static partial Regex ProgressLine();
-
     private readonly object sync = new();
     private readonly List<string> protons = Proton.Installed();
     private string iso = FindIso() ?? "";
@@ -187,8 +184,8 @@ internal sealed partial class Setup : IPageHost
             Directory.CreateDirectory(workspace);
             string setupExe = await GetSetup(workspace);
             string prefix = Path.Combine(workspace, "prefix");
-            string stagedGame = Path.Combine(prefix, "pfx", "drive_c", "ReStreet");
-            await RunSetup(setupExe, prefix, stagedGame);
+            string stagedGame = await LinuxBaseInstall.RunAsync(setupExe, iso, prefix, name, protons.FirstOrDefault(),
+                (message, percent) => Step(message, 16 + (percent ?? 0) * 82 / 100));
             Step("Copying the Linux launcher", 99);
             CopyLauncher(Path.Combine(stagedGame, "Linux"));
             SetRegion(stagedGame);
@@ -240,57 +237,6 @@ internal sealed partial class Setup : IPageHost
         return setup;
     }
 
-    // The setup's headless install (--iso-install-test ISO TARGET NAME). It writes "[NN%] step" lines to
-    // <target>.iso-install-test.log and ends with OK or "ERROR: ...".
-    private async Task RunSetup(string setupExe, string prefix, string stagedGame)
-    {
-        string logFile = stagedGame + ".iso-install-test.log";
-        var info = Proton.StartInfo(setupExe, prefix, protons.FirstOrDefault());
-        info.WorkingDirectory = Path.GetDirectoryName(prefix)!;
-        foreach (string a in new[] { "--iso-install-test", InstallFolder.WindowsPath(iso), @"C:\ReStreet", name })
-            info.ArgumentList.Add(a);
-        info.RedirectStandardOutput = info.RedirectStandardError = true;
-        Step("Starting Proton (the first time takes a minute)", 16);
-        using var process = Process.Start(info) ?? throw new InvalidOperationException("Proton could not be started.");
-        Task stdout = process.StandardOutput.BaseStream.CopyToAsync(Stream.Null);
-        Task<string> stderr = process.StandardError.ReadToEndAsync();
-        long position = 0;
-        string last = "";
-        bool patched = false;
-        while (true)
-        {
-            bool exited = process.WaitForExit(1000);
-            if (File.Exists(logFile))
-            {
-                using var stream = new FileStream(logFile, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
-                stream.Seek(position, SeekOrigin.Begin);
-                using var reader = new StreamReader(stream);
-                string? line;
-                while ((line = reader.ReadLine()) != null)
-                {
-                    last = line.Trim().Length > 0 ? line.Trim() : last;
-                    patched |= last == "[100%] Online patch installed.";
-                    var p = ProgressLine().Match(line.Trim());
-                    // The setup's 0-100 maps to 16-98 here (download before, launcher copy after).
-                    if (p.Success) Step(p.Groups[2].Value.TrimEnd('…', '.'), 16 + int.Parse(p.Groups[1].Value) * 82 / 100);
-                }
-                position = stream.Position;
-            }
-            if (exited) break;
-        }
-        string diagnostics = await stderr;
-        await stdout;
-        bool shortcutFailure = patched && last.StartsWith("ERROR:", StringComparison.Ordinal) &&
-            last.Contains(@"\Desktop\ReStreet.lnk", StringComparison.OrdinalIgnoreCase);
-        if (!shortcutFailure && last.StartsWith("ERROR:", StringComparison.Ordinal))
-            throw new InvalidOperationException(last[6..].Trim());
-        if (!InstallFolder.IsInstall(stagedGame) || (process.ExitCode != 0 && !shortcutFailure))
-        {
-            string detail = diagnostics.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).LastOrDefault() ?? last;
-            throw new InvalidOperationException($"ReStreet setup stopped (exit code {process.ExitCode}). {detail}");
-        }
-    }
-
     private static void PublishInstall(string from, string destination)
     {
         var moved = new List<(string Source, string Destination, bool Directory)>();
@@ -325,7 +271,8 @@ internal sealed partial class Setup : IPageHost
         {
             string name = Path.GetFileName(file);
             if (name is "restreet-mod-switcher" or "createdump" or "restreet.jpg" ||
-                Path.GetExtension(name) is ".dll" or ".so" or ".json")
+                Path.GetExtension(name) is ".dll" or ".so" || name.StartsWith("restreet-mod-switcher.", StringComparison.Ordinal) &&
+                name.EndsWith(".json", StringComparison.Ordinal))
                 CopyFile(file, Path.Combine(to, name));
         }
         string ui = Path.Combine(from, "ui");

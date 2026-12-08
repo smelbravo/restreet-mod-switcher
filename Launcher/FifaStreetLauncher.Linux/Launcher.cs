@@ -57,6 +57,8 @@ internal sealed partial class Launcher : IPageHost
 
     private readonly object sync = new();
     private readonly string root;
+    private readonly string userRoot;
+    private readonly bool managed;
     private readonly string binaries;
     private readonly string gameRoot;
     private readonly bool deck;
@@ -75,18 +77,20 @@ internal sealed partial class Launcher : IPageHost
     public PageServer? Page { get; set; }
     public Action? CloseWindow { get; set; }
 
-    private string SettingsPath => Path.Combine(root, "linux-settings.json");
+    private string SettingsPath => Path.Combine(userRoot, managed ? "settings.json" : "linux-settings.json");
     private string TomlPath => Path.Combine(binaries, "fifastreet.toml");
 
     public Launcher(string root)
     {
         this.root = root;
+        managed = RecompSetup.DataRoot != null && Path.GetFullPath(root) == RecompSetup.BaseRoot;
+        userRoot = managed ? RecompSetup.UserRoot : root;
         binaries = Path.Combine(root, "Binaries");
         // 1.5.5 layout: Binaries/ and Game/; older installs had Game/ + GameData/.
         gameRoot = Path.Combine(root, Directory.Exists(Path.Combine(root, "GameData")) ? "GameData" : "Game");
         deck = File.Exists(Path.Combine(binaries, "ajustes-del-port.txt"));
         protons = Proton.Installed();
-        prefix = Proton.DefaultPrefix(root);
+        prefix = managed ? Path.Combine(userRoot, "cache", "proton") : Proton.DefaultPrefix(root);
 
         var (sizes, rates, monitors) = Displays.Detect();
         Add("profile", ProfileNames, 0);
@@ -139,13 +143,19 @@ internal sealed partial class Launcher : IPageHost
             if (node?["toggles"] is JsonObject to)
                 foreach (var (id, value) in to)
                     if (toggles.TryGetValue(id, out var t) && value != null) t.On = value.GetValue<bool>();
-            if (node?["prefix"]?.GetValue<string>() is { Length: > 0 } p) prefix = p;
+            if (!managed && node?["prefix"]?.GetValue<string>() is { Length: > 0 } p) prefix = p;
             if (Proton.ProtonOverride == null && node?["proton"]?.GetValue<string>() is { Length: > 0 } pr && Proton.IsProton(pr))
             {
                 protons.Remove(pr);
                 protons.Insert(0, pr);
             }
             perfShare = node?["perfShare"]?.GetValue<bool>() == true;
+            if (managed && node is JsonObject)
+            {
+                if (int.TryParse(node["GraphicsApi"]?.ToString(), out int api) && api is 0 or 1) fields["api"].Index = api;
+                toggles["onlineMode"].On = bool.TryParse(node["OnlineMode"]?.ToString(), out bool online) && online;
+            }
+            else if (managed) toggles["onlineMode"].On = false;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException or InvalidOperationException or FormatException)
         {
@@ -155,23 +165,27 @@ internal sealed partial class Launcher : IPageHost
 
     private bool SaveSettings()
     {
-        var node = new JsonObject
-        {
-            ["fields"] = new JsonObject(fields.Select(f => KeyValuePair.Create(f.Key, (JsonNode?)f.Value.Text))),
-            ["toggles"] = new JsonObject(toggles.Select(t => KeyValuePair.Create(t.Key, (JsonNode?)t.Value.On))),
-            ["prefix"] = prefix,
-            ["proton"] = protons.FirstOrDefault() ?? "",
-            ["perfShare"] = perfShare,
-        };
-        SaveModSettings(node);
         string pending = SettingsPath + "." + Guid.NewGuid().ToString("N") + ".tmp";
         try
         {
+            var node = managed && File.Exists(SettingsPath) ? JsonNode.Parse(File.ReadAllText(SettingsPath)) as JsonObject : null;
+            node ??= new JsonObject();
+            node["fields"] = new JsonObject(fields.Select(f => KeyValuePair.Create(f.Key, (JsonNode?)f.Value.Text)));
+            node["toggles"] = new JsonObject(toggles.Select(t => KeyValuePair.Create(t.Key, (JsonNode?)t.Value.On)));
+            if (!managed) node["prefix"] = prefix;
+            else
+            {
+                node["GraphicsApi"] = fields["api"].Index;
+                node["OnlineMode"] = toggles["onlineMode"].On;
+            }
+            node["proton"] = protons.FirstOrDefault() ?? "";
+            node["perfShare"] = perfShare;
+            SaveModSettings(node);
             File.WriteAllText(pending, node.ToJsonString(new JsonSerializerOptions { WriteIndented = true }));
             File.Move(pending, SettingsPath, overwrite: true);
             return true;
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
         {
             Debug.WriteLine(ex.Message);
             try { File.Delete(pending); }
@@ -309,7 +323,7 @@ internal sealed partial class Launcher : IPageHost
     {
         try
         {
-            string path = Path.Combine(root, "online.json");
+            string path = Path.Combine(userRoot, "online.json");
             if (!File.Exists(path)) return null;
             using var doc = JsonDocument.Parse(File.ReadAllText(path));
             string? server = doc.RootElement.TryGetProperty("server", out var s) ? s.GetString() : null;
@@ -333,7 +347,7 @@ internal sealed partial class Launcher : IPageHost
     }
 
     // online.json in the install folder (the one the launcher reads) and the copy beside the game in Binaries/.
-    private string[] OnlineFiles() => new[] { Path.Combine(root, "online.json"), Path.Combine(binaries, "online.json") };
+    private string[] OnlineFiles() => new[] { Path.Combine(userRoot, "online.json"), Path.Combine(binaries, "online.json") };
 
     // Moves this install to another region: the same name and key, another server (online.json in both places).
     private void SwitchServer(string address)
@@ -457,14 +471,32 @@ internal sealed partial class Launcher : IPageHost
             case "play": if (!gameRunning) _ = LaunchGame(); break;
             case "close": closing = true; CloseWindow?.Invoke(); return;
             case "drag" or "minimize" or "maximize": return;  // the native window has its own title bar
-            case "logs": Open(Path.Combine(binaries, "Logs")); break;
+            case "logs": Open(LogsPath); break;
             case "folder": Open(root); break;
-            case "shortcut": CreateDesktopEntry(); break;
+            case "shortcut": if (!managed) CreateDesktopEntry(); break;
             case "donate": OpenUrl("https://ko-fi.com/samuelitodavila"); break;
             case "donateSwitcher": OpenUrl("https://buymeacoffee.com/smel_111"); break;
             case "perfShare": if (m.TryGetProperty("value", out var ps) && ps.ValueKind is JsonValueKind.True or JsonValueKind.False) { perfShare = ps.GetBoolean(); SaveSettings(); } return;
             case "controls": if (m.TryGetProperty("value", out var cv) && cv.ValueKind == JsonValueKind.Object) SetControls(cv); break;
             case "server": if (m.TryGetProperty("address", out var a)) SwitchServer(a.GetString() ?? ""); break;
+            case "onlineName":
+            {
+                string? address = m.TryGetProperty("address", out var av) && av.ValueKind == JsonValueKind.String ? av.GetString() : null;
+                string? name = m.TryGetProperty("value", out var nv) && nv.ValueKind == JsonValueKind.String ? nv.GetString() : null;
+                lock (sync)
+                {
+                    var result = gameRunning
+                        ? new PlayerKey.Result(false, "Close the game first.")
+                        : PlayerKey.SwitchName(OnlineFiles(), name);
+                    if (result.Ok)
+                    {
+                        if (address != null) SwitchServer(address);
+                        status = ReadyText();
+                    }
+                    Post(new { type = "onlineName", ok = result.Ok, note = result.Note });
+                }
+                break;
+            }
             // Advanced > Online key (PlayerKey.cs): the recovery code, and a code from another PC.
             case "keyCode": Post(new { type = "key", code = PlayerKey.RecoveryCode(OnlineFiles()) }); return;
             case "keyUse":
@@ -519,6 +551,7 @@ internal sealed partial class Launcher : IPageHost
                 {
                     name = online.Value.Name,
                     server = online.Value.Server,
+                    canChangeName = !gameRunning,
                     status = UseMod ? "Mod profiles play offline" : gameRunning ? "Playing" : toggles["onlineMode"].On ? "Ready to play online" : "Online is off",
                     servers = Regions.Select(r => new
                     {
@@ -536,7 +569,7 @@ internal sealed partial class Launcher : IPageHost
                 modProfiles = new { selected = modProfile, path = ActiveModPath ?? "", installed = InstalledMods().ToArray(),
                     locked = ModsLocked, manualSetup = true, manualSetting = false, manualFolderPath = true, teamBrowser = false },
                 summary = $"{proton} · {fields["resolution"].Text} · {fields["refresh"].Text} Hz",
-                status, statusOk, running = gameRunning, deck,
+                status, statusOk, running = gameRunning, deck, managed,
                 api = fields["api"].Text, profile = fields["profile"].Text,
                 version = "V" + typeof(Launcher).Assembly.GetName().Version!.ToString(3) + " · ONLINE BETA",
             });

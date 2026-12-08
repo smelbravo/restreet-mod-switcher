@@ -8,7 +8,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <AssemblyName>restreet-mod-switcher</AssemblyName>
     <RootNamespace>FifaStreetLauncher.Linux</RootNamespace>
-    <Version>0.3.2</Version>
+    <Version>0.3.3</Version>
     <InvariantGlobalization>true</InvariantGlobalization>
     <DefineConstants>$(DefineConstants);RESTREET_LINUX</DefineConstants>
   </PropertyGroup>
@@ -17,6 +17,7 @@
     <!-- The personal online key backup and recovery code, shared with the Windows launcher. -->
     <Compile Include="..\FifaStreetLauncher\PlayerKey.cs" Link="PlayerKey.cs" />
     <Compile Include="..\FifaStreetLauncher\ModProfileFiles.cs" Link="ModProfileFiles.cs" />
+    <Compile Include="..\FifaStreetLauncher\RecompSetup.cs" Link="RecompSetup.cs" />
     <Compile Include="..\FifaStreetLauncher\Thunderstore*.cs" Link="%(Filename)%(Extension)" />
     <Compile Include="..\FifaStreetLauncher\ModAssets.cs" Link="ModAssets.cs" />
     <Compile Include="..\FifaStreetLauncher\GameLocaleStrings.cs" Link="GameLocaleStrings.cs" />

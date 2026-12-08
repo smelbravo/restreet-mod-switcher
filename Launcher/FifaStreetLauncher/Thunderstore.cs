@@ -58,8 +58,9 @@ public partial class LauncherForm
     private void EndThunderstoreInstall() => thunderstoreInstalling = false;
     private bool ThunderstoreGameRunning() => launchingGame || AnyGameRunning();
 #endif
-    private FileStream LockThunderstoreInstalls() =>
-        new(Path.Combine(ThunderstoreInstallRoot, ".install.lock"), FileMode.OpenOrCreate, FileAccess.Write, FileShare.None);
+    private FileStream LockThunderstoreInstalls() => RecompSetup.DataRoot != null
+        ? RecompSetup.LockData()
+        : new(Path.Combine(ThunderstoreInstallRoot, ".install.lock"), FileMode.OpenOrCreate, FileAccess.Write, FileShare.None);
 
     private sealed record ThunderstoreCategory(string Name);
     private sealed record ThunderstorePackage(

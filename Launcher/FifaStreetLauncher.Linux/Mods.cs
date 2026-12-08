@@ -19,7 +19,7 @@ internal sealed partial class Launcher
     private string modProfile = "vanilla";
     private bool UseMod => modProfile != "vanilla";
     private bool ModsLocked => gameRunning || thunderstoreInstalling;
-    private string ThunderstoreInstallRoot => Path.Combine(root, "Mods", "Thunderstore");
+    private string ThunderstoreInstallRoot => Path.Combine(userRoot, "Mods", "Thunderstore");
     private string ThunderstoreVanillaPath => gameRoot;
     private string? ActiveModPath => manualProfiles.GetValueOrDefault(modProfile) ?? communityProfiles.GetValueOrDefault(modProfile)?.GamePath;
 
@@ -60,7 +60,7 @@ internal sealed partial class Launcher
         {
             if (removedManualProfiles.Contains(id)) continue;
             string path = settings?["manualProfiles"]?[id]?.GetValue<string>() ?? "";
-            if (!IsSeparateMod(path)) path = Path.Combine(root, "Mods", folder, "Game");
+            if (!IsSeparateMod(path)) path = Path.Combine(userRoot, "Mods", folder, "Game");
             if (IsSeparateMod(path)) manualProfiles[id] = path;
         }
 
@@ -223,10 +223,10 @@ internal sealed partial class Launcher
     private static void OpenThunderstoreUrl(Uri url) =>
         Process.Start(new ProcessStartInfo("xdg-open") { ArgumentList = { url.AbsoluteUri }, UseShellExecute = false })?.Dispose();
 
-    private string ModSavesPath() => Path.Combine(root, "saves", "ModProfiles", modProfile switch
+    private string SavesPath() => UseMod ? Path.Combine(userRoot, "saves", "ModProfiles", modProfile switch
     {
         "classic" => "FifaStreetClassic",
         "street2026" => "FifaStreet2026",
         _ => Path.Combine("Thunderstore", ThunderstoreProfileHash(modProfile))
-    });
+    }) : Path.Combine(userRoot, "saves");
 }
