@@ -6,15 +6,22 @@
     <RuntimeIdentifier>linux-x64</RuntimeIdentifier>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
-    <AssemblyName>restreet-launcher</AssemblyName>
+    <AssemblyName>restreet-mod-switcher</AssemblyName>
     <RootNamespace>FifaStreetLauncher.Linux</RootNamespace>
-    <Version>2.1.4</Version>
+    <Version>0.3.2</Version>
     <InvariantGlobalization>true</InvariantGlobalization>
+    <DefineConstants>$(DefineConstants);RESTREET_LINUX</DefineConstants>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Photino.NET" Version="4.0.16" />
     <!-- The personal online key backup and recovery code, shared with the Windows launcher. -->
     <Compile Include="..\FifaStreetLauncher\PlayerKey.cs" Link="PlayerKey.cs" />
+    <Compile Include="..\FifaStreetLauncher\ModProfileFiles.cs" Link="ModProfileFiles.cs" />
+    <Compile Include="..\FifaStreetLauncher\Thunderstore*.cs" Link="%(Filename)%(Extension)" />
+    <Compile Include="..\FifaStreetLauncher\ModAssets.cs" Link="ModAssets.cs" />
+    <Compile Include="..\FifaStreetLauncher\GameLocaleStrings.cs" Link="GameLocaleStrings.cs" />
+    <Compile Include="..\..\Installer\FifaStreetSetupTool\ThirdParty\LzxDecoder.cs" Link="ThirdParty\LzxDecoder.cs" />
+    <Compile Include="..\..\Installer\ReStreetBaseSetup.cs" Link="ReStreetBaseSetup.cs" />
     <!-- The same page as the Windows launcher: one ui folder for both. -->
     <None Include="..\FifaStreetLauncher\ui\**" LinkBase="ui" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <None Update="ui\linux-setup.html" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />

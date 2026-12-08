@@ -131,8 +131,8 @@ internal sealed partial class Launcher : IPageHost
     {
         try
         {
-            if (!File.Exists(SettingsPath)) return;
-            var node = JsonNode.Parse(File.ReadAllText(SettingsPath));
+            var node = File.Exists(SettingsPath) ? JsonNode.Parse(File.ReadAllText(SettingsPath)) : null;
+            LoadModSettings(node);
             if (node?["fields"] is JsonObject fo)
                 foreach (var (id, value) in fo)
                     if (fields.TryGetValue(id, out var f) && Array.IndexOf(f.Items, value?.GetValue<string>()) is int i and >= 0) f.Index = i;
@@ -140,7 +140,7 @@ internal sealed partial class Launcher : IPageHost
                 foreach (var (id, value) in to)
                     if (toggles.TryGetValue(id, out var t) && value != null) t.On = value.GetValue<bool>();
             if (node?["prefix"]?.GetValue<string>() is { Length: > 0 } p) prefix = p;
-            if (node?["proton"]?.GetValue<string>() is { Length: > 0 } pr && Directory.Exists(pr))
+            if (Proton.ProtonOverride == null && node?["proton"]?.GetValue<string>() is { Length: > 0 } pr && Proton.IsProton(pr))
             {
                 protons.Remove(pr);
                 protons.Insert(0, pr);
@@ -153,7 +153,7 @@ internal sealed partial class Launcher : IPageHost
         }
     }
 
-    private void SaveSettings()
+    private bool SaveSettings()
     {
         var node = new JsonObject
         {
@@ -163,8 +163,21 @@ internal sealed partial class Launcher : IPageHost
             ["proton"] = protons.FirstOrDefault() ?? "",
             ["perfShare"] = perfShare,
         };
-        try { File.WriteAllText(SettingsPath, node.ToJsonString(new JsonSerializerOptions { WriteIndented = true })); }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { Debug.WriteLine(ex.Message); }
+        SaveModSettings(node);
+        string pending = SettingsPath + "." + Guid.NewGuid().ToString("N") + ".tmp";
+        try
+        {
+            File.WriteAllText(pending, node.ToJsonString(new JsonSerializerOptions { WriteIndented = true }));
+            File.Move(pending, SettingsPath, overwrite: true);
+            return true;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            Debug.WriteLine(ex.Message);
+            try { File.Delete(pending); }
+            catch (Exception cleanup) when (cleanup is IOException or UnauthorizedAccessException) { Debug.WriteLine(cleanup.Message); }
+            return false;
+        }
     }
 
     // Same rules as the Windows launcher: VRR only with D3D12 and VSync off; the fast memexport needs memexport.
@@ -173,6 +186,7 @@ internal sealed partial class Launcher : IPageHost
         bool d3d12 = fields["api"].Index == 0;
         toggles["vrr"].Enabled = d3d12 && !toggles["vsync"].On && !deck;
         toggles["memexportFast"].Enabled = toggles["memexport"].On;
+        toggles["onlineMode"].Enabled = !UseMod;
         foreach (string id in new[] { "readback" }) fields[id].Enabled = !deck;
         foreach (string id in new[] { "memexport", "memexportFast", "pageState", "occlusion", "asyncShaders" }) if (deck) toggles[id].Enabled = false;
     }
@@ -312,6 +326,7 @@ internal sealed partial class Launcher : IPageHost
     private string ReadyText()
     {
         if (Proton.Missing(protons) is { } missing) return missing;
+        if (UseMod) return "Ready to play the selected mod offline";
         var online = LoadOnlineConfig();
         if (online != null && !toggles["onlineMode"].On) return "Ready to play offline (online is off)";
         return online == null ? "Online is not set up. Run the online patch again" : "Ready to play online as " + online.Value.Name;
@@ -397,6 +412,26 @@ internal sealed partial class Launcher : IPageHost
         string id = m.TryGetProperty("id", out var i) ? i.GetString() ?? "" : "";
         switch (cmd)
         {
+            case "selectModProfile":
+                lock (sync)
+                    if (!ModsLocked && m.TryGetProperty("value", out var selected) && selected.ValueKind == JsonValueKind.String)
+                        SelectModProfile(selected.GetString());
+                break;
+            case "browseMod":
+                _ = BrowseModGame(id, m.TryGetProperty("path", out var selectedPath) && selectedPath.ValueKind == JsonValueKind.String
+                    ? selectedPath.GetString() : null);
+                return;
+            case "uninstallMod":
+                if (m.TryGetProperty("path", out var modPath) && modPath.ValueKind == JsonValueKind.String)
+                    RemoveModProfile(id, modPath.GetString());
+                break;
+            case "downloadMod" or "modPreview":
+                if (ModProfileFiles.ManualModUrl(id, cmd == "downloadMod") is { } url) OpenUrl(url);
+                return;
+            case "thunderstoreList": _ = LoadThunderstoreAsync(); return;
+            case "thunderstorePage": OpenThunderstorePage(id); return;
+            case "thunderstoreReadme": _ = LoadThunderstoreReadmeAsync(id); return;
+            case "thunderstoreInstall": _ = InstallThunderstoreAsync(id); return;
             case "set":
                 lock (sync)
                 {
@@ -441,6 +476,7 @@ internal sealed partial class Launcher : IPageHost
                 if (result.Ok) lock (sync) status = ReadyText();
                 break;
             }
+            case "room" when UseMod: return;
             case "social" or "chatSend" or "chatAction" or "friend" or "room":
                 _ = SocialAsync(cmd, m);
                 return;
@@ -483,7 +519,7 @@ internal sealed partial class Launcher : IPageHost
                 {
                     name = online.Value.Name,
                     server = online.Value.Server,
-                    status = gameRunning ? "Playing" : toggles["onlineMode"].On ? "Ready to play online" : "Online is off",
+                    status = UseMod ? "Mod profiles play offline" : gameRunning ? "Playing" : toggles["onlineMode"].On ? "Ready to play online" : "Online is off",
                     servers = Regions.Select(r => new
                     {
                         name = r.Name, address = r.Address,
@@ -496,7 +532,9 @@ internal sealed partial class Launcher : IPageHost
             json = JsonSerializer.Serialize(new
             {
                 fields = fieldState, toggles = toggleState, online = onlineState, controls = ControlsState(),
-                exe = Path.Combine(binaries, "fifastreet.exe"), data = gameRoot,
+                exe = Path.Combine(binaries, "fifastreet.exe"), data = ActiveModPath ?? gameRoot,
+                modProfiles = new { selected = modProfile, path = ActiveModPath ?? "", installed = InstalledMods().ToArray(),
+                    locked = ModsLocked, manualSetup = true, manualSetting = false, manualFolderPath = true, teamBrowser = false },
                 summary = $"{proton} · {fields["resolution"].Text} · {fields["refresh"].Text} Hz",
                 status, statusOk, running = gameRunning, deck,
                 api = fields["api"].Text, profile = fields["profile"].Text,

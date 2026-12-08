@@ -1,5 +1,4 @@
 using System.Diagnostics;
-using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
@@ -7,11 +6,10 @@ using System.Text.RegularExpressions;
 namespace FifaStreetLauncher.Linux;
 
 // First run (no ReStreet folder yet): installs ReStreet from the player's ISO without a terminal. It downloads the
-// release setup (or uses one beside the launcher), runs its headless ISO install through Proton, copies this launcher
+// pinned base setup (or verifies a copy beside the launcher), runs its headless ISO install through Proton, copies this launcher
 // into <ReStreet>/Linux and adds the menu entries. The setup's own window needs WebView2, which Proton lacks.
 internal sealed partial class Setup : IPageHost
 {
-    private const string Repo = "samuelit0davila/fifa-street-pc-port";
 
     // Regions the online patch offers (keep in sync with GlassUi.cs).
     private static readonly (string Name, string Address)[] Regions =
@@ -28,7 +26,7 @@ internal sealed partial class Setup : IPageHost
     private readonly object sync = new();
     private readonly List<string> protons = Proton.Installed();
     private string iso = FindIso() ?? "";
-    private string target = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Games", "ReStreet");
+    private string target = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Games", "ReStreet Mod Switcher");
     private string name = "";
     private int region;
     private string stage = "";
@@ -101,9 +99,10 @@ internal sealed partial class Setup : IPageHost
         if (string.IsNullOrEmpty(chosen)) return;
         lock (sync)
         {
+            if (busy) return;
             if (isoFile) iso = chosen;
-            // A chosen parent folder gets a ReStreet folder inside it, unless it is already an empty one.
-            else target = Directory.Exists(chosen) && Directory.EnumerateFileSystemEntries(chosen).Any() ? Path.Combine(chosen, "ReStreet") : chosen;
+            else target = Directory.Exists(chosen) && Directory.EnumerateFileSystemEntries(chosen).Any()
+                ? Path.Combine(chosen, "ReStreet Mod Switcher") : chosen;
         }
         Push();
     }
@@ -141,154 +140,123 @@ internal sealed partial class Setup : IPageHost
         if (Proton.Missing(protons) is { } missing) return missing;
         if (!File.Exists(iso)) return "Choose your FIFA Street (Xbox 360) ISO file.";
         if (!OnlineName().IsMatch(name)) return "Choose an online name with 3 to 15 letters, numbers, spaces, _ or -.";
-        if (string.IsNullOrWhiteSpace(target) || !Path.IsPathRooted(target)) return "Choose the folder to install ReStreet to.";
-        if (Directory.Exists(target) && Directory.EnumerateFileSystemEntries(target).Any())
-            return InstallFolder.IsInstall(target) ? "ReStreet is already installed there. Pick another folder." : "That folder is not empty. Pick a new or empty folder.";
-        var drive = new DriveInfo(Path.GetPathRoot(Path.GetFullPath(target))!);
-        try
+        if (!Path.IsPathFullyQualified(target)) return "Choose the folder to install ReStreet Mod Switcher to.";
+        target = Path.TrimEndingDirectorySeparator(Path.GetFullPath(target));
+        string fromLauncher = Path.GetRelativePath(AppContext.BaseDirectory, target);
+        if (fromLauncher == "." || (fromLauncher != ".." && !fromLauncher.StartsWith("../", StringComparison.Ordinal)))
+            return "Choose an install folder outside the extracted launcher folder.";
+        if (File.Exists(target) || (Directory.Exists(target) && Directory.EnumerateFileSystemEntries(target).Any()))
+            return "Choose a new or empty install folder.";
+        string probe = target;
+        while (!Directory.Exists(probe))
+            probe = Path.GetDirectoryName(probe) ?? throw new IOException("The install folder is not accessible.");
+        return AvailableSpace(probe) < 12L * 1024 * 1024 * 1024
+            ? "The selected filesystem needs about 12 GiB free." : null;
+    }
+
+    internal static long? AvailableSpace(string existingDirectory)
+    {
+        try { return new DriveInfo(existingDirectory).AvailableFreeSpace; }
+        catch (Exception ex) when (ex is IOException or ArgumentException or UnauthorizedAccessException)
         {
-            string probe = Path.GetFullPath(target);
-            while (!Directory.Exists(probe)) probe = Path.GetDirectoryName(probe)!;
-            if (new DriveInfo(probe).AvailableFreeSpace < 12L * 1024 * 1024 * 1024) return "Not enough free space there: about 12 GB are needed.";
+            Debug.WriteLine(ex.Message);
+            return null;
         }
-        catch (Exception ex) when (ex is IOException or ArgumentException) { Debug.WriteLine(ex.Message + drive.Name); }
-        return null;
     }
 
     private async Task Install()
     {
-        lock (sync)
-        {
-            if (busy || done) return;
-            error = Check() ?? "";
-            if (error.Length > 0) { Push(); return; }
-            busy = true;
-            percent = 0;
-            log.Clear();
-        }
-        Push();
+        string? workspace = null;
+        bool started = false;
         try
         {
-            string setupExe = await GetSetup();
-            Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(target))!);
-            await RunSetup(setupExe);
+            lock (sync)
+            {
+                if (busy || done) return;
+                error = Check() ?? "";
+                if (error.Length > 0) return;
+                busy = started = true;
+                percent = 0;
+                log.Clear();
+            }
+            Push();
+
+            // Put Wine's C: on the selected filesystem. Z: can report the space on / instead.
+            Directory.CreateDirectory(target);
+            workspace = Path.Combine(target, ".restreet-setup-" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(workspace);
+            string setupExe = await GetSetup(workspace);
+            string prefix = Path.Combine(workspace, "prefix");
+            string stagedGame = Path.Combine(prefix, "pfx", "drive_c", "ReStreet");
+            await RunSetup(setupExe, prefix, stagedGame);
             Step("Copying the Linux launcher", 99);
-            string linux = Path.Combine(target, "Linux");
-            CopyFolder(AppContext.BaseDirectory, linux);
-            SetRegion();
-            DesktopEntries.Create(Path.Combine(linux, "restreet-launcher"), target);
-            Step("ReStreet is installed. Press PLAY to open the launcher.", 100);
+            CopyLauncher(Path.Combine(stagedGame, "Linux"));
+            SetRegion(stagedGame);
+            File.Delete(Path.Combine(stagedGame, "FifaStreetLauncher.exe"));
+            File.Delete(Path.Combine(stagedGame, "Play ReStreet.cmd"));
+            PublishInstall(stagedGame, target);
+            try { DesktopEntries.Create(Path.Combine(target, "Linux", "restreet-mod-switcher"), target); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                Step("Could not create the desktop entries. Open Linux/restreet-mod-switcher from the install folder.");
+            }
+            Step("ReStreet Mod Switcher is installed. Press PLAY to open it.", 100);
             lock (sync) done = true;
         }
         catch (Exception ex) when (ex is InvalidOperationException or IOException or UnauthorizedAccessException or HttpRequestException
-                                       or TaskCanceledException or System.ComponentModel.Win32Exception or JsonException)
+                                       or TaskCanceledException or System.ComponentModel.Win32Exception or JsonException or ArgumentException)
         {
             lock (sync) error = ex.Message;
         }
         finally
         {
-            lock (sync) busy = false;
+            if (workspace != null)
+            {
+                try { Directory.Delete(workspace, recursive: true); }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { Debug.WriteLine(ex.Message); }
+            }
+            if (started) lock (sync) busy = false;
             Push();
         }
     }
 
-    // "ReStreet-2.1.10-Setup.exe" -> 2.1.10 (names sort wrong as text: "2.1.10" < "2.1.9"); anything else is 0.
-    internal static Version SetupVersion(string file)
+    private async Task<string> GetSetup(string workspace)
     {
-        string name = Path.GetFileName(file);
-        return name.StartsWith("ReStreet-", StringComparison.Ordinal) && name.EndsWith("-Setup.exe", StringComparison.Ordinal) &&
-               Version.TryParse(name["ReStreet-".Length..^"-Setup.exe".Length], out var v) ? v : new Version(0, 0);
-    }
-
-    private static string? NewestSetup(IEnumerable<string> dirs) =>
-        dirs.Where(Directory.Exists).SelectMany(d => Directory.GetFiles(d, "ReStreet-*-Setup.exe")).MaxBy(SetupVersion);
-
-    // The setup: one beside the launcher (offline installs), or the latest release's, checked against its .sha256.
-    // One the player downloaded is used when it is that release's setup, or (no network) the newest one there.
-    private async Task<string> GetSetup()
-    {
-        string? beside = NewestSetup(new[] { AppContext.BaseDirectory, Path.Combine(AppContext.BaseDirectory, "..") });
-        if (beside != null) { Step("Using " + Path.GetFileName(beside), 1); return beside; }
-        string[] downloads = { Path.Combine(Home, "Downloads"), Path.Combine(Home, "Transferências") };
-        Step("Looking for the latest ReStreet release", 1);
-        using var http = new HttpClient { Timeout = TimeSpan.FromMinutes(30) };
-        http.DefaultRequestHeaders.UserAgent.ParseAdd("ReStreet-Linux-Launcher");
-        string releaseJson;
-        try { releaseJson = await http.GetStringAsync($"https://api.github.com/repos/{Repo}/releases/latest"); }
-        catch (Exception ex) when ((ex is HttpRequestException or TaskCanceledException) && NewestSetup(downloads) is not null)
+        foreach (string dir in new[] { AppContext.BaseDirectory, Path.Combine(AppContext.BaseDirectory, ".."),
+                                      Path.Combine(Home, "Downloads"), Path.Combine(Home, "Transferências") })
         {
-            string offline = NewestSetup(downloads)!;
-            Step("No connection to GitHub; using " + Path.GetFileName(offline), 1);
-            return offline;
-        }
-        var release = JsonNode.Parse(releaseJson)!;
-        var assets = release["assets"]!.AsArray();
-        string Url(string suffix) => assets.Select(a => a!).FirstOrDefault(a => a["name"]!.GetValue<string>().EndsWith(suffix, StringComparison.Ordinal))
-            ?["browser_download_url"]?.GetValue<string>() ?? throw new InvalidOperationException("The latest release has no " + suffix + " file.");
-        string exeUrl = Url("-Setup.exe"), shaUrl = Url("-Setup.exe.sha256");
-        string cache = Path.Combine(Home, ".cache", "restreet");
-        Directory.CreateDirectory(cache);
-        string fileName = Path.GetFileName(new Uri(exeUrl).LocalPath);
-        string file = Path.Combine(cache, fileName);
-        string expected = (await http.GetStringAsync(shaUrl)).Split(' ', '\t', '\n')[0].Trim().ToLowerInvariant();
-        string? downloaded = downloads.Select(d => Path.Combine(d, fileName)).FirstOrDefault(f => File.Exists(f) && Sha256(f) == expected);
-        if (downloaded != null) { Step("Using " + fileName + " from " + Path.GetDirectoryName(downloaded), 15); return downloaded; }
-        if (!File.Exists(file) || Sha256(file) != expected)
-        {
-            using var response = await http.GetAsync(exeUrl, HttpCompletionOption.ResponseHeadersRead);
-            response.EnsureSuccessStatusCode();
-            long total = response.Content.Headers.ContentLength ?? 0;
-            await using (var source = await response.Content.ReadAsStreamAsync())
-            await using (var output = File.Create(file + ".part"))
+            string candidate = Path.Combine(dir, ReStreetBaseSetup.SetupFileName);
+            if (!File.Exists(candidate)) continue;
+            try
             {
-                var buffer = new byte[1 << 20];
-                long got = 0;
-                int read, lastShown = -1;
-                while ((read = await source.ReadAsync(buffer)) > 0)
-                {
-                    await output.WriteAsync(buffer.AsMemory(0, read));
-                    got += read;
-                    int shown = total > 0 ? (int)(got * 100 / total) : -1;
-                    if (shown != lastShown && shown % 5 == 0)
-                    {
-                        lastShown = shown;
-                        Step($"Downloading the setup: {got / (1024 * 1024)} of {total / (1024 * 1024)} MB", 1 + shown * 14 / 100);
-                    }
-                }
+                await Task.Run(() => ReStreetBaseSetup.VerifySetup(candidate));
+                return candidate;
             }
-            File.Move(file + ".part", file, true);
-            if (Sha256(file) != expected)
-            {
-                File.Delete(file);
-                throw new InvalidOperationException("The downloaded setup does not match its checksum. Try again.");
-            }
+            catch (InvalidDataException ex) { Debug.WriteLine(ex.Message); }
         }
-        Step("Setup downloaded and checked", 15);
-        return file;
-    }
-
-    private static string Sha256(string file)
-    {
-        using var stream = File.OpenRead(file);
-        return Convert.ToHexString(SHA256.HashData(stream)).ToLowerInvariant();
+        string setup = Path.Combine(workspace, ReStreetBaseSetup.SetupFileName);
+        await ReStreetBaseSetup.DownloadAsync(setup, (message, percent) => Step(message, 1 + (percent ?? 0) * 14 / 100));
+        await Task.Run(() => ReStreetBaseSetup.VerifySetup(setup));
+        return setup;
     }
 
     // The setup's headless install (--iso-install-test ISO TARGET NAME). It writes "[NN%] step" lines to
     // <target>.iso-install-test.log and ends with OK or "ERROR: ...".
-    private async Task RunSetup(string setupExe)
+    private async Task RunSetup(string setupExe, string prefix, string stagedGame)
     {
-        string logFile = Path.GetFullPath(target).TrimEnd('/') + ".iso-install-test.log";
-        File.Delete(logFile);
-        string prefix = Proton.DefaultPrefix(target);
+        string logFile = stagedGame + ".iso-install-test.log";
         var info = Proton.StartInfo(setupExe, prefix, protons.FirstOrDefault());
-        foreach (string a in new[] { "--iso-install-test", InstallFolder.WindowsPath(iso), InstallFolder.WindowsPath(target), name }) info.ArgumentList.Add(a);
+        info.WorkingDirectory = Path.GetDirectoryName(prefix)!;
+        foreach (string a in new[] { "--iso-install-test", InstallFolder.WindowsPath(iso), @"C:\ReStreet", name })
+            info.ArgumentList.Add(a);
         info.RedirectStandardOutput = info.RedirectStandardError = true;
         Step("Starting Proton (the first time takes a minute)", 16);
         using var process = Process.Start(info) ?? throw new InvalidOperationException("Proton could not be started.");
-        _ = process.StandardOutput.ReadToEndAsync();
-        _ = process.StandardError.ReadToEndAsync();
+        Task stdout = process.StandardOutput.BaseStream.CopyToAsync(Stream.Null);
+        Task<string> stderr = process.StandardError.ReadToEndAsync();
         long position = 0;
         string last = "";
+        bool patched = false;
         while (true)
         {
             bool exited = process.WaitForExit(1000);
@@ -301,6 +269,7 @@ internal sealed partial class Setup : IPageHost
                 while ((line = reader.ReadLine()) != null)
                 {
                     last = line.Trim().Length > 0 ? line.Trim() : last;
+                    patched |= last == "[100%] Online patch installed.";
                     var p = ProgressLine().Match(line.Trim());
                     // The setup's 0-100 maps to 16-98 here (download before, launcher copy after).
                     if (p.Success) Step(p.Groups[2].Value.TrimEnd('…', '.'), 16 + int.Parse(p.Groups[1].Value) * 82 / 100);
@@ -309,31 +278,76 @@ internal sealed partial class Setup : IPageHost
             }
             if (exited) break;
         }
-        await Task.CompletedTask;
-        if (last.StartsWith("ERROR:", StringComparison.Ordinal)) throw new InvalidOperationException(last[6..].Trim());
-        if (!InstallFolder.IsInstall(target))
-            throw new InvalidOperationException("The setup stopped before the end" + (last.Length > 0 ? ": " + last : ". See " + logFile));
-    }
-
-    private static void CopyFolder(string from, string to)
-    {
-        from = Path.GetFullPath(from).TrimEnd('/');
-        Directory.CreateDirectory(to);
-        foreach (string dir in Directory.GetDirectories(from, "*", SearchOption.AllDirectories))
-            Directory.CreateDirectory(Path.Combine(to, Path.GetRelativePath(from, dir)));
-        foreach (string file in Directory.GetFiles(from, "*", SearchOption.AllDirectories))
+        string diagnostics = await stderr;
+        await stdout;
+        bool shortcutFailure = patched && last.StartsWith("ERROR:", StringComparison.Ordinal) &&
+            last.Contains(@"\Desktop\ReStreet.lnk", StringComparison.OrdinalIgnoreCase);
+        if (!shortcutFailure && last.StartsWith("ERROR:", StringComparison.Ordinal))
+            throw new InvalidOperationException(last[6..].Trim());
+        if (!InstallFolder.IsInstall(stagedGame) || (process.ExitCode != 0 && !shortcutFailure))
         {
-            string dest = Path.Combine(to, Path.GetRelativePath(from, file));
-            File.Copy(file, dest, true);
-            File.SetUnixFileMode(dest, File.GetUnixFileMode(file));
+            string detail = diagnostics.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).LastOrDefault() ?? last;
+            throw new InvalidOperationException($"ReStreet setup stopped (exit code {process.ExitCode}). {detail}");
         }
     }
 
+    private static void PublishInstall(string from, string destination)
+    {
+        var moved = new List<(string Source, string Destination, bool Directory)>();
+        static void Move(string source, string destination, bool isDirectory)
+        {
+            if (isDirectory) Directory.Move(source, destination);
+            else File.Move(source, destination);
+        }
+        try
+        {
+            foreach (string source in Directory.GetFileSystemEntries(from))
+            {
+                string to = Path.Combine(destination, Path.GetFileName(source));
+                bool directory = Directory.Exists(source);
+                Move(source, to, directory);
+                moved.Add((source, to, directory));
+            }
+        }
+        catch
+        {
+            foreach (var item in moved.AsEnumerable().Reverse())
+                Move(item.Destination, item.Source, item.Directory);
+            throw;
+        }
+    }
+
+    private static void CopyLauncher(string to)
+    {
+        string from = AppContext.BaseDirectory;
+        Directory.CreateDirectory(to);
+        foreach (string file in Directory.GetFiles(from))
+        {
+            string name = Path.GetFileName(file);
+            if (name is "restreet-mod-switcher" or "createdump" or "restreet.jpg" ||
+                Path.GetExtension(name) is ".dll" or ".so" or ".json")
+                CopyFile(file, Path.Combine(to, name));
+        }
+        string ui = Path.Combine(from, "ui");
+        foreach (string file in Directory.GetFiles(ui, "*", SearchOption.AllDirectories))
+        {
+            string dest = Path.Combine(to, "ui", Path.GetRelativePath(ui, file));
+            Directory.CreateDirectory(Path.GetDirectoryName(dest)!);
+            CopyFile(file, dest);
+        }
+    }
+
+    private static void CopyFile(string from, string to)
+    {
+        File.Copy(from, to);
+        if (OperatingSystem.IsLinux()) File.SetUnixFileMode(to, File.GetUnixFileMode(from));
+    }
+
     // The setup always picks the first region: the chosen one goes into both online.json copies.
-    private void SetRegion()
+    private void SetRegion(string install)
     {
         string address = Regions[region].Address;
-        foreach (string path in new[] { Path.Combine(target, "online.json"), Path.Combine(target, "Binaries", "online.json") })
+        foreach (string path in new[] { Path.Combine(install, "online.json"), Path.Combine(install, "Binaries", "online.json") })
         {
             if (!File.Exists(path)) continue;
             var node = JsonNode.Parse(File.ReadAllText(path))!;
@@ -344,7 +358,7 @@ internal sealed partial class Setup : IPageHost
 
     private void OpenLauncher()
     {
-        string launcher = Path.Combine(target, "Linux", "restreet-launcher");
+        string launcher = Path.Combine(target, "Linux", "restreet-mod-switcher");
         if (!done || !File.Exists(launcher)) return;
         Process.Start(new ProcessStartInfo(launcher) { WorkingDirectory = Path.GetDirectoryName(launcher)!, UseShellExecute = false });
         CloseWindow?.Invoke();
@@ -364,8 +378,8 @@ internal static class DesktopEntries
         string Entry(string name, string args) =>
             $"[Desktop Entry]\nType=Application\nName={name}\nExec=\"{launcher}\" --root \"{root}\"{args}\nPath={dir}\n" +
             $"Icon={icon}\nTerminal=false\nCategories=Game;\nComment=FIFA Street (2012) recompiled\n";
-        File.WriteAllText(Path.Combine(apps, "restreet-launcher.desktop"), Entry("ReStreet", ""));
-        File.WriteAllText(Path.Combine(apps, "restreet-play.desktop"), Entry("ReStreet (direct play)", " --play"));
+        File.WriteAllText(Path.Combine(apps, "restreet-mod-switcher.desktop"), Entry("ReStreet Mod Switcher", ""));
+        File.WriteAllText(Path.Combine(apps, "restreet-mod-switcher-play.desktop"), Entry("ReStreet Mod Switcher (direct play)", " --play"));
         // The desktop icon, where the desktop shows the Desktop folder (KDE on the Deck's desktop mode, COSMIC...).
         try
         {
@@ -374,9 +388,9 @@ internal static class DesktopEntries
                 if (xdg != null) { string d = xdg.StandardOutput.ReadToEnd().Trim(); xdg.WaitForExit(2000); if (d.Length > 0) desktop = d; }
             if (Directory.Exists(desktop))
             {
-                string path = Path.Combine(desktop, "ReStreet.desktop");
-                File.WriteAllText(path, Entry("ReStreet", ""));
-                File.SetUnixFileMode(path, File.GetUnixFileMode(path) | UnixFileMode.UserExecute);
+                string path = Path.Combine(desktop, "ReStreet Mod Switcher.desktop");
+                File.WriteAllText(path, Entry("ReStreet Mod Switcher", ""));
+                if (OperatingSystem.IsLinux()) File.SetUnixFileMode(path, File.GetUnixFileMode(path) | UnixFileMode.UserExecute);
             }
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.ComponentModel.Win32Exception) { Debug.WriteLine(ex.Message); }

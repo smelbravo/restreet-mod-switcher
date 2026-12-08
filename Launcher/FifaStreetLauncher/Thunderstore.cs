@@ -6,10 +6,17 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
+using static FifaStreetLauncher.ModProfileFiles;
 
+#if RESTREET_LINUX
+namespace FifaStreetLauncher.Linux;
+
+internal sealed partial class Launcher
+#else
 namespace FifaStreetLauncher;
 
 public partial class LauncherForm
+#endif
 {
     private static readonly Uri ThunderstoreCommunity = new("https://thunderstore.io/c/restreet/");
     private static readonly Uri ThunderstoreListing = new("https://thunderstore.io/api/cyberstorm/listing/restreet/");
@@ -25,10 +32,33 @@ public partial class LauncherForm
     private static readonly Regex VersionSegment = new(@"\A[0-9]+\.[0-9]+\.[0-9]+\z");
 
     private Dictionary<string, ThunderstorePackage> thunderstorePackages = new();
-    private bool thunderstoreLoading;
+    private int thunderstoreLoading;
     private bool thunderstoreInstalling;
+#if !RESTREET_LINUX
     private static string ThunderstoreInstallRoot => Path.Combine(RecompSetup.UserRoot, "Mods", "Thunderstore");
-    private static FileStream LockThunderstoreInstalls() =>
+    private string ThunderstoreVanillaPath => gamePathBox.Text.Trim();
+
+    private bool BeginThunderstoreInstall(string id)
+    {
+        if (updating)
+        {
+            ReportThunderstoreInstall(id, "Wait for the launcher update to finish.", true);
+            return false;
+        }
+        if (thunderstoreInstalling || uninstallingMod) return false;
+        if (launchingGame || AnyGameRunning())
+        {
+            ReportThunderstoreInstall(id, "Close the game before installing a mod.", true);
+            return false;
+        }
+        thunderstoreInstalling = true;
+        return true;
+    }
+
+    private void EndThunderstoreInstall() => thunderstoreInstalling = false;
+    private bool ThunderstoreGameRunning() => launchingGame || AnyGameRunning();
+#endif
+    private FileStream LockThunderstoreInstalls() =>
         new(Path.Combine(ThunderstoreInstallRoot, ".install.lock"), FileMode.OpenOrCreate, FileAccess.Write, FileShare.None);
 
     private sealed record ThunderstoreCategory(string Name);
@@ -53,8 +83,7 @@ public partial class LauncherForm
 
     private async Task LoadThunderstoreAsync()
     {
-        if (thunderstoreLoading) return;
-        thunderstoreLoading = true;
+        if (Interlocked.Exchange(ref thunderstoreLoading, 1) != 0) return;
         try
         {
             var packages = new Dictionary<string, ThunderstorePackage>();
@@ -103,7 +132,7 @@ public partial class LauncherForm
         }
         finally
         {
-            thunderstoreLoading = false;
+            Volatile.Write(ref thunderstoreLoading, 0);
         }
     }
 
@@ -168,18 +197,7 @@ public partial class LauncherForm
 
     private async Task InstallThunderstoreAsync(string id)
     {
-        if (updating)
-        {
-            ReportThunderstoreInstall(id, "Wait for the launcher update to finish.", true);
-            return;
-        }
-        if (thunderstoreInstalling || uninstallingMod || !thunderstorePackages.TryGetValue(id, out var package)) return;
-        if (launchingGame || AnyGameRunning())
-        {
-            ReportThunderstoreInstall(id, "Close the game before installing a mod.", true);
-            return;
-        }
-        thunderstoreInstalling = true;
+        if (!thunderstorePackages.TryGetValue(id, out var package) || !BeginThunderstoreInstall(id)) return;
         string? staging = null;
         string? publishedGame = null;
         try
@@ -192,7 +210,7 @@ public partial class LauncherForm
 
             var profile = new ThunderstoreModProfile(package.Namespace, package.Name, "") { Version = version };
             var previous = communityProfiles.GetValueOrDefault(profile.Id);
-            string vanilla = gamePathBox.Text.Trim();
+            string vanilla = ThunderstoreVanillaPath;
             if (!HasModGameFiles(vanilla))
             {
                 ReportThunderstoreInstall(id, "Set up the Vanilla game before installing a mod.", true);
@@ -218,7 +236,7 @@ public partial class LauncherForm
             string game = Path.Combine(staging, "Game");
             await Task.Run(() => ThunderstoreGameInstall.PrepareGame(vanilla, game, archives, timeout.Token), timeout.Token);
 
-            if (launchingGame || AnyGameRunning())
+            if (ThunderstoreGameRunning())
             {
                 ReportThunderstoreInstall(id, "Close the game before installing a mod.", true);
                 return;
@@ -252,7 +270,7 @@ public partial class LauncherForm
         {
             RemoveIncompleteThunderstoreInstall(staging);
             RemoveIncompleteThunderstoreInstall(publishedGame);
-            thunderstoreInstalling = false;
+            EndThunderstoreInstall();
         }
     }
 
@@ -314,6 +332,8 @@ public partial class LauncherForm
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { Debug.WriteLine(ex); }
     }
 
+#if !RESTREET_LINUX
     private static void OpenThunderstoreUrl(Uri url) =>
         Process.Start(new ProcessStartInfo(url.AbsoluteUri) { UseShellExecute = true })?.Dispose();
+#endif
 }

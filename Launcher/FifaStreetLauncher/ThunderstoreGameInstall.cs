@@ -54,13 +54,14 @@ internal static class ThunderstoreGameInstall
             foreach (var file in files.Where(file => file.Path != LocalizationFile))
             {
                 cancellation.ThrowIfCancellationRequested();
-                string output = Path.Combine(destination, file.Path);
+                string output = ResolveGamePath(destination, file.Path);
                 Directory.CreateDirectory(Path.GetDirectoryName(output)!);
                 if (File.Exists(output)) File.SetAttributes(output, FileAttributes.Normal);
                 using var content = file.Entry.Open();
                 if (file.IsPatch)
                 {
-                    ThunderstoreDataPatch.Apply(content, file.Entry.Length, vanilla, file.Path, output, cancellation);
+                    string source = ResolveGamePath(vanilla, file.Path);
+                    ThunderstoreDataPatch.Apply(content, file.Entry.Length, source, output, cancellation);
                     continue;
                 }
                 using var replacement = File.Create(output);
@@ -93,7 +94,7 @@ internal static class ThunderstoreGameInstall
             if (isPatch) name = name[PatchPrefix.Length..];
             var parts = name.Split('/');
             if (parts.Any(part => part.Length == 0 || part.EndsWith('.') || part.EndsWith(' ') ||
-                    part.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0 || DeviceName.IsMatch(part)) ||
+                    part.Any(c => c < 32 || "<>:\"|?*".Contains(c)) || DeviceName.IsMatch(part)) ||
                 !seen.Add(name) || ((entry.ExternalAttributes >> 16) & 0xf000) == 0xa000)
                 throw new InvalidDataException("Invalid path in Thunderstore archive.");
             if (!isPatch && name == LocalizationFile)
@@ -108,6 +109,21 @@ internal static class ThunderstoreGameInstall
             files.Add(new GameFile(entry, Path.Combine(parts), isPatch));
         }
         return files;
+    }
+
+    private static string ResolveGamePath(string root, string relative)
+    {
+        if (!OperatingSystem.IsLinux()) return Path.Combine(root, relative);
+        // The game is a Windows executable. Keep the existing spelling rather than creating duplicate files.
+        foreach (string part in relative.Split(Path.DirectorySeparatorChar))
+        {
+            string path = Path.Combine(root, part);
+            if (Directory.Exists(root) && !File.Exists(path) && !Directory.Exists(path))
+                path = Directory.EnumerateFileSystemEntries(root)
+                    .FirstOrDefault(entry => Path.GetFileName(entry).Equals(part, StringComparison.OrdinalIgnoreCase)) ?? path;
+            root = path;
+        }
+        return root;
     }
 
     private static void CopyBaseGame(string source, string destination, CancellationToken cancellation)

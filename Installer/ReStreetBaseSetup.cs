@@ -8,7 +8,8 @@ using System.Threading.Tasks;
 
 internal static class ReStreetBaseSetup
 {
-    private const string SetupUrl = "https://github.com/samuelit0davila/fifa-street-pc-port/releases/download/v2.1.5-online-beta/ReStreet-2.1.5-Setup.exe";
+    internal const string SetupFileName = "ReStreet-2.1.5-Setup.exe";
+    private const string SetupUrl = "https://github.com/samuelit0davila/fifa-street-pc-port/releases/download/v2.1.5-online-beta/" + SetupFileName;
     internal const string SetupHash = "51A69D52DCDFB4207B15292A67DB8E155D8BA4EA5A35AC0BEDD157CB2EE37DEE";
 
 #if NET8_0_OR_GREATER
@@ -49,7 +50,7 @@ internal static class ReStreetBaseSetup
         await Task.Run(() => InstallBase(setup, iso, destination, installProgress, workspace));
     }
 
-    private static async Task DownloadAsync(string setup, Action<string, int?> report)
+    internal static async Task DownloadAsync(string setup, Action<string, int?> report)
     {
 #if !NET8_0_OR_GREATER
         ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
@@ -84,7 +85,7 @@ internal static class ReStreetBaseSetup
         }
     }
 
-    private static void VerifySetup(string setup)
+    internal static void VerifySetup(string setup)
     {
         using (var file = File.OpenRead(setup))
         using (var sha = SHA256.Create())

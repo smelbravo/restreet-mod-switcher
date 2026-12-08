@@ -1,14 +1,7 @@
-using System.Security.Cryptography;
-using System.Text;
 using Microsoft.VisualBasic.FileIO;
+using static FifaStreetLauncher.ModProfileFiles;
 
 namespace FifaStreetLauncher;
-
-public sealed record ThunderstoreModProfile(string Author, string Name, string GamePath)
-{
-    internal string Id => "thunderstore:" + Author + "/" + Name;
-    public string? Version { get; init; }
-}
 
 public partial class LauncherForm
 {
@@ -39,10 +32,6 @@ public partial class LauncherForm
         string packageKey = ThunderstoreProfileHash(modProfile);
         return Path.Combine(root, "ModProfiles", "Thunderstore", packageKey);
     }
-
-    private static string ThunderstoreProfileHash(string id) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(id.ToLowerInvariant())));
-
-    private static string ThunderstoreProfileKey(string id) => ThunderstoreProfileHash(id)[..16];
 
     private void LoadModProfiles(LauncherSettings settings)
     {
@@ -112,10 +101,6 @@ public partial class LauncherForm
             ? local
             : "";
     }
-
-    private static bool HasModGameFiles(string path) =>
-        !string.IsNullOrWhiteSpace(path) && File.Exists(Path.Combine(path, "default.xex")) &&
-        File.Exists(Path.Combine(path, "data0.big"));
 
     private void SelectModProfile(string? id)
     {

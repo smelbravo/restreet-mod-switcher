@@ -169,31 +169,31 @@ The launcher expects installed backend pairs under:
 
 It activates the selected pair beside `fifastreet.exe` before starting the game.
 
-## Build the Linux launcher
+## Build the Mod Switcher for Linux
 
-`Launcher/FifaStreetLauncher.Linux` is a native Linux launcher. It shows the same `ui/launcher.html` in a WebKitGTK
-window (Photino.NET) and starts the Windows game through Proton, passing the same `REX_*` and online `FIFASTREET_*`
-variables as the Windows launcher. Without a ReStreet folder beside it, it first shows `ui/linux-setup.html`: it
-downloads the latest release's setup (checked against its `.sha256`), runs the setup's headless
-`--iso-install-test <iso> <folder> <name>` install through Proton, copies itself into `<ReStreet>/Linux` and adds
-the menu and desktop entries. It can be built on Linux or Windows with the .NET 8 SDK:
+`Launcher/FifaStreetLauncher.Linux` builds the Linux x64 Mod Switcher. It uses the shared launcher UI in WebKitGTK
+(Photino.NET), with a browser fallback, and starts the Windows game via Proton. Build from Linux or Windows with .NET 8:
 
     dotnet publish Launcher/FifaStreetLauncher.Linux/FifaStreetLauncher.Linux.csproj -c Release --self-contained -o dist/Linux
 
-Run `dist/Linux/restreet-launcher`, or pass `--root <ReStreet folder>` for an existing install. `--play` starts the
-game without a window.
+Extract `ReStreet-Mod-Switcher-Linux-x64.tar.gz` on Linux and run `Linux/restreet-mod-switcher`. On Steam Deck, start in
+Desktop Mode. Pick your FIFA Street Xbox 360 ISO and an empty folder on a Linux filesystem with about 12 GiB free.
+The installer verifies the same pinned ReStreet setup as the Windows Switcher and runs it inside a temporary Proton
+prefix on the destination filesystem. This lets the Windows setup query the correct volume through Wine's C: drive.
+The installed launcher is placed in `<install>/Linux`.
 
-Proton: `umu-run` when installed; otherwise the Proton that Steam already has (Steam libraries and
-`compatibilitytools.d`), run through Steam's `SteamLinuxRuntime_sniper` when present. Nothing has to be installed
-system-wide, which SteamOS's read-only system needs. Without WebKitGTK the page opens in the system browser.
-The Wine prefix is `~/.local/share/restreet/prefix` (or `prefix-restreet` beside the install, if present). Settings
-are kept in `linux-settings.json`; `controls.json` and `fifastreet.toml` are shared with the Windows launcher and
-the game.
+The launcher uses `umu-run` when available, or detects Proton in native and Flatpak Steam folders and secondary
+Steam libraries. Valve's Steam Linux Runtime is used when detected. If discovery misses a custom build, set
+`RESTREET_PROTON_PATH` to the directory containing its `proton` script.
 
-For testing: `RESTREET_NO_UMU=1` ignores `umu-run`, and `RESTREET_BROWSER_UI=1` uses the browser instead of the
-window (the page address is printed).
+Use `--root <install>` to open an existing ReStreet install, or add `--play` to start the saved profile directly.
+Vanilla uses the runtime Proton prefix. Classic, 2026 and Thunderstore profiles use separate offline saves in
+`<install>/saves/ModProfiles`. Put already extracted mods in `Mods/Classic/Game` or `Mods/2026/Game`, or select the
+folder in **Mods → Installed mods**. Use **Discover mods** to install compatible Thunderstore packages.
 
-Not on Linux yet: the self-updater, stadium pictures and performance reports.
+The GitHub workflow builds the Linux archive and runs smoke checks for Steam-library detection, the selected
+filesystem's free space and switching between Vanilla and a mod. Steam Deck Game Mode and a full ISO installation
+under real Proton still need hands-on testing. The Linux beta lacks launcher self-update and the team browser.
 
 ## Package the installer
 

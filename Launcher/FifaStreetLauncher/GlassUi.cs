@@ -247,13 +247,7 @@ public partial class LauncherForm
             case "thunderstoreInstall": _ = InstallThunderstoreAsync(id); return;
             case "downloadMod" when manualModSetup && IsManualProfile(id):
             case "modPreview" when manualModSetup && IsManualProfile(id):
-                string url = (id, cmd) switch
-                {
-                    ("street2026", "downloadMod") => "https://drive.google.com/file/d/1XKbAZtVdSmj5AMh3z9BkJjzxTupsrrLO/view",
-                    ("street2026", _) => "https://x.com/Jespindola15_/status/2114423014209024459",
-                    (_, "downloadMod") => "https://sharemods.com/8i7py52glnt4/FIFAStreetClassic.zip.html",
-                    _ => "https://www.patreon.com/biavva/posts/patch-fifa-beta-173393762"
-                };
+                string url = ModProfileFiles.ManualModUrl(id, cmd == "downloadMod")!;
                 Process.Start(new ProcessStartInfo(url) { UseShellExecute = true })?.Dispose();
                 return;
             case "browseMod": BrowseModGame(id); break;

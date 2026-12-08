@@ -19,6 +19,15 @@ internal static class Program
             else if (args[i] == "--play") play = true;
         }
         root ??= InstallFolder.Find();
+        if (root != null)
+        {
+            root = Path.GetFullPath(root);
+            if (!InstallFolder.IsInstall(root))
+            {
+                Console.Error.WriteLine("The selected ReStreet folder does not contain a complete game installation.");
+                return 1;
+            }
+        }
         string ui = Path.Combine(AppContext.BaseDirectory, "ui");
 
         if (root == null)
@@ -32,7 +41,7 @@ internal static class Program
             using var setupServer = new PageServer(ui, setup, "linux-setup.html");
             setup.Page = setupServer;
             bool closed = false;
-            ShowPage(setupServer, "ReStreet Setup", 980, 700, window =>
+            ShowPage(setupServer, "ReStreet Mod Switcher Setup", 980, 700, window =>
             {
                 setup.CloseWindow = () => { closed = true; window?.Invoke(window.Close); };
                 setup.PickFile = (title, start) => Pick(window, title, start, false);
@@ -49,8 +58,11 @@ internal static class Program
         launcher.Page = server;
         launcher.StartServices();
         bool launcherClosed = false;
-        ShowPage(server, "ReStreet Mod Switcher", 1250, 760,
-            window => launcher.CloseWindow = () => { launcherClosed = true; window?.Invoke(window.Close); },
+        ShowPage(server, "ReStreet Mod Switcher", 1250, 760, window =>
+            {
+                launcher.CloseWindow = () => { launcherClosed = true; window?.Invoke(window.Close); };
+                launcher.PickModFolder = (title, start) => Pick(window, title, start, true);
+            },
             () => launcherClosed || !launcher.KeepBrowserOpen(server));
         launcher.Shutdown();
         return 0;

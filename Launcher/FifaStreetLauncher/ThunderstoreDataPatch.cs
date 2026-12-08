@@ -10,7 +10,7 @@ internal static class ThunderstoreDataPatch
     private const int HashSize = 32;
     private const int CommandSize = 8;
 
-    internal static void Apply(Stream patch, long patchSize, string vanilla, string relativePath, string output,
+    internal static void Apply(Stream patch, long patchSize, string sourcePath, string output,
         CancellationToken cancellation)
     {
         if (patchSize < HeaderSize + HashSize + sizeof(int) + CommandSize)
@@ -25,7 +25,6 @@ internal static class ThunderstoreDataPatch
         int recipeCount = BinaryPrimitives.ReadInt32LittleEndian(header[(8 + HashSize)..]);
         if (recipeCount is < 1 or > 8) throw new InvalidDataException("Invalid game data patch recipe count.");
 
-        string sourcePath = Path.Combine(vanilla, relativePath);
         if (!File.Exists(sourcePath)) throw new IncompatibleBaseException();
         using var source = File.OpenRead(sourcePath);
         byte[] actualHash = SHA256.HashDataAsync(source, cancellation).AsTask().GetAwaiter().GetResult();

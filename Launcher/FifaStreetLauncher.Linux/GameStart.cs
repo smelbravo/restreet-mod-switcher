@@ -19,10 +19,18 @@ internal sealed partial class Launcher
         return statusOk ? 0 : 1;
     }
 
-    private async Task LaunchGame()
+    private async Task LaunchGame(bool onlineRoom = false)
     {
-        if (gameRunning) return;
-        gameRunning = true;
+        lock (sync)
+        {
+            if (gameRunning || (onlineRoom && UseMod)) return;
+            if (thunderstoreInstalling)
+            {
+                SetStatus("Wait for the mod installation to finish.", false);
+                return;
+            }
+            gameRunning = true;
+        }
         try
         {
             ProcessStartInfo startInfo;
@@ -37,7 +45,7 @@ internal sealed partial class Launcher
             gameProcess = process;
             SetStatus("Running through Proton", true);
             await process.WaitForExitAsync();
-            SetStatus(ReadyText(), true);
+            SetStatus(process.ExitCode == 0 ? ReadyText() : $"Proton exited with code {process.ExitCode}.", process.ExitCode == 0);
         }
         catch (Exception ex) when (ex is InvalidOperationException or IOException or UnauthorizedAccessException or System.ComponentModel.Win32Exception)
         {
@@ -55,7 +63,14 @@ internal sealed partial class Launcher
     {
         string exe = Path.Combine(binaries, "fifastreet.exe");
         if (!File.Exists(exe)) throw new InvalidOperationException("fifastreet.exe was not found.");
-        if (!File.Exists(Path.Combine(gameRoot, "default.xex"))) throw new InvalidOperationException("The game folder does not contain default.xex.");
+        string selectedGame = gameRoot;
+        if (UseMod)
+        {
+            if (ActiveModPath is not { } path || !IsSeparateMod(path))
+                throw new InvalidOperationException("The selected mod folder is missing. Choose it again under Installed mods.");
+            selectedGame = path;
+        }
+        if (!File.Exists(Path.Combine(selectedGame, "default.xex"))) throw new InvalidOperationException("The game folder does not contain default.xex.");
 
         string graphicsApi = fields["api"].Index == 1 ? "Vulkan" : "D3D12";
         string backend = Path.Combine(binaries, "Backends", graphicsApi);
@@ -82,7 +97,7 @@ internal sealed partial class Launcher
 
         var startInfo = Proton.StartInfo(exe, prefix, protons.FirstOrDefault());
         var env = startInfo.Environment;
-        string wineGameRoot = InstallFolder.WindowsPath(gameRoot);
+        string wineGameRoot = InstallFolder.WindowsPath(selectedGame);
         // ReXGlue resolves each setting in this order, lowest priority first:
         // built-in default -> fifastreet.toml -> REX_* environment -> command line.
         env["REX_GAME_DATA_ROOT"] = wineGameRoot;
@@ -166,7 +181,7 @@ internal sealed partial class Launcher
 
         // Online play: the server and the player name come from the online patch.
         var online = LoadOnlineConfig();
-        if (online != null && toggles["onlineMode"].On)
+        if (!UseMod && online != null && toggles["onlineMode"].On)
         {
             env["FIFASTREET_SERVER"] = online.Value.Server;
             env["FIFASTREET_PLAYER_NAME"] = online.Value.Name;
@@ -176,7 +191,19 @@ internal sealed partial class Launcher
             env["FIFASTREET_NET_DIAG"] = "";
             if (!toggles["frameStats"].On) env["REX_LOG_LEVEL"] = "warn";
         }
+        else
+        {
+            foreach (string key in new[] { "FIFASTREET_SERVER", "FIFASTREET_PLAYER_NAME", "FIFASTREET_PLAYER_KEY",
+                         "FIFASTREET_ONLINE_EXPERIMENT", "FIFASTREET_ONLINE_ENDPOINT_PROBE" })
+                env.Remove(key);
+        }
         startInfo.ArgumentList.Add($"--game_data_root={wineGameRoot}");
+        if (UseMod)
+        {
+            string savePath = ModSavesPath();
+            Directory.CreateDirectory(savePath);
+            startInfo.ArgumentList.Add($"--user_data_root={InstallFolder.WindowsPath(savePath)}");
+        }
 
         SaveSettings();
         try
@@ -234,7 +261,8 @@ internal sealed partial class Launcher
         long id = r.TryGetProperty("id", out var idv) && idv.ValueKind == JsonValueKind.Number ? idv.GetInt64() : 0;
         int players = r.TryGetProperty("players", out var pv) && pv.ValueKind == JsonValueKind.Array ? pv.GetArrayLength() : 0;
         int seats = r.TryGetProperty("seats", out var sv) && sv.ValueKind == JsonValueKind.Number ? sv.GetInt32() : 2;
-        if (players < seats || Interlocked.Exchange(ref roomLaunchedFor, id) == id || !toggles["onlineMode"].On) return;
+        lock (sync)
+            if (UseMod || players < seats || Interlocked.Exchange(ref roomLaunchedFor, id) == id || !toggles["onlineMode"].On) return;
         _ = Task.Run(async () =>
         {
             // A game already open sits on a menu the room driver cannot walk from: close it and start it again.
@@ -244,7 +272,7 @@ internal sealed partial class Launcher
                 catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception) { Debug.WriteLine(ex.Message); }
                 for (int i = 0; i < 100 && gameRunning; ++i) await Task.Delay(100);
             }
-            if (!gameRunning) await LaunchGame();
+            if (!gameRunning) await LaunchGame(onlineRoom: true);
         });
     }
 }

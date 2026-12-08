@@ -716,6 +716,10 @@ body.deck .old-only,body:not(.deck) .deck-only{display:none!important}
           <button type="button" class="btn" id="downloadMod">Download mod</button>
           <button type="button" class="btn" id="modPreview">View original post</button>
         </div>
+        <form class="row" id="manualFolderForm" hidden>
+          <input type="text" id="manualFolderPath" aria-label="Full mod Game folder path" placeholder="Full mod Game folder path" spellcheck="false" required>
+          <button type="submit" class="btn" id="saveModFolder">Use folder</button>
+        </form>
         <p class="sub" id="modPath" translate="no"></p>
       </section>
     </section>
@@ -1169,6 +1173,10 @@ $('modBack').onclick = () => {
 for (const cmd of ['browseMod', 'downloadMod', 'modPreview']) {
   $(cmd).onclick = () => send({cmd, id: $('manualModChoice').value});
 }
+$('manualFolderForm').onsubmit = event => {
+  event.preventDefault();
+  send({cmd: 'browseMod', id: $('manualModChoice').value, path: $('manualFolderPath').value});
+};
 let installedMods = [];
 $('manualModChoice').onchange = () => {
   $('modPath').textContent = installedMods.find(mod => mod.id === $('manualModChoice').value)?.path || '';
@@ -1802,12 +1810,13 @@ function render(s) {
     const profile = JSON.stringify([s.modProfiles.selected, s.modProfiles.path]);
     if (profile !== modTeamsProfile && $('modTeamsDialog').open) $('modTeamsDialog').close();
     modTeamsProfile = profile;
+    const teamBrowser = s.modProfiles.teamBrowser !== false;
     $('browseModTeams').disabled = !modded || !s.modProfiles.path;
-    $('browseModTeams').hidden = !modded;
-    $('gModTeams').hidden = modded && !s.modProfiles.path;
-    $('browseVanillaTeams').hidden = modded;
+    $('browseModTeams').hidden = !teamBrowser || !modded;
+    $('gModTeams').hidden = !teamBrowser || (modded && !s.modProfiles.path);
+    $('browseVanillaTeams').hidden = !teamBrowser || modded;
     $('modTeamsTitle').textContent = modded ? 'Mod teams' : 'Teams';
-    $('tpRoster').hidden = false;
+    $('tpRoster').hidden = !teamBrowser;
     $('p-matches').classList.toggle('mod-active', modded);
     $('gModNotice').hidden = !modded;
     modCards.forEach(card => {
@@ -1819,8 +1828,10 @@ function render(s) {
     });
     renderModLists(installedMods, s.modProfiles.selected, s.modProfiles.locked);
     syncThunderstoreInstallActions();
-    $('manualModSetting').hidden = false;
+    $('manualModSetting').hidden = s.modProfiles.manualSetting === false;
     $('manualModSetup').hidden = !s.modProfiles.manualSetup;
+    $('manualFolderForm').hidden = s.modProfiles.manualFolderPath !== true;
+    $('saveModFolder').disabled = s.modProfiles.locked;
     $('browseMod').disabled = s.modProfiles.locked;
     $('manualModChoice').onchange();
   }
@@ -2412,7 +2423,7 @@ setInterval(() => {
   }
 }, 3000);
 document.querySelector('[data-p=p-comp]').addEventListener('click', () => { compAt = {table: 0, tournaments: 0}; send({cmd: 'comp', action: 'me'}); });
-if (host) { host.addEventListener('message', e => !e.data ? 0 : e.data.type === 'social' ? renderSocial(e.data) : e.data.type === 'comp' ? renderComp(e.data) : e.data.type === 'saves' ? renderSaves(e.data) : e.data.type === 'key' ? renderKey(e.data) : e.data.type === 'onlineName' ? renderOnlineName(e.data) : e.data.type === 'perf' ? renderPerf(e.data) : e.data.type === 'perfHistory' ? renderHistory(e.data) : e.data.type === 'teamRoster' ? renderTeamRoster(e.data) : e.data.type === 'modUninstall' ? renderModUninstall(e.data) : e.data.type === 'modTeams' || e.data.type === 'modTeamCrests' ? renderModCatalog(e.data) : String(e.data.type).startsWith('thunderstore') ? renderThunderstore(e.data) : String(e.data.type).startsWith('update') ? renderUpdate(e.data) : render(e.data)); send({cmd: 'state'}); }
+if (host) { host.addEventListener('message', e => !e.data ? 0 : e.data.type === 'social' ? renderSocial(e.data) : e.data.type === 'comp' ? renderComp(e.data) : e.data.type === 'saves' ? renderSaves(e.data) : e.data.type === 'key' ? renderKey(e.data) : e.data.type === 'onlineName' ? renderOnlineName(e.data) : e.data.type === 'perf' ? renderPerf(e.data) : e.data.type === 'perfHistory' ? renderHistory(e.data) : e.data.type === 'teamRoster' ? renderTeamRoster(e.data) : e.data.type === 'modUninstall' || e.data.type === 'modAction' ? renderModUninstall(e.data) : e.data.type === 'modTeams' || e.data.type === 'modTeamCrests' ? renderModCatalog(e.data) : String(e.data.type).startsWith('thunderstore') ? renderThunderstore(e.data) : String(e.data.type).startsWith('update') ? renderUpdate(e.data) : render(e.data)); send({cmd: 'state'}); }
 // Controller (Steam Deck, Xbox pad): D-pad / left stick move the focus to the nearest control on screen, A presses it,
 // B closes a list or dialog (else goes back to Home), LB / RB step through the pages. Only while a pad is connected.
 const PAD = {A: 0, B: 1, LB: 4, RB: 5, UP: 12, DOWN: 13, LEFT: 14, RIGHT: 15};

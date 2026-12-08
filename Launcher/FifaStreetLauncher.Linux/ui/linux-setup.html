@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><title>ReStreet Setup</title>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>ReStreet Mod Switcher Setup</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
 :root{
@@ -44,7 +44,7 @@ button:disabled{opacity:.45;cursor:default}
 <main>
   <div class="brand">Re<b>Street</b></div>
   <span class="tag" id="ver">LINUX SETUP</span>
-  <p class="lead">Installs FIFA Street (2012) from your own Xbox 360 ISO. The game runs through Proton; nothing else needs to be installed. It takes 5 to 15 minutes and about 12 GB.</p>
+  <p class="lead">Install ReStreet Mod Switcher from your FIFA Street (2012) Xbox 360 ISO. You need Steam Proton or umu-launcher, and about 12 GiB free on the destination filesystem.</p>
   <div class="card">
     <div id="form">
       <label for="iso">Your FIFA Street ISO</label>
@@ -64,7 +64,7 @@ button:disabled{opacity:.45;cursor:default}
       <div class="log" id="log"></div>
     </div>
     <div class="err hidden" id="err"></div>
-    <button class="go" id="go">Install ReStreet</button>
+    <button class="go" id="go">Install ReStreet Mod Switcher</button>
     <p class="proton" id="proton"></p>
   </div>
 </main>
@@ -108,7 +108,7 @@ function render(s) {
   $('err').classList.toggle('hidden', !s.error);
   $('err').textContent = s.error;
   $('go').disabled = s.busy || !s.protonOk;
-  $('go').textContent = s.done ? 'Play' : s.busy ? 'Installing…' : 'Install ReStreet';
+  $('go').textContent = s.done ? 'Play' : s.busy ? 'Installing…' : 'Install ReStreet Mod Switcher';
   $('proton').textContent = (s.protonOk ? 'Runs with ' : '') + s.proton;
   $('proton').classList.toggle('bad', !s.protonOk);
 }
