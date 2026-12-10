@@ -29,13 +29,13 @@ def field(parent, value, *, readonly=False):
     )
 
 
-def button(parent, label, action, *, primary=False):
+def button(parent, label, action, *, primary=False, compact=False):
     return tk.Button(
         parent, text=label, command=action, font=(FONT, 10, "bold"),
         bg=YELLOW if primary else "#223543", fg=BG if primary else TEXT,
         activebackground="#ffe185" if primary else BORDER, activeforeground=BG if primary else TEXT,
         disabledforeground="#71838e", relief="flat", borderwidth=0,
-        padx=14, pady=8, cursor="hand2", highlightthickness=1,
+        padx=14, pady=4 if compact else 8, cursor="hand2", highlightthickness=1,
         highlightbackground=BORDER, highlightcolor=TEXT,
     )
 
@@ -46,7 +46,7 @@ def label(parent, text, *, color=TEXT, size=10, bold=False, background=SURFACE):
 
 
 def card(parent):
-    return tk.Frame(parent, bg=SURFACE, padx=14, pady=12,
+    return tk.Frame(parent, bg=SURFACE, padx=14, pady=10,
                     highlightthickness=1, highlightbackground=BORDER)
 
 
@@ -69,24 +69,26 @@ class PlaytestApp:
         self.role = None
 
         root.title("ReStreet 1v1")
-        root.geometry("800x570")
-        root.minsize(700, 550)
         root.configure(bg=BG)
         root.protocol("WM_DELETE_WINDOW", self.close)
-        self.layout()
+        layout = self.layout()
+        root.update_idletasks()
+        height = layout.winfo_reqheight()
+        root.geometry(f"800x{height + 10}")
+        root.minsize(700, height)
         if self.path.get():
             self.validate_install(save=False)
         root.after(100, self.poll_events)
 
     def layout(self):
-        layout = tk.Frame(self.root, bg=BG, padx=22, pady=15)
+        layout = tk.Frame(self.root, bg=BG, padx=22, pady=13)
         layout.pack(fill="both", expand=True)
         layout.columnconfigure(0, weight=1, uniform="partida")
         layout.columnconfigure(1, weight=1, uniform="partida")
 
         header = tk.Frame(layout, bg=BG)
         header.grid(row=0, column=0, columnspan=2, sticky="ew", pady=(0, 12))
-        label(header, "ReStreet 1v1", background=BG, size=28, bold=True).pack(anchor="w")
+        label(header, "ReStreet 1v1", background=BG, size=26, bold=True).pack(anchor="w")
         label(header, "Teste privado · Vanilla", background=BG, color=YELLOW, bold=True).pack(anchor="w")
 
         install = card(layout)
@@ -134,7 +136,7 @@ class PlaytestApp:
         for row, (name, value) in enumerate(self.log_paths.items(), start=1):
             label(logs, name, size=9, bold=True).grid(row=row, column=0, sticky="w", padx=(0, 10), pady=(5, 0))
             field(logs, value, readonly=True).grid(row=row, column=1, sticky="ew", padx=(0, 7), pady=(5, 0))
-            control = button(logs, "Abrir", lambda name=name: self.open_log(name))
+            control = button(logs, "Abrir", lambda name=name: self.open_log(name), compact=True)
             control.grid(row=row, column=2, pady=(5, 0))
             control.configure(state="disabled")
             self.log_buttons[name] = control
@@ -143,12 +145,13 @@ class PlaytestApp:
         footer.grid(row=4, column=0, columnspan=2, sticky="ew", pady=(10, 0))
         footer.columnconfigure(0, weight=1)
         self.status_label = label(footer, "", background=BG, color=MUTED)
-        self.status_label.configure(textvariable=self.status, justify="left")
+        self.status_label.configure(textvariable=self.status, justify="left", height=2)
         self.status_label.grid(row=0, column=0, sticky="ew", padx=(0, 10))
         self.status_label.bind("<Configure>", lambda event: self.status_label.configure(wraplength=event.width))
         self.stop_button = button(footer, "Terminar sessão", self.stop)
         self.stop_button.grid(row=0, column=1, sticky="e")
         self.stop_button.configure(state="disabled")
+        return layout
 
     def show(self, text, color=MUTED):
         self.status.set(text)
