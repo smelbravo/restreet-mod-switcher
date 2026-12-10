@@ -4,6 +4,9 @@ import argparse
 import asyncio
 from contextlib import AsyncExitStack, ExitStack, asynccontextmanager, suppress
 import hashlib
+from ipaddress import IPv4Address
+import logging
+import os
 from http import HTTPStatus
 from pathlib import Path
 import re
@@ -30,10 +33,20 @@ PLAYERS = ("192.0.2.1", "192.0.2.2")
 PORTS = {"rooms": 29812, "redirector": 29813, "session": 29814}
 PACKET = struct.Struct("!2s4sH4sH")
 MAX_DATAGRAM = 8192
+PROTOCOL = "2"
+READY = "ready/" + PROTOCOL
+MAX_TUNNEL_ATTEMPTS = 3
+DIAGNOSTICS = logging.getLogger("restreet.playtest")
 CLOUDFLARED_SHA = "d0e5ea55d46d0d28e5b55029f5a960b08751594634eb75e43652aeeb0082bcba"
 
 
+def user_event(message):
+    print(message, flush=True)
+
+
 def find_install(raw_path):
+    if not raw_path.strip().strip('"'):
+        raise ValueError("Indica a pasta da instalação do ReStreet.")
     root = Path(raw_path.strip().strip('"')).resolve()
     for binaries in (root / "Binaries", root / "Game", root):
         for assets in (root / "GameData", root / "Game", root):
@@ -58,12 +71,22 @@ class Relay(asyncio.DatagramProtocol):
         self.own = socket.inet_aton(PLAYERS[player])
         self.peer = socket.inet_aton(PLAYERS[1 - player])
         self.local_ports = {}
+        self.game_targets = {}
         self.outgoing = asyncio.Queue(96)
         self.received = False
+        self.sent_count = 0
+        self.received_count = 0
+        self.unregistered_count = 0
+        self.queue_full_count = 0
 
     def connection_made(self, transport):
         self.transport = transport
         self.port = transport.get_extra_info("sockname")[1]
+
+    def connection_lost(self, _error):
+        DIAGNOSTICS.info("UDP: enviados=%s entregues=%s sem_porta=%s fila_cheia=%s",
+                         self.sent_count, self.received_count,
+                         self.unregistered_count, self.queue_full_count)
 
     def datagram_received(self, data, address):
         if not PACKET.size <= len(data) <= MAX_DATAGRAM:
@@ -71,10 +94,28 @@ class Relay(asyncio.DatagramProtocol):
         kind, src, port, dest, dest_port = PACKET.unpack_from(data)
         if kind != b"FS" or src != self.own or not port:
             return
-        self.local_ports[port] = address
-        if dest == self.peer and dest_port and len(data) > PACKET.size:
-            with suppress(asyncio.QueueFull):
-                self.outgoing.put_nowait(data)
+        if self.local_ports.get(port) != address:
+            self.local_ports[port] = address
+            DIAGNOSTICS.info("Porta UDP registada pelo jogo: %s", port)
+        if not dest_port or len(data) == PACKET.size:
+            return
+        address_v4 = IPv4Address(dest)
+        if address_v4.is_unspecified or address_v4.is_multicast or address_v4.is_reserved:
+            return
+
+        # XNet can advertise an address for the opponent that differs from the
+        # address we assign to its relay. The tunnel only has one possible peer.
+        if self.game_targets.get(port) != dest:
+            self.game_targets[port] = dest
+            DIAGNOSTICS.info("Destino escolhido pelo jogo na porta %s: %s:%s",
+                             port, address_v4, dest_port)
+        packet = PACKET.pack(kind, src, port, self.peer, dest_port) + data[PACKET.size:]
+        try:
+            self.outgoing.put_nowait(packet)
+        except asyncio.QueueFull:
+            self.queue_full_count += 1
+        else:
+            self.sent_count += 1
 
     def deliver(self, data):
         if not isinstance(data, bytes) or not PACKET.size < len(data) <= MAX_DATAGRAM:
@@ -82,11 +123,19 @@ class Relay(asyncio.DatagramProtocol):
         kind, src, src_port, dest, dest_port = PACKET.unpack_from(data)
         if kind != b"FS" or src != self.peer or not src_port or dest != self.own:
             return
-        if address := self.local_ports.get(dest_port):
-            self.transport.sendto(data, address)
-            if not self.received:
-                self.received = True
-                probe.event("Recebido tráfego de jogo do outro jogador.")
+        address = self.local_ports.get(dest_port)
+        if not address:
+            self.unregistered_count += 1
+            return
+        # Present the sender as the peer address that this game socket expects.
+        game_source = self.game_targets.get(dest_port, src)
+        packet = PACKET.pack(kind, game_source, src_port, dest, dest_port) + data[PACKET.size:]
+        self.transport.sendto(packet, address)
+        self.received_count += 1
+        if not self.received:
+            self.received = True
+            user_event("Recebido tráfego de jogo do outro jogador.")
+            DIAGNOSTICS.info("Primeiro pacote UDP do adversário entregue na porta %s", dest_port)
 
     async def exchange(self, websocket):
         async def send():
@@ -161,22 +210,25 @@ async def tunnel(port, connector):
         stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
         creationflags=subprocess.CREATE_NO_WINDOW,
     )
-    probe.event("A abrir o relay temporário.")
+    def record(line):
+        DIAGNOSTICS.info("Cloudflare: %s", line.decode("utf-8", errors="replace").strip())
 
     async def announced():
         url = None
         registered = False
         while line := await process.stdout.readline():
+            record(line)
             if match := re.search(rb"https://[a-z0-9-]+\.trycloudflare\.com", line):
                 url = match.group().decode("ascii")
             registered = registered or b"Registered tunnel connection" in line
             if url and registered:
                 return url
-        raise OSError("O Cloudflare terminou antes de o relay entrar em linha.")
+        code = await process.wait()
+        raise OSError(f"O Cloudflare terminou antes de o relay entrar em linha (código {code}).")
 
     async def drain():
-        while await process.stdout.readline():
-            pass
+        while line := await process.stdout.readline():
+            record(line)
 
     drain_task = None
     try:
@@ -196,15 +248,14 @@ async def tunnel(port, connector):
 
 
 async def wait_for_edge(url, secret, fingerprint):
-    request = Request(url + "/health", headers={
-        "Authorization": f"Bearer {secret}", "X-ReStreet-Build": fingerprint,
-    })
+    request = Request(url + "/health", headers=invite_headers(secret, fingerprint))
 
     def check():
         try:
             with urlopen(request, timeout=5) as response:
                 return response.read(64).strip() == b"ReStreet playtest ready"
-        except (OSError, TimeoutError):
+        except (OSError, TimeoutError) as error:
+            DIAGNOSTICS.info("Verificação pública: %s", error)
             return False
 
     for attempt in range(6):
@@ -213,6 +264,30 @@ async def wait_for_edge(url, secret, fingerprint):
         if attempt != 5:
             await asyncio.sleep(2)
     raise OSError("O endereço público do relay ainda não responde. Tenta criar um novo convite.")
+
+
+def invite_headers(secret, fingerprint):
+    return {"Authorization": f"Bearer {secret}", "X-ReStreet-Build": fingerprint,
+            "X-ReStreet-Protocol": PROTOCOL}
+
+
+@asynccontextmanager
+async def public_relay(port, connector, secret, fingerprint):
+    for attempt in range(1, MAX_TUNNEL_ATTEMPTS + 1):
+        user_event(f"A abrir o relay temporário ({attempt}/{MAX_TUNNEL_ATTEMPTS}).")
+        async with AsyncExitStack() as stack:
+            try:
+                url = await stack.enter_async_context(tunnel(port, connector))
+                await wait_for_edge(url, secret, fingerprint)
+            except OSError as error:
+                DIAGNOSTICS.warning("Tentativa %s: %s", attempt, error)
+                if attempt == MAX_TUNNEL_ATTEMPTS:
+                    raise OSError(f"{error} Consulta o teste.log desta partida.") from None
+                user_event("O relay falhou antes do convite. A tentar novamente.")
+            else:
+                yield url
+                return
+        await asyncio.sleep(2 * attempt)
 
 
 async def open_relay(player, address, stack):
@@ -229,16 +304,21 @@ async def play(stack, install, run, player, relay, online, offset=0, ready=None,
                            probe.guest_server(stack, probe.PLAYERS[player]), True, True,
                            online, PLAYERS[player], keyboard=True, source_bin=binaries,
                            udp_relay=f"{online}:{relay.port}")
-    probe.event("Quando aparecer MATCH SETUP, confirma KICK-OFF com J, Enter ou A no comando.")
-    while process.poll() is None and not (disconnected and disconnected.is_set()):
-        if ready and ready.is_set():
-            probe.event("Os dois jogos confirmaram a ligação. Podem jogar até ao apito final.")
-            ready = None
-        await asyncio.sleep(.25)
-    if disconnected and disconnected.is_set():
-        probe.event("A ligação do convidado fechou. Cria outro convite para repetir.")
-    if process.poll() not in (0, None):
-        raise OSError(f"O jogo fechou com o código 0x{process.returncode:08x}. Consulta o game.log.")
+    try:
+        user_event("Quando aparecer MATCH SETUP, confirma KICK-OFF com J, Enter ou A no comando.")
+        while process.poll() is None and not (disconnected and disconnected.is_set()):
+            if ready and ready.is_set():
+                user_event("Os dois jogos confirmaram a ligação. Podem jogar até ao apito final.")
+                ready = None
+            await asyncio.sleep(.25)
+        if disconnected and disconnected.is_set():
+            user_event("A ligação do convidado fechou. Cria outro convite para repetir.")
+        if process.poll() not in (0, None):
+            raise OSError(f"O jogo fechou com o código 0x{process.returncode:08x}. Consulta o game.log.")
+    finally:
+        stop_process(process)
+        with suppress(subprocess.TimeoutExpired):
+            await asyncio.to_thread(process.wait, 5)
 
 
 async def host(args, stack, install, run, fingerprint):
@@ -251,6 +331,8 @@ async def host(args, stack, install, run, fingerprint):
         auth = request.headers.get_all("Authorization")
         if len(auth) != 1 or not auth[0].isascii() or not secrets.compare_digest(auth[0], f"Bearer {secret}"):
             return connection.respond(HTTPStatus.UNAUTHORIZED, "Convite inválido.")
+        if request.headers.get_all("X-ReStreet-Protocol") != [PROTOCOL]:
+            return connection.respond(HTTPStatus.UPGRADE_REQUIRED, "Usem o mesmo ZIP de teste.")
         if request.headers.get_all("X-ReStreet-Build") != [fingerprint]:
             return connection.respond(HTTPStatus.CONFLICT, "Os dois PCs precisam da mesma versão Vanilla.")
         name = request.path[1:]
@@ -269,7 +351,7 @@ async def host(args, stack, install, run, fingerprint):
                 return
             connected.set()
             try:
-                await websocket.send("ready")
+                await websocket.send(READY)
                 await relay.exchange(websocket)
             except ConnectionClosed:
                 pass
@@ -299,9 +381,9 @@ async def host(args, stack, install, run, fingerprint):
         port = server.sockets[0].getsockname()[1]
         url = f"http://127.0.0.1:{port}"
         if not args.local:
-            url = await connector_stack.enter_async_context(tunnel(port, args.cloudflared))
-            await wait_for_edge(url, secret, fingerprint)
-        probe.event(f"Convite privado, envia apenas ao teu amigo:\n{url}#{secret}")
+            url = await connector_stack.enter_async_context(
+                public_relay(port, args.cloudflared, secret, fingerprint))
+        user_event(f"Convite privado, envia apenas ao teu amigo:\n{url}#{secret}")
         try:
             await asyncio.wait_for(connected.wait(), 600)
         except TimeoutError:
@@ -312,7 +394,7 @@ async def host(args, stack, install, run, fingerprint):
 
 async def guest(args, stack, install, run, fingerprint):
     endpoint, secret = parse_invite(args.invite or input("Cola o convite privado: ").strip(), args.local)
-    headers = {"Authorization": f"Bearer {secret}", "X-ReStreet-Build": fingerprint}
+    headers = invite_headers(secret, fingerprint)
 
     def dial(name):
         return connect(f"{endpoint}/{name}", additional_headers=headers, compression=None,
@@ -330,16 +412,89 @@ async def guest(args, stack, install, run, fingerprint):
         return forward
 
     relay = await open_relay(1, GUEST, stack)
-    async with dial("game") as websocket:
-        if await asyncio.wait_for(websocket.recv(), 10) != "ready":
-            raise ValueError("A sala já tem um convidado.")
+    async with dial("game") as websocket, AsyncExitStack() as listeners:
+        if await asyncio.wait_for(websocket.recv(), 10) != READY:
+            raise ValueError("Peçam um convite criado com a mesma versão do ZIP de teste.")
         for name, port in PORTS.items():
             address, port = (SESSION, GUEST_PORT) if name == "session" else (GUEST, port)
             listener = await asyncio.start_server(proxy(name), address, port)
-            stack.callback(listener.close)
+            await listeners.enter_async_context(listener)
         await asyncio.sleep(4)
         await run_until_one_ends(relay.exchange(websocket),
             play(stack, install, run, 1, relay, GUEST, 1000 if args.local else 0))
+
+
+def selected_install(settings, path=None):
+    if path is None:
+        try:
+            saved = settings.read_text(encoding="utf-8").strip()
+        except OSError:
+            saved = ""
+        if saved:
+            user_event(f"Pasta guardada: {saved}")
+        path = input("Cola a pasta do ReStreet" + (" ou prime Enter" if saved else "") + ": ").strip() or saved
+    install = find_install(path)
+    fingerprint = build_id(*install[1:])
+    temporary = settings.with_name(settings.name + f".{os.getpid()}.tmp")
+    try:
+        temporary.write_text(str(install[0]) + "\n", encoding="utf-8")
+        temporary.replace(settings)
+    finally:
+        temporary.unlink(missing_ok=True)
+    user_event(f"Instalação encontrada. Versão de jogo {fingerprint[:12]}.")
+    user_event("Pasta guardada para a próxima vez.")
+    return install, fingerprint
+
+
+async def run_match(role, args, install, run, fingerprint):
+    # On Windows, Proactor transports have to close while their loop is running.
+    with ExitStack() as stack:
+        await (host if role == "host" else guest)(args, stack, install, run, fingerprint)
+    await asyncio.sleep(0)
+
+
+def execute(role, args, folder, settings):
+    install, fingerprint = selected_install(settings, args.install)
+    if role == "check":
+        return
+    if role == "host" and not args.local:
+        args.cloudflared = (args.cloudflared or folder / "cloudflared.exe").resolve()
+        if not args.cloudflared.is_file():
+            raise ValueError("Para criar partidas, coloca cloudflared.exe ao lado desta ferramenta.")
+    root = (args.scratch_dir or folder / "Testes").resolve()
+    root.mkdir(exist_ok=True, parents=True)
+    run = Path(tempfile.mkdtemp(prefix="friend-match-", dir=root))
+    user_event(f"Registos e ficheiros temporários da partida: {run}")
+    handler = logging.FileHandler(run / "teste.log", encoding="utf-8")
+    handler.setFormatter(logging.Formatter("%(asctime)s %(levelname)s %(message)s"))
+    DIAGNOSTICS.setLevel(logging.INFO)
+    DIAGNOSTICS.addHandler(handler)
+    native_event = probe.event
+    probe.event = DIAGNOSTICS.info
+    try:
+        DIAGNOSTICS.info("Ferramenta para 1v1, protocolo %s, papel=%s, jogo=%s",
+                         PROTOCOL, role, fingerprint[:12])
+        probe.prepare_binaries(install[0], run / "Binaries", "A" if role == "host" else "B",
+                               source_bin=install[1])
+        asyncio.run(run_match(role, args, install, run, fingerprint))
+    except (OSError, ValueError, TimeoutError, ConnectionClosed, InvalidHandshake) as error:
+        DIAGNOSTICS.warning("Fim por erro: %s", error_message(error))
+        raise
+    finally:
+        probe.event = native_event
+        DIAGNOSTICS.removeHandler(handler)
+        handler.close()
+
+
+def error_message(error):
+    if isinstance(error, InvalidHandshake):
+        status = getattr(getattr(error, "response", None), "status_code", None)
+        reason = {401: "Convite inválido.", 409: "Instalem a mesma versão do ReStreet Vanilla.",
+                  426: "Os dois PCs precisam do mesmo ZIP de teste."}
+        return reason.get(status, "Não foi possível ligar. Pede um convite novo ao anfitrião.")
+    if isinstance(error, ConnectionClosed):
+        return "A ligação ao relay fechou. Cria ou pede um novo convite."
+    return str(error) or "A ligação ao relay não respondeu a tempo."
 
 
 def main():
@@ -351,38 +506,30 @@ def main():
     parser.add_argument("--cloudflared", type=Path)
     parser.add_argument("--local", action="store_true", help=argparse.SUPPRESS)
     args = parser.parse_args()
-    role = args.role or {"1": "host", "2": "guest", "3": "check"}.get(
-        input("ReStreet 1v1 Vanilla\n1. Criar partida  2. Aceitar convite  3. Verificar instalação\n> ").strip())
-    if not role:
-        raise ValueError("Seleciona 1, 2 ou 3.")
-    install = find_install(args.install or input("Cola a pasta do ReStreet: "))
-    fingerprint = build_id(*install[1:])
-    probe.event(f"Instalação encontrada. Versão de jogo {fingerprint[:12]}.")
-    if role == "check":
-        return
     folder = Path(sys.executable if getattr(sys, "frozen", False) else __file__).resolve().parent
-    if role == "host" and not args.local:
-        args.cloudflared = (args.cloudflared or folder / "cloudflared.exe").resolve()
-        if not args.cloudflared.is_file():
-            raise ValueError("Para criar partidas, coloca cloudflared.exe ao lado desta ferramenta.")
-    root = (args.scratch_dir or folder / "Testes").resolve()
-    root.mkdir(exist_ok=True, parents=True)
-    run = Path(tempfile.mkdtemp(prefix="friend-match-", dir=root))
-    probe.event(f"Registos e ficheiros temporários da partida: {run}")
-    with ExitStack() as stack:
-        probe.prepare_binaries(install[0], run / "Binaries", "A" if role == "host" else "B",
-                               source_bin=install[1])
-        asyncio.run((host if role == "host" else guest)(args, stack, install, run, fingerprint))
+    settings = folder / "instalacao.txt"
+    if args.role:
+        execute(args.role, args, folder, settings)
+        return
+    roles = {"1": "host", "2": "guest", "3": "check"}
+    while True:
+        user_event("\nReStreet 1v1 Vanilla")
+        choice = input("1. Criar partida  2. Aceitar convite  3. Verificar instalação  0. Sair\n> ").strip()
+        if choice == "0":
+            return
+        if choice not in roles:
+            user_event("Seleciona 1, 2, 3 ou 0.")
+            continue
+        try:
+            execute(roles[choice], args, folder, settings)
+        except (OSError, ValueError, TimeoutError, ConnectionClosed, InvalidHandshake) as error:
+            user_event(error_message(error))
 
 
 if __name__ == "__main__":
     try:
         main()
-    except InvalidHandshake as error:
-        status = getattr(getattr(error, "response", None), "status_code", None)
-        reason = {401: "Convite inválido.", 409: "Instalem a mesma versão do ReStreet Vanilla."}
-        sys.exit(reason.get(status, "Não foi possível ligar. Pede um convite novo ao anfitrião."))
-    except (OSError, ValueError, TimeoutError, ConnectionClosed) as error:
-        sys.exit(str(error))
+    except (OSError, ValueError, TimeoutError, ConnectionClosed, InvalidHandshake) as error:
+        sys.exit(error_message(error))
     except (KeyboardInterrupt, EOFError):
         sys.exit("Teste cancelado.")
