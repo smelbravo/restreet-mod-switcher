@@ -3,6 +3,7 @@
 import argparse
 import asyncio
 from contextlib import AsyncExitStack, ExitStack, asynccontextmanager, suppress
+from contextvars import ContextVar
 import hashlib
 from ipaddress import IPv4Address
 import logging
@@ -37,11 +38,18 @@ PROTOCOL = "2"
 READY = "ready/" + PROTOCOL
 MAX_TUNNEL_ATTEMPTS = 3
 DIAGNOSTICS = logging.getLogger("restreet.playtest")
+SESSION_EVENTS = ContextVar("session_events", default=None)
 CLOUDFLARED_SHA = "d0e5ea55d46d0d28e5b55029f5a960b08751594634eb75e43652aeeb0082bcba"
 
 
-def user_event(message):
-    print(message, flush=True)
+def user_event(message, kind="status"):
+    callback = SESSION_EVENTS.get()
+    if callback:
+        callback(kind, message)
+        return
+    labels = {"invite": "Convite privado, envia apenas ao teu amigo:\n",
+              "logs": "Registos e ficheiros temporários da partida: "}
+    print(labels.get(kind, "") + message, flush=True)
 
 
 def find_install(raw_path):
@@ -383,7 +391,7 @@ async def host(args, stack, install, run, fingerprint):
         if not args.local:
             url = await connector_stack.enter_async_context(
                 public_relay(port, args.cloudflared, secret, fingerprint))
-        user_event(f"Convite privado, envia apenas ao teu amigo:\n{url}#{secret}")
+        user_event(f"{url}#{secret}", kind="invite")
         try:
             await asyncio.wait_for(connected.wait(), 600)
         except TimeoutError:
@@ -424,12 +432,16 @@ async def guest(args, stack, install, run, fingerprint):
             play(stack, install, run, 1, relay, GUEST, 1000 if args.local else 0))
 
 
+def saved_install(settings):
+    try:
+        return settings.read_text(encoding="utf-8").strip()
+    except OSError:
+        return ""
+
+
 def selected_install(settings, path=None):
     if path is None:
-        try:
-            saved = settings.read_text(encoding="utf-8").strip()
-        except OSError:
-            saved = ""
+        saved = saved_install(settings)
         if saved:
             user_event(f"Pasta guardada: {saved}")
         path = input("Cola a pasta do ReStreet" + (" ou prime Enter" if saved else "") + ": ").strip() or saved
@@ -455,8 +467,11 @@ async def run_match(role, args, install, run, fingerprint):
 
 def execute(role, args, folder, settings):
     install, fingerprint = selected_install(settings, args.install)
-    if role == "check":
-        return
+    if role != "check":
+        asyncio.run(start_session(role, args, folder, install, fingerprint))
+
+
+async def start_session(role, args, folder, install, fingerprint):
     if role == "host" and not args.local:
         args.cloudflared = (args.cloudflared or folder / "cloudflared.exe").resolve()
         if not args.cloudflared.is_file():
@@ -464,7 +479,7 @@ def execute(role, args, folder, settings):
     root = (args.scratch_dir or folder / "Testes").resolve()
     root.mkdir(exist_ok=True, parents=True)
     run = Path(tempfile.mkdtemp(prefix="friend-match-", dir=root))
-    user_event(f"Registos e ficheiros temporários da partida: {run}")
+    user_event(str(run), kind="logs")
     handler = logging.FileHandler(run / "teste.log", encoding="utf-8")
     handler.setFormatter(logging.Formatter("%(asctime)s %(levelname)s %(message)s"))
     DIAGNOSTICS.setLevel(logging.INFO)
@@ -474,9 +489,9 @@ def execute(role, args, folder, settings):
     try:
         DIAGNOSTICS.info("Ferramenta para 1v1, protocolo %s, papel=%s, jogo=%s",
                          PROTOCOL, role, fingerprint[:12])
-        probe.prepare_binaries(install[0], run / "Binaries", "A" if role == "host" else "B",
-                               source_bin=install[1])
-        asyncio.run(run_match(role, args, install, run, fingerprint))
+        await asyncio.to_thread(probe.prepare_binaries, install[0], run / "Binaries",
+                                "A" if role == "host" else "B", source_bin=install[1])
+        await run_match(role, args, install, run, fingerprint)
     except (OSError, ValueError, TimeoutError, ConnectionClosed, InvalidHandshake) as error:
         DIAGNOSTICS.warning("Fim por erro: %s", error_message(error))
         raise

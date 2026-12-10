@@ -1,0 +1,319 @@
+"""Portable Windows interface for the ReStreet private 1v1 playtest."""
+
+import asyncio
+import os
+from pathlib import Path
+from queue import Empty, SimpleQueue
+import sys
+import threading
+import tkinter as tk
+from tkinter import filedialog
+from types import SimpleNamespace
+
+import friend_test as session
+
+
+BG, SURFACE, FIELD = "#10181e", "#17232c", "#101a22"
+BORDER, TEXT, MUTED = "#354957", "#f4f3ef", "#afc0cc"
+YELLOW, SUCCESS, ERROR = "#ffca37", "#9cdaa8", "#ff9d9a"
+FONT = "Segoe UI"
+
+
+def field(parent, value, *, readonly=False):
+    return tk.Entry(
+        parent, textvariable=value, state="readonly" if readonly else "normal",
+        font=(FONT, 10), bg=FIELD, fg=TEXT, readonlybackground=FIELD,
+        disabledbackground=FIELD, disabledforeground=MUTED, insertbackground=TEXT,
+        selectbackground=YELLOW, selectforeground=BG, relief="flat", borderwidth=8,
+        highlightthickness=1, highlightbackground=BORDER, highlightcolor=YELLOW,
+    )
+
+
+def button(parent, label, action, *, primary=False):
+    return tk.Button(
+        parent, text=label, command=action, font=(FONT, 10, "bold"),
+        bg=YELLOW if primary else "#223543", fg=BG if primary else TEXT,
+        activebackground="#ffe185" if primary else BORDER, activeforeground=BG if primary else TEXT,
+        disabledforeground="#71838e", relief="flat", borderwidth=0,
+        padx=14, pady=8, cursor="hand2", highlightthickness=1,
+        highlightbackground=BORDER, highlightcolor=TEXT,
+    )
+
+
+def label(parent, text, *, color=TEXT, size=10, bold=False, background=SURFACE):
+    return tk.Label(parent, text=text, bg=background, fg=color, anchor="w",
+                    font=(FONT, size, "bold" if bold else "normal"))
+
+
+def card(parent):
+    return tk.Frame(parent, bg=SURFACE, padx=14, pady=12,
+                    highlightthickness=1, highlightbackground=BORDER)
+
+
+class PlaytestApp:
+    def __init__(self, root, folder):
+        self.root = root
+        self.folder = folder
+        self.settings = folder / "instalacao.txt"
+        self.path = tk.StringVar(value=session.saved_install(self.settings))
+        self.version = tk.StringVar(value="Seleciona a pasta que contém o jogo base.")
+        self.host_invite = tk.StringVar()
+        self.guest_invite = tk.StringVar()
+        self.status = tk.StringVar(value="Seleciona a pasta do ReStreet para começar.")
+        self.log_paths = {name: tk.StringVar() for name in ("teste.log", "game.log")}
+        self.log_buttons = {}
+        self.events = SimpleQueue()
+        self.worker = None
+        self.stop_requested = None
+        self.closing = False
+        self.role = None
+
+        root.title("ReStreet 1v1")
+        root.geometry("800x570")
+        root.minsize(700, 550)
+        root.configure(bg=BG)
+        root.protocol("WM_DELETE_WINDOW", self.close)
+        self.layout()
+        if self.path.get():
+            self.validate_install(save=False)
+        root.after(100, self.poll_events)
+
+    def layout(self):
+        layout = tk.Frame(self.root, bg=BG, padx=22, pady=15)
+        layout.pack(fill="both", expand=True)
+        layout.columnconfigure(0, weight=1, uniform="partida")
+        layout.columnconfigure(1, weight=1, uniform="partida")
+
+        header = tk.Frame(layout, bg=BG)
+        header.grid(row=0, column=0, columnspan=2, sticky="ew", pady=(0, 12))
+        label(header, "ReStreet 1v1", background=BG, size=28, bold=True).pack(anchor="w")
+        label(header, "Teste privado · Vanilla", background=BG, color=YELLOW, bold=True).pack(anchor="w")
+
+        install = card(layout)
+        install.grid(row=1, column=0, columnspan=2, sticky="ew", pady=(0, 10))
+        install.columnconfigure(0, weight=1)
+        label(install, "Pasta do jogo", size=12, bold=True).grid(row=0, column=0, sticky="w", pady=(0, 7))
+        self.path_input = field(install, self.path)
+        self.path_input.grid(row=1, column=0, sticky="ew", padx=(0, 7))
+        self.path_input.bind("<Return>", lambda _: self.validate_install())
+        self.browse_button = button(install, "Escolher…", self.browse)
+        self.browse_button.grid(row=1, column=1, padx=(0, 7))
+        self.save_button = button(install, "Guardar", self.validate_install)
+        self.save_button.grid(row=1, column=2)
+        version = label(install, "", color=MUTED, size=9)
+        version.configure(textvariable=self.version)
+        version.grid(row=2, column=0, columnspan=3, sticky="w", pady=(6, 0))
+
+        host = card(layout)
+        host.grid(row=2, column=0, sticky="nsew", padx=(0, 5))
+        label(host, "Criar partida", size=12, bold=True).pack(fill="x")
+        label(host, "Convite para o outro jogador", color=MUTED, size=9).pack(fill="x", pady=(5, 3))
+        field(host, self.host_invite, readonly=True).pack(fill="x")
+        host_actions = tk.Frame(host, bg=SURFACE)
+        host_actions.pack(fill="x", pady=(8, 0))
+        self.host_button = button(host_actions, "Criar convite", lambda: self.start("host"), primary=True)
+        self.host_button.pack(side="left")
+        self.copy_button = button(host_actions, "Copiar convite", self.copy_invite)
+        self.copy_button.pack(side="left", padx=(7, 0))
+        self.copy_button.configure(state="disabled")
+
+        guest = card(layout)
+        guest.grid(row=2, column=1, sticky="nsew", padx=(5, 0))
+        label(guest, "Entrar numa partida", size=12, bold=True).pack(fill="x")
+        label(guest, "Cola o convite do anfitrião", color=MUTED, size=9).pack(fill="x", pady=(5, 3))
+        self.invite_input = field(guest, self.guest_invite)
+        self.invite_input.pack(fill="x")
+        self.invite_input.bind("<Return>", lambda _: self.start("guest"))
+        self.guest_button = button(guest, "Entrar", lambda: self.start("guest"), primary=True)
+        self.guest_button.pack(anchor="w", pady=(8, 0))
+
+        logs = card(layout)
+        logs.grid(row=3, column=0, columnspan=2, sticky="ew", pady=(10, 0))
+        logs.columnconfigure(1, weight=1)
+        label(logs, "Registos da sessão", size=12, bold=True).grid(row=0, column=0, columnspan=3, sticky="w")
+        for row, (name, value) in enumerate(self.log_paths.items(), start=1):
+            label(logs, name, size=9, bold=True).grid(row=row, column=0, sticky="w", padx=(0, 10), pady=(5, 0))
+            field(logs, value, readonly=True).grid(row=row, column=1, sticky="ew", padx=(0, 7), pady=(5, 0))
+            control = button(logs, "Abrir", lambda name=name: self.open_log(name))
+            control.grid(row=row, column=2, pady=(5, 0))
+            control.configure(state="disabled")
+            self.log_buttons[name] = control
+
+        footer = tk.Frame(layout, bg=BG)
+        footer.grid(row=4, column=0, columnspan=2, sticky="ew", pady=(10, 0))
+        footer.columnconfigure(0, weight=1)
+        self.status_label = label(footer, "", background=BG, color=MUTED)
+        self.status_label.configure(textvariable=self.status, justify="left")
+        self.status_label.grid(row=0, column=0, sticky="ew", padx=(0, 10))
+        self.status_label.bind("<Configure>", lambda event: self.status_label.configure(wraplength=event.width))
+        self.stop_button = button(footer, "Terminar sessão", self.stop)
+        self.stop_button.grid(row=0, column=1, sticky="e")
+        self.stop_button.configure(state="disabled")
+
+    def show(self, text, color=MUTED):
+        self.status.set(text)
+        self.status_label.configure(fg=color)
+
+    def validate_install(self, save=True):
+        token = session.SESSION_EVENTS.set(lambda *_: None)
+        try:
+            if save:
+                install, fingerprint = session.selected_install(self.settings, self.path.get())
+            else:
+                install = session.find_install(self.path.get())
+                fingerprint = session.build_id(*install[1:])
+        except (OSError, ValueError) as error:
+            self.version.set("Instalação por verificar.")
+            self.show(str(error), ERROR)
+            return None
+        finally:
+            session.SESSION_EVENTS.reset(token)
+        self.path.set(str(install[0]))
+        self.version.set(f"Versão do jogo · {fingerprint[:12]}")
+        self.show("Pasta guardada." if save else "Instalação guardada. Podes criar ou aceitar um convite.", SUCCESS)
+        return install, fingerprint
+
+    def browse(self):
+        path = filedialog.askdirectory(parent=self.root, title="Pasta da instalação do ReStreet",
+                                       initialdir=self.path.get() or str(self.folder), mustexist=True)
+        if path:
+            self.path.set(path)
+            self.validate_install()
+
+    def set_busy(self, busy):
+        for widget in (self.path_input, self.browse_button, self.save_button, self.invite_input,
+                       self.host_button, self.guest_button):
+            widget.configure(state="disabled" if busy else "normal")
+        self.stop_button.configure(state="normal" if busy else "disabled")
+        self.copy_button.configure(state="normal" if busy and self.host_invite.get() else "disabled")
+
+    def start(self, role):
+        if self.worker is not None:
+            return
+        install_and_build = self.validate_install()
+        if install_and_build is None:
+            return
+        invite = self.guest_invite.get().strip() if role == "guest" else None
+        if role == "guest":
+            try:
+                session.parse_invite(invite, False)
+            except ValueError as error:
+                self.show(str(error), ERROR)
+                self.invite_input.focus_set()
+                return
+        drive_temp = Path(r"E:\Temp")
+        scratch = drive_temp / "ReStreet-1v1-partida" if drive_temp.is_dir() else self.folder / "Testes"
+        try:
+            runtime_temp = scratch / "Temp"
+            runtime_temp.mkdir(parents=True, exist_ok=True)
+        except OSError as error:
+            self.show(str(error), ERROR)
+            return
+        os.environ.update(TEMP=str(runtime_temp), TMP=str(runtime_temp))
+        args = SimpleNamespace(local=False, invite=invite, cloudflared=None, scratch_dir=scratch)
+        self.role = role
+        self.host_invite.set("")
+        self.copy_button.configure(text="Copiar convite")
+        for path in self.log_paths.values():
+            path.set("")
+        self.stop_requested = threading.Event()
+        self.set_busy(True)
+        self.show("A preparar o teste…" if role == "host" else "A entrar na partida…")
+        self.worker = threading.Thread(target=self.run, args=(role, args, install_and_build))
+        self.worker.start()
+
+    def run(self, role, args, install_and_build):
+        async def supervise():
+            task = asyncio.create_task(session.start_session(role, args, self.folder, *install_and_build))
+            while not task.done():
+                if self.stop_requested.is_set():
+                    task.cancel()
+                    break
+                await asyncio.wait((task,), timeout=.1)
+            await task
+
+        token = session.SESSION_EVENTS.set(lambda kind, message: self.events.put((kind, message)))
+        error = None
+        try:
+            asyncio.run(supervise())
+        except asyncio.CancelledError:
+            pass
+        except Exception as failure:
+            error = session.error_message(failure)
+        finally:
+            session.SESSION_EVENTS.reset(token)
+            self.events.put(("done", error))
+
+    def poll_events(self):
+        while True:
+            try:
+                kind, message = self.events.get_nowait()
+            except Empty:
+                break
+            if kind == "done":
+                if self.closing:
+                    self.root.destroy()
+                    return
+                self.worker = None
+                self.host_invite.set("")
+                self.set_busy(False)
+                self.show(message or "Sessão terminada.", ERROR if message else MUTED)
+            elif kind == "logs":
+                folder = Path(message)
+                self.log_paths["teste.log"].set(str(folder / "teste.log"))
+                player = "A" if self.role == "host" else "B"
+                self.log_paths["game.log"].set(str(folder / player / "game.log"))
+            elif not self.stop_requested.is_set():
+                if kind == "invite":
+                    self.host_invite.set(message)
+                    self.copy_button.configure(state="normal")
+                    self.show("Convite pronto. À espera do outro jogador.", SUCCESS)
+                else:
+                    self.show(message)
+        for name, value in self.log_paths.items():
+            path = value.get()
+            enabled = bool(path) and Path(path).is_file()
+            self.log_buttons[name].configure(state="normal" if enabled else "disabled")
+        self.root.after(100, self.poll_events)
+
+    def copy_invite(self):
+        invite = self.host_invite.get()
+        if invite:
+            self.root.clipboard_clear()
+            self.root.clipboard_append(invite)
+            self.copy_button.configure(text="Copiado")
+
+    def open_log(self, name):
+        try:
+            os.startfile(self.log_paths[name].get())
+        except OSError as error:
+            self.show(str(error), ERROR)
+
+    def stop(self):
+        if self.worker is not None:
+            self.stop_requested.set()
+            self.copy_button.configure(state="disabled")
+            self.stop_button.configure(state="disabled")
+            self.show("A terminar a sessão…")
+
+    def close(self):
+        if self.worker is None:
+            self.root.destroy()
+        else:
+            self.closing = True
+            self.stop()
+
+
+def main():
+    packaged = getattr(sys, "frozen", False)
+    folder = Path(sys.executable if packaged else __file__).resolve().parent
+    assets = Path(sys._MEIPASS) if packaged else folder.parents[1] / "Launcher" / "FifaStreetLauncher"
+    root = tk.Tk()
+    if (icon := assets / "switcher.ico").is_file() and os.name == "nt":
+        root.iconbitmap(str(icon))
+    PlaytestApp(root, folder)
+    root.mainloop()
+
+
+if __name__ == "__main__":
+    main()
