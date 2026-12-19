@@ -14,17 +14,21 @@ import re
 import secrets
 import socket
 import struct
+import ssl
 import subprocess
 import sys
 import tempfile
 from urllib.parse import urlsplit
-from urllib.request import Request, urlopen
+from urllib.error import HTTPError, URLError
+from urllib.request import Request, build_opener, HTTPRedirectHandler, HTTPSHandler, ProxyHandler
 
 from websockets.asyncio.client import connect
 from websockets.asyncio.server import serve
 from websockets.exceptions import ConnectionClosed, InvalidHandshake
 
 import probe
+from connection import (parse_invite, quick_hostname, direct_parameters, authority,
+                        new_tls_identity, trusted_certificate)
 
 HOST = "127.0.0.2"
 GUEST = "127.0.0.3"
@@ -75,7 +79,8 @@ def build_id(binaries, assets):
 
 
 class Relay(asyncio.DatagramProtocol):
-    def __init__(self, player):
+    def __init__(self, player, split_offset=0):
+        self.split_offset = split_offset
         self.own = socket.inet_aton(PLAYERS[player])
         self.peer = socket.inet_aton(PLAYERS[1 - player])
         self.local_ports = {}
@@ -113,8 +118,8 @@ class Relay(asyncio.DatagramProtocol):
 
         # XNet can advertise an address for the opponent that differs from the
         # address we assign to its relay. The tunnel only has one possible peer.
-        if self.game_targets.get(port) != dest:
-            self.game_targets[port] = dest
+        if self.game_targets.get(port) != (dest, dest_port):
+            self.game_targets[port] = (dest, dest_port)
             DIAGNOSTICS.info("Destino escolhido pelo jogo na porta %s: %s:%s",
                              port, address_v4, dest_port)
         packet = PACKET.pack(kind, src, port, self.peer, dest_port) + data[PACKET.size:]
@@ -131,19 +136,25 @@ class Relay(asyncio.DatagramProtocol):
         kind, src, src_port, dest, dest_port = PACKET.unpack_from(data)
         if kind != b"FS" or src != self.peer or not src_port or dest != self.own:
             return
-        address = self.local_ports.get(dest_port)
+        local_port = dest_port
+        address = self.local_ports.get(local_port)
+        if not address and self.split_offset:
+            local_port = dest_port - self.split_offset
+            address = self.local_ports.get(local_port)
         if not address:
             self.unregistered_count += 1
             return
         # Present the sender as the peer address that this game socket expects.
-        game_source = self.game_targets.get(dest_port, src)
-        packet = PACKET.pack(kind, game_source, src_port, dest, dest_port) + data[PACKET.size:]
+        game_source, expected_port = self.game_targets.get(local_port, (src, src_port))
+        if self.split_offset and expected_port == src_port + self.split_offset:
+            src_port = expected_port
+        packet = PACKET.pack(kind, game_source, src_port, dest, local_port) + data[PACKET.size:]
         self.transport.sendto(packet, address)
         self.received_count += 1
         if not self.received:
             self.received = True
             user_event("Recebido tráfego de jogo do outro jogador.")
-            DIAGNOSTICS.info("Primeiro pacote UDP do adversário entregue na porta %s", dest_port)
+            DIAGNOSTICS.info("Primeiro pacote UDP do adversário entregue na porta %s", local_port)
 
     async def exchange(self, websocket):
         async def send():
@@ -191,15 +202,6 @@ async def bridge(websocket, reader, writer):
             await writer.wait_closed()
 
 
-def parse_invite(raw, allow_local):
-    address = urlsplit(raw)
-    remote = address.scheme == "https" and re.fullmatch(r"[a-z0-9-]+\.trycloudflare\.com", address.netloc)
-    local = allow_local and address.scheme == "http" and re.fullmatch(r"127\.0\.0\.1:\d{1,5}", address.netloc)
-    if not (remote or local) or address.path not in ("", "/") or address.query \
-            or not re.fullmatch(r"[0-9a-f]{32}", address.fragment):
-        raise ValueError("O convite está incompleto. Pede um convite novo ao anfitrião.")
-    return ("wss" if remote else "ws") + "://" + address.netloc, address.fragment
-
 
 def stop_process(process):
     with suppress(ProcessLookupError, OSError):
@@ -209,7 +211,7 @@ def stop_process(process):
 
 
 @asynccontextmanager
-async def tunnel(port, connector):
+async def tunnel(port, connector, timeout=75):
     if digest(connector).hex() != CLOUDFLARED_SHA:
         raise ValueError("O cloudflared.exe não corresponde à versão oficial indicada nas instruções.")
     process = await asyncio.create_subprocess_exec(
@@ -224,14 +226,27 @@ async def tunnel(port, connector):
     async def announced():
         url = None
         registered = False
+        api_error = None
         while line := await process.stdout.readline():
             record(line)
-            if match := re.search(rb"https://[a-z0-9-]+\.trycloudflare\.com", line):
-                url = match.group().decode("ascii")
-            registered = registered or b"Registered tunnel connection" in line
+            if b"failed to request quick Tunnel" in line:
+                if b"deadline exceeded" in line.lower() or b"timeout" in line.lower():
+                    api_error = "Timeout da API do Cloudflare ao criar o túnel."
+                else:
+                    api_error = "A API do Cloudflare recusou a criação do túnel."
+            for match in re.finditer(rb"https://([a-z0-9-]+\.trycloudflare\.com)(?![a-z0-9.-])", line):
+                name = match.group(1).decode("ascii")
+                if quick_hostname(name) and not url:
+                    url = f"https://{name}"
+                    user_event("Túnel criado. A estabelecer ligação ao Cloudflare…")
+            if b"Registered tunnel connection" in line and not registered:
+                registered = True
+                user_event("Túnel ligado.")
             if url and registered:
                 return url
         code = await process.wait()
+        if api_error:
+            raise OSError(api_error)
         raise OSError(f"O Cloudflare terminou antes de o relay entrar em linha (código {code}).")
 
     async def drain():
@@ -241,11 +256,11 @@ async def tunnel(port, connector):
     drain_task = None
     try:
         try:
-            url = await asyncio.wait_for(announced(), 55)
+            url = await asyncio.wait_for(announced(), timeout)
         except TimeoutError:
             raise OSError("O relay Cloudflare não entrou em linha. Nenhum convite foi criado.") from None
         drain_task = asyncio.create_task(drain())
-        yield url
+        yield url, process
     finally:
         stop_process(process)
         if drain_task is None:
@@ -255,23 +270,70 @@ async def tunnel(port, connector):
             await process.wait()
 
 
-async def wait_for_edge(url, secret, fingerprint):
+
+class NoRedirect(HTTPRedirectHandler):
+    def redirect_request(self, *args, **kwargs):
+        return None
+
+
+def health_request(url, secret, fingerprint, tls=None, direct=False):
+    handlers = [NoRedirect()]
+    if tls is not None:
+        handlers.append(HTTPSHandler(context=tls))
+    if direct:
+        handlers.append(ProxyHandler({}))
+    opener = build_opener(*handlers)
     request = Request(url + "/health", headers=invite_headers(secret, fingerprint))
+    with opener.open(request, timeout=5) as response:
+        if response.status != 200 or response.read(64).strip() != b"ReStreet playtest ready":
+            raise OSError("Resposta de saúde inválida.")
 
-    def check():
+
+def health_error(error):
+    reason = error.reason if isinstance(error, URLError) else error
+    if isinstance(error, HTTPError):
+        return f"HTTP {error.code}"
+    if isinstance(reason, socket.gaierror):
+        return f"DNS: {reason}"
+    if isinstance(reason, ssl.SSLError):
+        return f"TLS: {reason}"
+    if isinstance(reason, TimeoutError):
+        return f"Timeout: {reason}"
+    return f"Ligação: {reason}"
+
+
+async def wait_for_edge(url, secret, fingerprint, timeout=180, process=None):
+    loop = asyncio.get_running_loop()
+    deadline = loop.time() + timeout
+    name = urlsplit(url).hostname
+    last_error = "DNS ainda indisponível"
+    while loop.time() < deadline:
+        if process is not None and process.returncode is not None:
+            raise OSError(f"Cloudflared terminou durante a validação (código {process.returncode}).")
+        user_event("A aguardar resolução DNS do túnel…")
         try:
-            with urlopen(request, timeout=5) as response:
-                return response.read(64).strip() == b"ReStreet playtest ready"
-        except (OSError, TimeoutError) as error:
-            DIAGNOSTICS.info("Verificação pública: %s", error)
-            return False
-
-    for attempt in range(6):
-        if await asyncio.to_thread(check):
+            await asyncio.wait_for(asyncio.to_thread(socket.getaddrinfo, name, 443,
+                                                      type=socket.SOCK_STREAM), 5)
+            user_event("DNS disponível. A verificar relay público…")
+            await asyncio.to_thread(health_request, url, secret, fingerprint)
+            user_event("Relay público disponível.")
             return
-        if attempt != 5:
-            await asyncio.sleep(2)
-    raise OSError("O endereço público do relay ainda não responde. Tenta criar um novo convite.")
+        except (OSError, TimeoutError) as error:
+            last_error = health_error(error)
+            DIAGNOSTICS.info("Verificação pública: %s", last_error)
+        remaining = deadline - loop.time()
+        if remaining > 0:
+            await asyncio.sleep(min(5, remaining))
+    raise OSError(f"Relay indisponível após {timeout} s: {last_error}.")
+
+
+async def verify_local(url, secret, fingerprint, tls=None):
+    user_event("A verificar servidor local…")
+    try:
+        await asyncio.to_thread(health_request, url, secret, fingerprint, tls, True)
+    except OSError as error:
+        raise OSError(f"O servidor local não respondeu: {health_error(error)}") from None
+    user_event("Servidor local disponível.")
 
 
 def invite_headers(secret, fingerprint):
@@ -280,27 +342,27 @@ def invite_headers(secret, fingerprint):
 
 
 @asynccontextmanager
-async def public_relay(port, connector, secret, fingerprint):
+async def public_relay(port, connector, secret, fingerprint, tunnel_timeout=75, public_timeout=180):
     for attempt in range(1, MAX_TUNNEL_ATTEMPTS + 1):
         user_event(f"A abrir o relay temporário ({attempt}/{MAX_TUNNEL_ATTEMPTS}).")
         async with AsyncExitStack() as stack:
             try:
-                url = await stack.enter_async_context(tunnel(port, connector))
-                await wait_for_edge(url, secret, fingerprint)
+                url, process = await stack.enter_async_context(tunnel(port, connector, tunnel_timeout))
+                await wait_for_edge(url, secret, fingerprint, public_timeout, process)
             except OSError as error:
                 DIAGNOSTICS.warning("Tentativa %s: %s", attempt, error)
                 if attempt == MAX_TUNNEL_ATTEMPTS:
                     raise OSError(f"{error} Consulta o teste.log desta partida.") from None
                 user_event("O relay falhou antes do convite. A tentar novamente.")
             else:
-                yield url
+                yield url, process
                 return
-        await asyncio.sleep(2 * attempt)
+        await asyncio.sleep(2 ** attempt)
 
 
-async def open_relay(player, address, stack):
+async def open_relay(player, address, stack, split_offset=0):
     transport, relay = await asyncio.get_running_loop().create_datagram_endpoint(
-        lambda: Relay(player), local_addr=(address, 0))
+        lambda: Relay(player, split_offset), local_addr=(address, 0))
     stack.callback(transport.close)
     return relay
 
@@ -378,35 +440,70 @@ async def host(args, stack, install, run, fingerprint):
                 return
             await bridge(websocket, reader, writer)
 
+    user_event("A iniciar servidor local…")
     room = probe.start_room_servers(stack, HOST,
         players_by_ip={HOST: probe.PLAYERS[0], SESSION: probe.PLAYERS[0], GUEST: probe.PLAYERS[1]},
         fixture="fives", invite_test=True, game_ip=SESSION, guest_endpoint=(GUEST, SESSION, GUEST_PORT))
     probe.seed_test_room("fives", HOST, host_team=1354, guest_team=1370)
-    relay = await open_relay(0, HOST, stack)
-    async with serve(route, "127.0.0.1", 0, process_request=authenticate, origins=[None],
+    relay = await open_relay(0, HOST, stack, 1000 if args.local else 0)
+    direct = not args.local and getattr(args, "method", "cloudflare") == "direct"
+    bind, listen_port, tls, certificate = "127.0.0.1", 0, None, None
+    if direct:
+        local_ip, advertised = direct_parameters(args.bind, args.advertise, args.port)
+        bind, listen_port = str(local_ip), args.port
+        tls, certificate = new_tls_identity(local_ip, advertised, run)
+    async with serve(route, bind, listen_port, ssl=tls, process_request=authenticate, origins=[None],
                      compression=None, max_size=16384, close_timeout=2, server_header=None
                      ) as server, AsyncExitStack() as connector_stack:
         port = server.sockets[0].getsockname()[1]
-        url = f"http://127.0.0.1:{port}"
-        if not args.local:
-            url = await connector_stack.enter_async_context(
-                public_relay(port, args.cloudflared, secret, fingerprint))
-        user_event(f"{url}#{secret}", kind="invite")
-        try:
-            await asyncio.wait_for(connected.wait(), 600)
-        except TimeoutError:
-            raise OSError("O convite expirou após 10 minutos. Abre um novo teste.") from None
-        await play(stack, install, run, 0, relay, HOST, 1000 if args.local else 0,
-                   room.peer_connection_confirmed, disconnected)
+        connector_process = None
+        if direct:
+            local_url = f"https://{authority(local_ip, port)}"
+            await verify_local(local_url, secret, fingerprint, trusted_certificate(certificate))
+            url = f"restreet://{authority(advertised, port)}"
+            fragment = f"{secret}.{certificate}"
+            user_event(f"Ligação direta disponível em {authority(advertised, port)}.")
+        else:
+            url = f"http://127.0.0.1:{port}"
+            await verify_local(url, secret, fingerprint)
+            if not args.local:
+                url, connector_process = await connector_stack.enter_async_context(
+                    public_relay(port, args.cloudflared, secret, fingerprint,
+                                 getattr(args, "tunnel_timeout", 75),
+                                 getattr(args, "public_timeout", 180)))
+            fragment = secret
+        user_event(f"{url}#{fragment}", kind="invite")
+        user_event("Convite criado. A aguardar jogador…")
+        async def game_session():
+            try:
+                await asyncio.wait_for(connected.wait(), 600)
+            except TimeoutError:
+                raise OSError("O convite expirou após 10 minutos. Abre um novo teste.") from None
+            user_event("Jogador ligado. A iniciar o jogo…")
+            await play(stack, install, run, 0, relay, HOST, 1000 if args.local else 0,
+                       room.peer_connection_confirmed, disconnected)
+
+        async def watch_connector():
+            code = await connector_process.wait()
+            raise OSError(f"Cloudflared encerrou durante a sessão (código {code}).")
+
+        if connector_process is not None:
+            await run_until_one_ends(game_session(), watch_connector())
+        else:
+            await game_session()
+
 
 
 async def guest(args, stack, install, run, fingerprint):
-    endpoint, secret = parse_invite(args.invite or input("Cola o convite privado: ").strip(), args.local)
-    headers = invite_headers(secret, fingerprint)
+    invitation = parse_invite(args.invite or input("Cola o convite privado: ").strip(), args.local)
+    headers = invite_headers(invitation.secret, fingerprint)
+    user_event("A ligar por IP direto…" if invitation.direct else "A ligar ao relay…")
 
     def dial(name):
-        return connect(f"{endpoint}/{name}", additional_headers=headers, compression=None,
-                       max_size=16384, open_timeout=15, ping_interval=10, ping_timeout=12, close_timeout=2)
+        options = {"ssl": invitation.tls, "proxy": None} if invitation.direct else {}
+        return connect(f"{invitation.endpoint}/{name}", additional_headers=headers, compression=None,
+                       max_size=16384, open_timeout=15, ping_interval=10, ping_timeout=12, close_timeout=2,
+                       **options)
 
     def proxy(name):
         async def forward(reader, writer):
@@ -419,7 +516,7 @@ async def guest(args, stack, install, run, fingerprint):
                     await writer.wait_closed()
         return forward
 
-    relay = await open_relay(1, GUEST, stack)
+    relay = await open_relay(1, GUEST, stack, 1000 if args.local else 0)
     async with dial("game") as websocket, AsyncExitStack() as listeners:
         if await asyncio.wait_for(websocket.recv(), 10) != READY:
             raise ValueError("Peçam um convite criado com a mesma versão do ZIP de teste.")
@@ -427,6 +524,7 @@ async def guest(args, stack, install, run, fingerprint):
             address, port = (SESSION, GUEST_PORT) if name == "session" else (GUEST, port)
             listener = await asyncio.start_server(proxy(name), address, port)
             await listeners.enter_async_context(listener)
+        user_event("Ligação autenticada. A iniciar o jogo…")
         await asyncio.sleep(4)
         await run_until_one_ends(relay.exchange(websocket),
             play(stack, install, run, 1, relay, GUEST, 1000 if args.local else 0))
@@ -472,7 +570,7 @@ def execute(role, args, folder, settings):
 
 
 async def start_session(role, args, folder, install, fingerprint):
-    if role == "host" and not args.local:
+    if role == "host" and not args.local and getattr(args, "method", "cloudflare") == "cloudflare":
         args.cloudflared = (args.cloudflared or folder / "cloudflared.exe").resolve()
         if not args.cloudflared.is_file():
             raise ValueError("Para criar partidas, coloca cloudflared.exe ao lado desta ferramenta.")
@@ -519,8 +617,16 @@ def main():
     parser.add_argument("--invite")
     parser.add_argument("--scratch-dir", type=Path)
     parser.add_argument("--cloudflared", type=Path)
+    parser.add_argument("--method", choices=("direct", "cloudflare"), default="direct")
+    parser.add_argument("--bind", default="", help="Endereço IP da interface do anfitrião")
+    parser.add_argument("--advertise", help="IP público ou IP acessível ao convidado, se diferente do local")
+    parser.add_argument("--port", type=int, default=29817)
+    parser.add_argument("--tunnel-timeout", type=int, default=75)
+    parser.add_argument("--public-timeout", type=int, default=180)
     parser.add_argument("--local", action="store_true", help=argparse.SUPPRESS)
     args = parser.parse_args()
+    if args.tunnel_timeout < 1 or args.public_timeout < 1:
+        parser.error("Os timeouts precisam de ser positivos.")
     folder = Path(sys.executable if getattr(sys, "frozen", False) else __file__).resolve().parent
     settings = folder / "instalacao.txt"
     if args.role:

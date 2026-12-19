@@ -1,0 +1,188 @@
+"""Regression coverage for independent direct TLS and tunnel readiness."""
+import asyncio
+from contextlib import ExitStack
+from ipaddress import ip_address
+from pathlib import Path
+import socket
+import ssl
+import tempfile
+from types import SimpleNamespace
+import unittest
+from unittest.mock import Mock, patch
+from urllib.request import build_opener, ProxyHandler
+
+from websockets.exceptions import InvalidStatus
+
+import connection as net
+import friend_test as tool
+
+
+class ConnectionTests(unittest.TestCase):
+    def test_strict_invites(self):
+        token = "1" * 32
+        assert net.parse_invite(f"https://one-two-three-four.trycloudflare.com/#{token}").secret == token
+        for address in ("api.trycloudflare.com", "trycloudflare.com",
+                        "one-two.trycloudflare.com.example.org", "user@one-two.trycloudflare.com"):
+            with self.assertRaises(ValueError):
+                net.parse_invite(f"https://{address}/#{token}")
+        with self.assertRaises(ValueError):
+            net.direct_parameters("0.0.0.0", None, 29817)
+
+    def test_local_split_port_translation(self):
+        for player, expected_peer_port, incoming_dest_port in ((0, 1000, 2000), (1, 2000, 1000)):
+            relay = tool.Relay(player, 1000)
+            relay.transport = Mock()
+            relay.local_ports[1000] = ("127.0.0.1", 12345)
+            relay.game_targets[1000] = (relay.peer, expected_peer_port)
+            packet = tool.PACKET.pack(b"FS", relay.peer, 1000, relay.own, incoming_dest_port) + b"data"
+            relay.deliver(packet)
+            delivered = tool.PACKET.pack(b"FS", relay.peer, expected_peer_port, relay.own, 1000) + b"data"
+            relay.transport.sendto.assert_called_once_with(delivered, relay.local_ports[1000])
+
+    def test_interface_selection(self):
+        with patch.object(net, "available_interfaces", return_value=[("Radmin VPN", "26.55.239.16"),
+                                                                    ("Ethernet", "192.168.1.75")]):
+            bind, advertised = net.direct_parameters("192.168.1.75", "203.0.113.8", 29817)
+            self.assertEqual(str(bind), "192.168.1.75")
+            self.assertEqual(str(advertised), "203.0.113.8")
+            with self.assertRaises(ValueError):
+                net.direct_parameters("26.55.239.17", None, 29817)
+
+
+class SessionTests(unittest.IsolatedAsyncioTestCase):
+    async def direct_exchange(self, local_ip):
+        bind = ip_address(local_ip)
+        family = socket.AF_INET6 if bind.version == 6 else socket.AF_INET
+        with socket.socket(family) as sock:
+            sock.bind((local_ip, 0))
+            port = sock.getsockname()[1]
+        invitations = asyncio.Queue()
+        registered = asyncio.Event()
+        passed = set()
+        players = set()
+        build = "a" * 64
+        addresses = ("10.10.10.115", "192.168.142.27")
+
+        def event(kind, message):
+            if kind == "invite":
+                invitations.put_nowait(message)
+
+        async def game(stack, install, run, player, relay, online, *args):
+            if player:
+                def check():
+                    opener = build_opener(ProxyHandler({}))
+                    with opener.open(f"http://{online}:29812/probe", timeout=5) as response:
+                        return response.read()
+                self.assertIn(b'"probe": true', await asyncio.to_thread(check))
+                reader, writer = await asyncio.open_connection(online, 29813)
+                writer.write(tool.probe.TRANSPORT_PROBE)
+                await writer.drain()
+                self.assertEqual(await reader.readexactly(len(tool.probe.TRANSPORT_PROBE)),
+                                 tool.probe.TRANSPORT_PROBE)
+                writer.close()
+                await writer.wait_closed()
+                passed.add("TCP")
+            own = socket.inet_aton(tool.PLAYERS[player])
+            target = socket.inet_aton(addresses[player])
+            endpoint = online, relay.port
+            loop = asyncio.get_running_loop()
+            with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
+                sock.bind(("127.0.0.1", 0))
+                sock.setblocking(False)
+                await loop.sock_sendto(sock, tool.PACKET.pack(b"FS", own, 1000, bytes(4), 0), endpoint)
+                players.add(player)
+                if len(players) == 2:
+                    registered.set()
+                await asyncio.wait_for(registered.wait(), 10)
+                for _ in range(50):
+                    packet = tool.PACKET.pack(b"FS", own, 1000, target, 1000) + bytes([player])
+                    await loop.sock_sendto(sock, packet, endpoint)
+                    try:
+                        reply, sender = await asyncio.wait_for(loop.sock_recvfrom(sock, 16384), .15)
+                    except TimeoutError:
+                        continue
+                    if tool.PACKET.unpack_from(reply)[1] != target:
+                        continue
+                    self.assertEqual(sender, endpoint)
+                    self.assertEqual(reply[-1], 1-player)
+                    passed.add(player)
+                    await asyncio.sleep(.8)
+                    return
+            self.fail(f"No game packet passed for player {player}")
+
+        token = tool.SESSION_EVENTS.set(event)
+        try:
+            with tempfile.TemporaryDirectory() as directory, patch.object(tool, "play", game):
+                run = Path(directory)
+                args = SimpleNamespace(local=False, method="direct", bind=local_ip,
+                                       advertise="", port=port)
+                host = asyncio.create_task(tool.run_match("host", args, (), run, build))
+                try:
+                    invite = await asyncio.wait_for(invitations.get(), 15)
+                    parsed = net.parse_invite(invite)
+                    self.assertTrue(parsed.direct)
+                    # TLS verifies both the invitation certificate and server identity.
+                    with self.assertRaises(ssl.SSLCertVerificationError):
+                        async with tool.connect(parsed.endpoint + "/game", ssl=parsed.tls, proxy=None,
+                                                server_hostname="wrong.invalid"):
+                            pass
+                    for secret, fingerprint, expected in (("bad", build, 401), (parsed.secret, "bad", 409)):
+                        with self.assertRaises(InvalidStatus) as caught:
+                            async with tool.connect(parsed.endpoint + "/game", ssl=parsed.tls, proxy=None,
+                                                    additional_headers=tool.invite_headers(secret, fingerprint)):
+                                pass
+                        self.assertEqual(caught.exception.response.status_code, expected)
+                    guest = tool.run_match("guest", SimpleNamespace(local=False, invite=invite), (), run, build)
+                    await asyncio.wait_for(asyncio.gather(host, guest), 25)
+                    self.assertEqual(passed, {0, 1, "TCP"})
+                finally:
+                    host.cancel()
+                    await asyncio.gather(host, return_exceptions=True)
+        finally:
+            tool.SESSION_EVENTS.reset(token)
+
+    async def test_real_direct_ipv4(self):
+        await self.direct_exchange("127.0.0.1")
+
+    async def test_real_direct_ipv6(self):
+        if not socket.has_ipv6:
+            self.skipTest("IPv6 unavailable")
+        await self.direct_exchange("::1")
+
+    async def test_real_selected_network_interface(self):
+        addresses = [ip for _, ip in net.available_interfaces() if ip_address(ip).version == 4]
+        if not addresses:
+            self.skipTest("No active IPv4 interface")
+        await self.direct_exchange(addresses[0])
+
+    async def test_active_radmin_interface(self):
+        addresses = [ip for name, ip in net.available_interfaces()
+                     if "radmin" in name.casefold() and ip_address(ip).version == 4]
+        if not addresses:
+            self.skipTest("No active Radmin interface")
+        await self.direct_exchange(addresses[0])
+
+    async def test_dns_retries_same_tunnel(self):
+        calls = 0
+
+        def lookup(*args, **kwargs):
+            nonlocal calls
+            calls += 1
+            if calls == 1:
+                raise socket.gaierror(11001, "NXDOMAIN")
+            return []
+
+        original_sleep = asyncio.sleep
+
+        async def no_wait(_seconds):
+            await original_sleep(0)
+
+        with patch.object(tool.socket, "getaddrinfo", side_effect=lookup), \
+                patch.object(tool, "health_request") as health, \
+                patch.object(tool.asyncio, "sleep", no_wait):
+            await tool.wait_for_edge("https://one-two-three-four.trycloudflare.com", "secret", "build", timeout=10)
+        self.assertEqual(calls, 2)
+        health.assert_called_once()
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)

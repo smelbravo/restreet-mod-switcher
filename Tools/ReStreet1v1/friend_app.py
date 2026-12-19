@@ -7,10 +7,11 @@ from queue import Empty, SimpleQueue
 import sys
 import threading
 import tkinter as tk
-from tkinter import filedialog
+from tkinter import filedialog, ttk
 from types import SimpleNamespace
 
 import friend_test as session
+from connection import available_interfaces, direct_parameters
 
 
 BG, SURFACE, FIELD = "#10181e", "#17232c", "#101a22"
@@ -67,6 +68,12 @@ class PlaytestApp:
         self.stop_requested = None
         self.closing = False
         self.role = None
+        self.method = tk.StringVar(value="Ligação direta / LAN / VPN")
+        addresses = available_interfaces()
+        self.interfaces = [f"{name} | {ip}" for name, ip in addresses]
+        self.bind_ip = tk.StringVar(value=self.interfaces[0] if len(self.interfaces) == 1 else "")
+        self.advertise = tk.StringVar()
+        self.port = tk.StringVar(value="29817")
 
         root.title("ReStreet 1v1")
         root.configure(bg=BG)
@@ -106,8 +113,27 @@ class PlaytestApp:
         version.configure(textvariable=self.version)
         version.grid(row=2, column=0, columnspan=3, sticky="w", pady=(6, 0))
 
+        transport = card(layout)
+        transport.grid(row=2, column=0, columnspan=2, sticky="ew", pady=(0, 10))
+        transport.columnconfigure(1, weight=1)
+        label(transport, "Ligação do anfitrião", bold=True).grid(row=0, column=0, sticky="w", padx=(0, 8))
+        self.method_box = ttk.Combobox(transport, textvariable=self.method, state="readonly",
+                                       values=("Ligação direta / LAN / VPN", "Cloudflare"))
+        self.method_box.grid(row=0, column=1, columnspan=2, sticky="ew")
+        label(transport, "Interface / IP local").grid(row=1, column=0, sticky="w", pady=(6, 0), padx=(0, 8))
+        self.bind_box = ttk.Combobox(transport, textvariable=self.bind_ip, values=self.interfaces)
+        self.bind_box.grid(row=1, column=1, columnspan=2, sticky="ew", pady=(6, 0))
+        label(transport, "IP anunciado (opcional)").grid(row=2, column=0, sticky="w", pady=(6, 0), padx=(0, 8))
+        self.advertise_box = field(transport, self.advertise)
+        self.advertise_box.grid(row=2, column=1, sticky="ew", pady=(6, 0), padx=(0, 6))
+        self.port_box = field(transport, self.port)
+        self.port_box.configure(width=7)
+        self.port_box.grid(row=2, column=2, sticky="ew", pady=(6, 0))
+        label(transport, "O convite direto partilha o teu IP. Porta TCP no último campo.",
+              color=MUTED, size=9).grid(row=3, column=0, columnspan=3, sticky="w", pady=(6, 0))
+
         host = card(layout)
-        host.grid(row=2, column=0, sticky="nsew", padx=(0, 5))
+        host.grid(row=3, column=0, sticky="nsew", padx=(0, 5))
         label(host, "Criar partida", size=12, bold=True).pack(fill="x")
         label(host, "Convite para o outro jogador", color=MUTED, size=9).pack(fill="x", pady=(5, 3))
         field(host, self.host_invite, readonly=True).pack(fill="x")
@@ -120,7 +146,7 @@ class PlaytestApp:
         self.copy_button.configure(state="disabled")
 
         guest = card(layout)
-        guest.grid(row=2, column=1, sticky="nsew", padx=(5, 0))
+        guest.grid(row=3, column=1, sticky="nsew", padx=(5, 0))
         label(guest, "Entrar numa partida", size=12, bold=True).pack(fill="x")
         label(guest, "Cola o convite do anfitrião", color=MUTED, size=9).pack(fill="x", pady=(5, 3))
         self.invite_input = field(guest, self.guest_invite)
@@ -130,7 +156,7 @@ class PlaytestApp:
         self.guest_button.pack(anchor="w", pady=(8, 0))
 
         logs = card(layout)
-        logs.grid(row=3, column=0, columnspan=2, sticky="ew", pady=(10, 0))
+        logs.grid(row=4, column=0, columnspan=2, sticky="ew", pady=(10, 0))
         logs.columnconfigure(1, weight=1)
         label(logs, "Registos da sessão", size=12, bold=True).grid(row=0, column=0, columnspan=3, sticky="w")
         for row, (name, value) in enumerate(self.log_paths.items(), start=1):
@@ -142,7 +168,7 @@ class PlaytestApp:
             self.log_buttons[name] = control
 
         footer = tk.Frame(layout, bg=BG)
-        footer.grid(row=4, column=0, columnspan=2, sticky="ew", pady=(10, 0))
+        footer.grid(row=5, column=0, columnspan=2, sticky="ew", pady=(10, 0))
         footer.columnconfigure(0, weight=1)
         self.status_label = label(footer, "", background=BG, color=MUTED)
         self.status_label.configure(textvariable=self.status, justify="left", height=2)
@@ -187,6 +213,9 @@ class PlaytestApp:
         for widget in (self.path_input, self.browse_button, self.save_button, self.invite_input,
                        self.host_button, self.guest_button):
             widget.configure(state="disabled" if busy else "normal")
+        self.method_box.configure(state="disabled" if busy else "readonly")
+        for widget in (self.bind_box, self.advertise_box, self.port_box):
+            widget.configure(state="disabled" if busy else "normal")
         self.stop_button.configure(state="normal" if busy else "disabled")
         self.copy_button.configure(state="normal" if busy and self.host_invite.get() else "disabled")
 
@@ -213,7 +242,19 @@ class PlaytestApp:
             self.show(str(error), ERROR)
             return
         os.environ.update(TEMP=str(runtime_temp), TMP=str(runtime_temp))
-        args = SimpleNamespace(local=False, invite=invite, cloudflared=None, scratch_dir=scratch)
+        method = "cloudflare" if self.method.get() == "Cloudflare" else "direct"
+        bind = self.bind_ip.get().split(" | ")[-1].strip()
+        advertised = self.advertise.get().strip()
+        try:
+            port = int(self.port.get()) if role == "host" and method == "direct" else 29817
+            if role == "host" and method == "direct":
+                direct_parameters(bind, advertised, port)
+        except ValueError as error:
+            self.show(str(error), ERROR)
+            return
+        args = SimpleNamespace(local=False, invite=invite, cloudflared=None, scratch_dir=scratch,
+                               method=method, bind=bind, advertise=advertised, port=port,
+                               tunnel_timeout=75, public_timeout=180)
         self.role = role
         self.host_invite.set("")
         self.copy_button.configure(text="Copiar convite")

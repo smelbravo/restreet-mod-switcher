@@ -56,7 +56,7 @@ On 2026-12-06 the compiled launcher created and removed a Street 2026 1.0.2 room
 
 ## Private two-PC playtest
 
-See [the private two-PC playtest instructions](FRIEND-TEST.md) to prepare a Vanilla match without the official game servers.
+See [the private two-PC playtest instructions](FRIEND-TEST.md) and [the transport implementation and validation notes](MULTIPLAYER.md) for direct LAN/IP/VPN testing and the optional Cloudflare tunnel.
 
 ## Checks for an Internet beta
 

@@ -1,20 +1,28 @@
 # ReStreet 1v1 — teste privado Vanilla
 
-1. Extrai a pasta da mini app e abre ReStreet 1v1.exe. Mantém a pasta _internal ao lado do executável.
-2. Em **Pasta do jogo**, escolhe a pasta da instalação do ReStreet 2.1.5. Também podes colar o caminho e carregar em **Guardar**. A pasta fica guardada e o código de versão do jogo precisa de ser igual nos dois PCs.
-3. No PC anfitrião, clica em **Criar convite**. Quando o convite aparecer, carrega em **Copiar convite** e envia-o em privado. O anfitrião precisa de cloudflared.exe junto à app. O convite expira após dez minutos à espera do convidado.
-4. No segundo PC, cola o convite em **Entrar numa partida** e carrega em **Entrar**. A partida de teste é Portugal–Brasil, 5-a-side, em Venice Canal. Quando ambos chegarem a Match Setup, confirmem Kick-Off com J, Enter ou A no comando.
-5. No fim, comparem o resultado. Para cancelar, carreguem em **Terminar sessão**. Em **Registos da sessão**, a app mostra os caminhos de teste.log e game.log. Cada botão **Abrir** fica disponível quando o ficheiro correspondente existe.
+## Testar por LAN, IP ou VPN
 
-A mini app usa um relay temporário do Cloudflare, sem VPN nem dependência dos servidores oficiais. Cada PC usa a sua instalação para abrir uma cópia temporária do jogo base. Na primeira utilização, confirma que o jogo base abre em modo offline. [ReStreet 2.1.5](https://github.com/samuelit0davila/fifa-street-pc-port/releases/tag/v2.1.5-online-beta)
+1. Extrai a pasta da mini app e abre ReStreet 1v1.exe. Mantém a pasta _internal junto ao executável.
+2. Escolhe a instalação do ReStreet base 2.1.5 nos dois PCs e confirma que o código de versão é igual. O Mod Switcher pode ser usado para instalar o jogo base.
+3. No anfitrião, escolhe **Ligação direta / LAN / VPN**. Seleciona o endereço da interface Ethernet/Wi-Fi se estiverem na mesma rede. Para Radmin, Hamachi, Tailscale ou outra VPN já configurada, seleciona o IP do adaptador correspondente. Para IP público, indica a interface local e o IP anunciado acessível ao convidado, com encaminhamento TCP manual no router, se necessário. A porta predefinida é 29817.
+4. Carrega em **Criar convite** e copia o convite completo. O convite partilha o teu IP e deve ser enviado em privado.
+5. O convidado cola o convite e carrega em **Entrar**. A partida é Portugal–Brasil, 5-a-side, em Venice Canal. Quando ambos chegarem a Match Setup, confirmem Kick-Off com J, Enter ou A.
+6. Joguem até ao apito final e comparem os resultados. Se falhar, enviem teste.log e game.log dos dois PCs, disponíveis na secção Registos. Terminar sessão encerra a cópia do jogo e os processos de sessão.
 
-## Compilar no Windows
+A porta TCP escolhida tem de estar acessível naquela interface. Em LAN/VPN não é necessário encaminhamento no router, desde que a rede permita a ligação. Por IPv4 público, CGNAT pode impedir a entrada. O convite inclui o certificado temporário e o segredo da sessão. O cliente valida TLS. O código de jogo e o protocolo são verificados durante a ligação.
+
+## Cloudflare opcional
+
+Escolhe **Cloudflare** em vez da ligação direta. O anfitrião precisa de cloudflared.exe 2026.12.0 ao lado da app. A ferramenta aguarda até 180 segundos pela saúde pública depois do registo e repete até três vezes se necessário. É possível cancelar durante a espera. O convidado usa o mesmo fluxo de convite.
+
+## Compilação e testes de transporte
 
 A partir da raiz do repositório, com Python 3.11 ou superior:
 
-    python -m pip install websockets==15.0.1 pyinstaller==6.16.0
+    python -m pip install websockets==15.0.1 cryptography==46.0.3 psutil==7.1.3 pyinstaller==6.16.0
+    python Tools/ReStreet1v1/test_connection.py
     python -m PyInstaller --onedir --windowed --name 'ReStreet 1v1' --icon Launcher/FifaStreetLauncher/switcher.ico --add-data 'Launcher/FifaStreetLauncher/switcher.ico;.' Tools/ReStreet1v1/friend_app.py
 
-A consola continua disponível através de python Tools/ReStreet1v1/friend_test.py.
+A consola aceita --method direct --bind IP --port 29817 --advertise IP para alojar com IP anunciado diferente; --method cloudflare --tunnel-timeout 75 --public-timeout 180 para configurar os timeouts. O convidado usa --invite com o convite completo. O cloudflared oficial é verificado pelo SHA-256 antes de ser executado: https://github.com/cloudflare/cloudflared/releases/tag/2026.12.0
 
-Para criar convites, descarrega cloudflared-windows-amd64.exe 2026.12.0, muda o nome para cloudflared.exe e coloca-o junto a ReStreet 1v1.exe. A ferramenta confirma o SHA-256 oficial do executável antes de o iniciar. [Release do cloudflared](https://github.com/cloudflare/cloudflared/releases/tag/2026.12.0)
+A tecnologia e o estado de validação estão descritos em MULTIPLAYER.md.
