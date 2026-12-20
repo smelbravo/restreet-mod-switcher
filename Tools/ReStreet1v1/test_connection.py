@@ -54,6 +54,20 @@ class ConnectionTests(unittest.TestCase):
 
 
 class ProfileTests(unittest.TestCase):
+    def test_find_managed_install(self):
+        with tempfile.TemporaryDirectory() as directory:
+            launcher = Path(directory)
+            root = launcher / "recompdata"
+            binaries = root / "base" / "Binaries"
+            data = root / "base" / "Game"
+            binaries.mkdir(parents=True)
+            data.mkdir(parents=True)
+            for name in ("fifastreet.exe", "rexruntime.dll"):
+                (binaries / name).write_bytes(b"bin")
+            (data / "default.xex").write_bytes(b"game")
+            for selected in (launcher, root, root / "base"):
+                self.assertEqual(tool.find_install(str(selected)), (root, binaries, data))
+
     def test_installed_profiles_and_fingerprints(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
@@ -78,6 +92,16 @@ class ProfileTests(unittest.TestCase):
             self.assertEqual(select_profile(install, mod.id).data, street)
             fingerprint = profile_fingerprint("base", mod)
             self.assertEqual(fingerprint, profile_fingerprint("base", replace(mod, data=classic)))
+            (street / "data" / "loc").mkdir()
+            (street / "data" / "loc" / "locale.big").write_bytes(b"Portuguese locale")
+            (street / "data" / "loc" / "locale_ptpt.big.before-review").write_bytes(b"backup")
+            (classic / "data" / "loc").mkdir()
+            (classic / "data" / "loc" / "locale.big").write_bytes(b"English locale")
+            reported = {}
+            self.assertEqual(fingerprint, profile_fingerprint("base", mod, reported.__setitem__))
+            self.assertEqual(fingerprint, profile_fingerprint("base", replace(mod, data=classic)))
+            self.assertIn("data/file.bin", reported)
+            self.assertNotIn("data/loc/locale.big", reported)
             self.assertNotEqual(fingerprint, profile_fingerprint("base", old))
             self.assertNotEqual(fingerprint, profile_fingerprint("base", replace(mod, teams=(697, 111144))))
             self.assertNotEqual(fingerprint, profile_fingerprint("base", replace(mod, version="1.0.3")))

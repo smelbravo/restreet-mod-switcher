@@ -9,7 +9,7 @@
 5. O convidado cola o convite e carrega em **Entrar**. A partida é 5-a-side, em Venice Canal, com as equipas indicadas no seletor de perfil. Quando ambos chegarem a Match Setup, confirmem Kick-Off com J, Enter ou A.
 6. Joguem até ao apito final e comparem os resultados. Se falhar, enviem teste.log e game.log dos dois PCs, disponíveis na secção Registos. Terminar sessão encerra a cópia do jogo e os processos de sessão.
 
-A porta TCP escolhida tem de estar acessível naquela interface. Em LAN/VPN não é necessário encaminhamento no router, desde que a rede permita a ligação. Por IPv4 público, CGNAT pode impedir a entrada. O convite inclui o certificado temporário e o segredo da sessão. O cliente valida TLS. O código do jogo, o perfil, a versão e os ficheiros de dados são verificados durante a ligação. Aguarda a leitura dos ficheiros antes de aparecer o convite. Ambos devem usar esta nova versão da mini app.
+A porta TCP escolhida tem de estar acessível naquela interface. Em LAN/VPN não é necessário encaminhamento no router, desde que a rede permita a ligação. Por IPv4 público, CGNAT pode impedir a entrada. O convite inclui o certificado temporário e o segredo da sessão. O cliente valida TLS. O código do jogo, o perfil, a versão e os ficheiros de gameplay são verificados durante a ligação. Os arquivos de idioma em data/loc são excluídos da assinatura, pois as traduções podem variar sem mudar os dados de jogo. Cada ficheiro de gameplay verificado é identificado pelo seu SHA-256 em teste.log. Aguarda a leitura dos ficheiros antes de aparecer o convite. Ambos devem usar a versão v4 da mini app.
 
 ## Perfis disponíveis
 
@@ -17,7 +17,7 @@ A porta TCP escolhida tem de estar acessível naquela interface. Em LAN/VPN não
 - FIFA Street 2026 1.0.2 (Thunderstore): FC Barcelona 26 vs Real Madrid 26.
 - FIFA Street Classic 0.1.0 (Thunderstore): FC Porto vs Sporting CP.
 
-Os dois mods aparecem quando essas versões estão instaladas e registadas no settings.json do Mod Switcher. Para o teste, seleciona a pasta que contém o launcher, Binaries, Game e Mods. A app utiliza a pasta de dados do perfil sem alterar os ficheiros originais ou a seleção no launcher. Perfis manuais, versões diferentes e outros mods não estão disponíveis nesta build de teste com equipas fixas.
+Os dois mods aparecem quando essas versões estão instaladas e registadas no settings.json do Mod Switcher. Para o teste, seleciona a pasta que contém o launcher, Binaries, Game e Mods. Se usares o RecompLauncher, podes selecionar a pasta do build, a pasta recompdata ou recompdata/base; a app encontra os dados de base e os mods registados em recompdata. A app utiliza a pasta de dados do perfil sem alterar os ficheiros originais ou a seleção no launcher. Perfis manuais, versões diferentes e outros mods não estão disponíveis nesta build de teste com equipas fixas.
 
 ## Cloudflare opcional
 

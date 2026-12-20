@@ -100,7 +100,7 @@ class PlaytestApp:
         header = tk.Frame(layout, bg=BG)
         header.grid(row=0, column=0, columnspan=2, sticky="ew", pady=(0, 12))
         label(header, "ReStreet 1v1", background=BG, size=26, bold=True).pack(anchor="w")
-        label(header, "Teste privado · Vanilla e Mods", background=BG, color=YELLOW, bold=True).pack(anchor="w")
+        label(header, "Teste privado · Vanilla e Mods · v4", background=BG, color=YELLOW, bold=True).pack(anchor="w")
 
         install = card(layout)
         install.grid(row=1, column=0, columnspan=2, sticky="ew", pady=(0, 10))

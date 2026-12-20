@@ -39,7 +39,7 @@ PLAYERS = ("192.0.2.1", "192.0.2.2")
 PORTS = {"rooms": 29812, "redirector": 29813, "session": 29814}
 PACKET = struct.Struct("!2s4sH4sH")
 MAX_DATAGRAM = 8192
-PROTOCOL = "3"
+PROTOCOL = "4"
 READY = "ready/" + PROTOCOL
 MAX_TUNNEL_ATTEMPTS = 3
 DIAGNOSTICS = logging.getLogger("restreet.playtest")
@@ -61,11 +61,15 @@ def find_install(raw_path):
     if not raw_path.strip().strip('"'):
         raise ValueError("Indica a pasta da instalação do ReStreet.")
     root = Path(raw_path.strip().strip('"')).resolve()
-    for binaries in (root / "Binaries", root / "Game", root):
-        for assets in (root / "GameData", root / "Game", root):
-            if (binaries / "fifastreet.exe").is_file() and (binaries / "rexruntime.dll").is_file() \
-                    and (assets / "default.xex").is_file():
-                return root, binaries, assets
+    for base in (root, root / "base", root / "recompdata" / "base"):
+        for binaries in (base / "Binaries", base / "Game", base):
+            for assets in (base / "GameData", base / "Game", base):
+                if (binaries / "fifastreet.exe").is_file() and (binaries / "rexruntime.dll").is_file() \
+                        and (assets / "default.xex").is_file():
+                    managed = base.name.casefold() == "base" and (
+                        base != root or base.parent.name.casefold() == "recompdata" or
+                        (base.parent / "settings.json").is_file())
+                    return base.parent if managed else base, binaries, assets
     raise ValueError("Seleciona a pasta da instalação do ReStreet onde consegues jogar offline.")
 
 
@@ -404,7 +408,10 @@ async def host(args, stack, install, run, fingerprint):
             return connection.respond(HTTPStatus.UNAUTHORIZED, "Convite inválido.")
         if request.headers.get_all("X-ReStreet-Protocol") != [PROTOCOL]:
             return connection.respond(HTTPStatus.UPGRADE_REQUIRED, "Usem o mesmo ZIP de teste.")
-        if request.headers.get_all("X-ReStreet-Build") != [fingerprint]:
+        peer_build = request.headers.get_all("X-ReStreet-Build")
+        if peer_build != [fingerprint]:
+            peer_hash = peer_build[0][:12] if len(peer_build) == 1 and re.fullmatch(r"[0-9a-f]{64}", peer_build[0]) else "inválido"
+            DIAGNOSTICS.warning("Dados incompatíveis: local=%s convidado=%s", fingerprint[:12], peer_hash)
             return connection.respond(HTTPStatus.CONFLICT, "Os dois PCs precisam do mesmo perfil, versão e dados de jogo.")
         name = request.path[1:]
         if name == "health":
@@ -590,7 +597,10 @@ async def start_session(role, args, folder, install, fingerprint):
         profile = select_profile(install, getattr(args, "profile_id", "vanilla"))
         args.profile = profile
         user_event(f"A verificar os ficheiros de {profile.label}…")
-        fingerprint = await asyncio.to_thread(profile_fingerprint, fingerprint, profile)
+        DIAGNOSTICS.info("Versão base: %s", fingerprint[:12])
+        def report_file(name, checksum):
+            DIAGNOSTICS.info("Dados SHA256 %s %s", checksum, name)
+        fingerprint = await asyncio.to_thread(profile_fingerprint, fingerprint, profile, report_file)
         install = (install[0], install[1], profile.data)
         DIAGNOSTICS.info("Perfil: %s (%s); partida: %s; dados=%s",
                          profile.label, profile.id, profile.matchup, fingerprint[:12])
@@ -612,7 +622,7 @@ async def start_session(role, args, folder, install, fingerprint):
 def error_message(error):
     if isinstance(error, InvalidHandshake):
         status = getattr(getattr(error, "response", None), "status_code", None)
-        reason = {401: "Convite inválido.", 409: "Selecionem o mesmo perfil e instalem a mesma versão e dados de jogo.",
+        reason = {401: "Convite inválido.", 409: "Os dados de jogo são diferentes. Enviem os dois teste.log para comparar.",
                   426: "Os dois PCs precisam do mesmo ZIP de teste."}
         return reason.get(status, "Não foi possível ligar. Pede um convite novo ao anfitrião.")
     if isinstance(error, ConnectionClosed):

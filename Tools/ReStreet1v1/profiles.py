@@ -73,8 +73,8 @@ def select_profile(install, profile_id="vanilla"):
     raise ValueError("O perfil selecionado já não está instalado. Instala a mesma versão no Mod Switcher.")
 
 
-def profile_fingerprint(base_fingerprint, profile):
-    """Include the actual gameplay data, independent of drive and install paths."""
+def profile_fingerprint(base_fingerprint, profile, report=None):
+    """Hash the gameplay data, independently of local display language and install paths."""
     result = hashlib.sha256()
     result.update(f"{base_fingerprint}\0{profile.id}\0{profile.version}\0{profile.teams[0]}\0{profile.teams[1]}\0".encode("utf-8"))
     files = [file for file in profile.data.iterdir()
@@ -83,7 +83,13 @@ def profile_fingerprint(base_fingerprint, profile):
         files.extend(file for file in (profile.data / folder).rglob("*") if file.is_file())
     for file in sorted(files, key=lambda p: p.relative_to(profile.data).as_posix().casefold()):
         name = file.relative_to(profile.data).as_posix().casefold()
-        result.update(name.encode("utf-8") + b"\0")
+        # The launcher can supply separate language archives and backups of those archives.
+        # Their strings change presentation. The gameplay database and all other assets remain checked.
+        if name.startswith("data/loc/"):
+            continue
         with file.open("rb") as stream:
-            result.update(hashlib.file_digest(stream, "sha256").digest())
+            digest = hashlib.file_digest(stream, "sha256").digest()
+        result.update(name.encode("utf-8") + b"\0" + digest)
+        if report:
+            report(name, digest.hex())
     return result.hexdigest()
