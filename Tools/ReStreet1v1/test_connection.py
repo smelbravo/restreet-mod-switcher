@@ -1,6 +1,8 @@
 """Regression coverage for independent direct TLS and tunnel readiness."""
 import asyncio
+import json
 from contextlib import ExitStack
+from dataclasses import replace
 from ipaddress import ip_address
 from pathlib import Path
 import socket
@@ -15,6 +17,7 @@ from websockets.exceptions import InvalidStatus
 
 import connection as net
 import friend_test as tool
+from profiles import installed_profiles, profile_fingerprint, select_profile
 
 
 class ConnectionTests(unittest.TestCase):
@@ -48,6 +51,39 @@ class ConnectionTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 net.direct_parameters("26.55.239.17", None, 29817)
 
+
+
+class ProfileTests(unittest.TestCase):
+    def test_installed_profiles_and_fingerprints(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            vanilla = root / "Game"
+            street = root / "Mods" / "2026" / "Game"
+            classic = root / "Mods" / "Classic" / "Game"
+            for assets in (vanilla, street, classic):
+                (assets / "data").mkdir(parents=True)
+                (assets / "default.xex").write_bytes(b"game")
+                (assets / "data0.big").write_bytes(b"database")
+                (assets / "data" / "file.bin").write_bytes(b"asset")
+            (root / "settings.json").write_text(json.dumps({"ThunderstoreProfiles": [
+                {"Author": "INIBAGTEAM", "Name": "Mod_FIFA_Street_2026", "Version": "1.0.2",
+                 "GamePath": str(street.relative_to(root))},
+                {"Author": "ReStreetModSwitcher", "Name": "FIFA_Street_Classic", "Version": "0.1.0",
+                 "GamePath": str(classic)},
+                {"Author": "unknown", "Name": "other", "Version": "1.0.0", "GamePath": str(street)},
+            ]}), encoding="utf-8")
+            install = root, root / "Binaries", vanilla
+            stock, mod, old = installed_profiles(install)
+            self.assertEqual((stock.teams, mod.teams, old.teams), ((1354, 1370), (111144, 697), (110832, 1853)))
+            self.assertEqual(select_profile(install, mod.id).data, street)
+            fingerprint = profile_fingerprint("base", mod)
+            self.assertEqual(fingerprint, profile_fingerprint("base", replace(mod, data=classic)))
+            self.assertNotEqual(fingerprint, profile_fingerprint("base", old))
+            self.assertNotEqual(fingerprint, profile_fingerprint("base", replace(mod, version="1.0.3")))
+            (street / "data" / "file.bin").write_bytes(b"changed")
+            self.assertNotEqual(fingerprint, profile_fingerprint("base", mod))
+            with self.assertRaises(ValueError):
+                select_profile(install, "not-installed")
 
 class SessionTests(unittest.IsolatedAsyncioTestCase):
     async def direct_exchange(self, local_ip):

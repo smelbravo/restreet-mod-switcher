@@ -1,4 +1,4 @@
-"""Temporary private Vanilla playtest for two Windows PCs."""
+"""Temporary private multiplayer playtest for two Windows PCs."""
 
 import argparse
 import asyncio
@@ -27,6 +27,7 @@ from websockets.asyncio.server import serve
 from websockets.exceptions import ConnectionClosed, InvalidHandshake
 
 import probe
+from profiles import select_profile, profile_fingerprint, VANILLA_TEAMS
 from connection import (parse_invite, quick_hostname, direct_parameters, authority,
                         new_tls_identity, trusted_certificate)
 
@@ -38,7 +39,7 @@ PLAYERS = ("192.0.2.1", "192.0.2.2")
 PORTS = {"rooms": 29812, "redirector": 29813, "session": 29814}
 PACKET = struct.Struct("!2s4sH4sH")
 MAX_DATAGRAM = 8192
-PROTOCOL = "2"
+PROTOCOL = "3"
 READY = "ready/" + PROTOCOL
 MAX_TUNNEL_ATTEMPTS = 3
 DIAGNOSTICS = logging.getLogger("restreet.playtest")
@@ -404,7 +405,7 @@ async def host(args, stack, install, run, fingerprint):
         if request.headers.get_all("X-ReStreet-Protocol") != [PROTOCOL]:
             return connection.respond(HTTPStatus.UPGRADE_REQUIRED, "Usem o mesmo ZIP de teste.")
         if request.headers.get_all("X-ReStreet-Build") != [fingerprint]:
-            return connection.respond(HTTPStatus.CONFLICT, "Os dois PCs precisam da mesma versão Vanilla.")
+            return connection.respond(HTTPStatus.CONFLICT, "Os dois PCs precisam do mesmo perfil, versão e dados de jogo.")
         name = request.path[1:]
         if name == "health":
             return connection.respond(HTTPStatus.OK, "ReStreet playtest ready")
@@ -444,7 +445,8 @@ async def host(args, stack, install, run, fingerprint):
     room = probe.start_room_servers(stack, HOST,
         players_by_ip={HOST: probe.PLAYERS[0], SESSION: probe.PLAYERS[0], GUEST: probe.PLAYERS[1]},
         fixture="fives", invite_test=True, game_ip=SESSION, guest_endpoint=(GUEST, SESSION, GUEST_PORT))
-    probe.seed_test_room("fives", HOST, host_team=1354, guest_team=1370)
+    teams = args.profile.teams if getattr(args, "profile", None) else VANILLA_TEAMS
+    probe.seed_test_room("fives", HOST, host_team=teams[0], guest_team=teams[1])
     relay = await open_relay(0, HOST, stack, 1000 if args.local else 0)
     direct = not args.local and getattr(args, "method", "cloudflare") == "direct"
     bind, listen_port, tls, certificate = "127.0.0.1", 0, None, None
@@ -585,6 +587,14 @@ async def start_session(role, args, folder, install, fingerprint):
     native_event = probe.event
     probe.event = DIAGNOSTICS.info
     try:
+        profile = select_profile(install, getattr(args, "profile_id", "vanilla"))
+        args.profile = profile
+        user_event(f"A verificar os ficheiros de {profile.label}…")
+        fingerprint = await asyncio.to_thread(profile_fingerprint, fingerprint, profile)
+        install = (install[0], install[1], profile.data)
+        DIAGNOSTICS.info("Perfil: %s (%s); partida: %s; dados=%s",
+                         profile.label, profile.id, profile.matchup, fingerprint[:12])
+        user_event(f"{profile.label} · {profile.matchup}")
         DIAGNOSTICS.info("Ferramenta para 1v1, protocolo %s, papel=%s, jogo=%s",
                          PROTOCOL, role, fingerprint[:12])
         await asyncio.to_thread(probe.prepare_binaries, install[0], run / "Binaries",
@@ -602,7 +612,7 @@ async def start_session(role, args, folder, install, fingerprint):
 def error_message(error):
     if isinstance(error, InvalidHandshake):
         status = getattr(getattr(error, "response", None), "status_code", None)
-        reason = {401: "Convite inválido.", 409: "Instalem a mesma versão do ReStreet Vanilla.",
+        reason = {401: "Convite inválido.", 409: "Selecionem o mesmo perfil e instalem a mesma versão e dados de jogo.",
                   426: "Os dois PCs precisam do mesmo ZIP de teste."}
         return reason.get(status, "Não foi possível ligar. Pede um convite novo ao anfitrião.")
     if isinstance(error, ConnectionClosed):
@@ -614,6 +624,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("role", nargs="?", choices=("host", "guest", "check"))
     parser.add_argument("--install")
+    parser.add_argument("--profile-id", default="vanilla", help="Perfil instalado do Mod Switcher")
     parser.add_argument("--invite")
     parser.add_argument("--scratch-dir", type=Path)
     parser.add_argument("--cloudflared", type=Path)
@@ -634,7 +645,7 @@ def main():
         return
     roles = {"1": "host", "2": "guest", "3": "check"}
     while True:
-        user_event("\nReStreet 1v1 Vanilla")
+        user_event("\nReStreet 1v1")
         choice = input("1. Criar partida  2. Aceitar convite  3. Verificar instalação  0. Sair\n> ").strip()
         if choice == "0":
             return

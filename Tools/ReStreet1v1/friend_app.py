@@ -12,6 +12,7 @@ from types import SimpleNamespace
 
 import friend_test as session
 from connection import available_interfaces, direct_parameters
+from profiles import installed_profiles
 
 
 BG, SURFACE, FIELD = "#10181e", "#17232c", "#101a22"
@@ -58,6 +59,9 @@ class PlaytestApp:
         self.settings = folder / "instalacao.txt"
         self.path = tk.StringVar(value=session.saved_install(self.settings))
         self.version = tk.StringVar(value="Seleciona a pasta que contém o jogo base.")
+        self.profile_choice = tk.StringVar(value="Vanilla")
+        self.profiles = {}
+        self.matchup = tk.StringVar(value="Seleciona a instalação.")
         self.host_invite = tk.StringVar()
         self.guest_invite = tk.StringVar()
         self.status = tk.StringVar(value="Seleciona a pasta do ReStreet para começar.")
@@ -96,7 +100,7 @@ class PlaytestApp:
         header = tk.Frame(layout, bg=BG)
         header.grid(row=0, column=0, columnspan=2, sticky="ew", pady=(0, 12))
         label(header, "ReStreet 1v1", background=BG, size=26, bold=True).pack(anchor="w")
-        label(header, "Teste privado · Vanilla", background=BG, color=YELLOW, bold=True).pack(anchor="w")
+        label(header, "Teste privado · Vanilla e Mods", background=BG, color=YELLOW, bold=True).pack(anchor="w")
 
         install = card(layout)
         install.grid(row=1, column=0, columnspan=2, sticky="ew", pady=(0, 10))
@@ -112,6 +116,16 @@ class PlaytestApp:
         version = label(install, "", color=MUTED, size=9)
         version.configure(textvariable=self.version)
         version.grid(row=2, column=0, columnspan=3, sticky="w", pady=(6, 0))
+        profile_row = tk.Frame(install, bg=SURFACE)
+        profile_row.grid(row=3, column=0, columnspan=3, sticky="ew", pady=(8, 0))
+        label(profile_row, "Perfil", bold=True).pack(side="left", padx=(0, 8))
+        self.profile_box = ttk.Combobox(profile_row, textvariable=self.profile_choice,
+                                        state="readonly", values=(), width=29)
+        self.profile_box.pack(side="left")
+        self.profile_box.bind("<<ComboboxSelected>>", lambda _: self.update_matchup())
+        match = label(profile_row, "", color=MUTED, size=9)
+        match.configure(textvariable=self.matchup)
+        match.pack(side="left", padx=(9, 0))
 
         transport = card(layout)
         transport.grid(row=2, column=0, columnspan=2, sticky="ew", pady=(0, 10))
@@ -193,14 +207,27 @@ class PlaytestApp:
                 fingerprint = session.build_id(*install[1:])
         except (OSError, ValueError) as error:
             self.version.set("Instalação por verificar.")
+            self.profiles.clear()
+            self.profile_box.configure(values=())
+            self.profile_choice.set("")
+            self.update_matchup()
             self.show(str(error), ERROR)
             return None
         finally:
             session.SESSION_EVENTS.reset(token)
         self.path.set(str(install[0]))
+        self.profiles = {profile.label: profile for profile in installed_profiles(install)}
+        self.profile_box.configure(values=list(self.profiles))
+        if self.profile_choice.get() not in self.profiles:
+            self.profile_choice.set("Vanilla")
+        self.update_matchup()
         self.version.set(f"Versão do jogo · {fingerprint[:12]}")
         self.show("Pasta guardada." if save else "Instalação guardada. Podes criar ou aceitar um convite.", SUCCESS)
         return install, fingerprint
+
+    def update_matchup(self):
+        profile = self.profiles.get(self.profile_choice.get())
+        self.matchup.set(profile.matchup if profile else "Seleciona a instalação.")
 
     def browse(self):
         path = filedialog.askdirectory(parent=self.root, title="Pasta da instalação do ReStreet",
@@ -214,6 +241,7 @@ class PlaytestApp:
                        self.host_button, self.guest_button):
             widget.configure(state="disabled" if busy else "normal")
         self.method_box.configure(state="disabled" if busy else "readonly")
+        self.profile_box.configure(state="disabled" if busy else "readonly")
         for widget in (self.bind_box, self.advertise_box, self.port_box):
             widget.configure(state="disabled" if busy else "normal")
         self.stop_button.configure(state="normal" if busy else "disabled")
@@ -222,9 +250,14 @@ class PlaytestApp:
     def start(self, role):
         if self.worker is not None:
             return
+        previous_profile = self.profile_choice.get()
         install_and_build = self.validate_install()
         if install_and_build is None:
             return
+        if previous_profile and previous_profile != self.profile_choice.get():
+            self.show("O perfil anterior deixou de estar disponível. Seleciona o perfil e tenta novamente.", ERROR)
+            return
+        profile = self.profiles[self.profile_choice.get()]
         invite = self.guest_invite.get().strip() if role == "guest" else None
         if role == "guest":
             try:
@@ -254,7 +287,7 @@ class PlaytestApp:
             return
         args = SimpleNamespace(local=False, invite=invite, cloudflared=None, scratch_dir=scratch,
                                method=method, bind=bind, advertise=advertised, port=port,
-                               tunnel_timeout=75, public_timeout=180)
+                               tunnel_timeout=75, public_timeout=180, profile_id=profile.id)
         self.role = role
         self.host_invite.set("")
         self.copy_button.configure(text="Copiar convite")
