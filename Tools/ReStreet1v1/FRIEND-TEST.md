@@ -15,7 +15,7 @@ A porta TCP escolhida tem de estar acessível naquela interface. Em LAN/VPN não
 
 - Vanilla: Portugal vs Brasil.
 - FIFA Street 2026 1.0.2 (Thunderstore): FC Barcelona 26 vs Real Madrid 26.
-- FIFA Street Classic 0.1.0 (Thunderstore): Benfica vs FC Porto.
+- FIFA Street Classic 0.1.0 (Thunderstore): FC Porto vs Sporting CP.
 
 Os dois mods aparecem quando essas versões estão instaladas e registadas no settings.json do Mod Switcher. Para o teste, seleciona a pasta que contém o launcher, Binaries, Game e Mods. A app utiliza a pasta de dados do perfil sem alterar os ficheiros originais ou a seleção no launcher. Perfis manuais, versões diferentes e outros mods não estão disponíveis nesta build de teste com equipas fixas.
 

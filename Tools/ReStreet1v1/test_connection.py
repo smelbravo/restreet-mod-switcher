@@ -74,11 +74,12 @@ class ProfileTests(unittest.TestCase):
             ]}), encoding="utf-8")
             install = root, root / "Binaries", vanilla
             stock, mod, old = installed_profiles(install)
-            self.assertEqual((stock.teams, mod.teams, old.teams), ((1354, 1370), (111144, 697), (110832, 1853)))
+            self.assertEqual((stock.teams, mod.teams, old.teams), ((1354, 1370), (111144, 697), (1853, 70)))
             self.assertEqual(select_profile(install, mod.id).data, street)
             fingerprint = profile_fingerprint("base", mod)
             self.assertEqual(fingerprint, profile_fingerprint("base", replace(mod, data=classic)))
             self.assertNotEqual(fingerprint, profile_fingerprint("base", old))
+            self.assertNotEqual(fingerprint, profile_fingerprint("base", replace(mod, teams=(697, 111144))))
             self.assertNotEqual(fingerprint, profile_fingerprint("base", replace(mod, version="1.0.3")))
             (street / "data" / "file.bin").write_bytes(b"changed")
             self.assertNotEqual(fingerprint, profile_fingerprint("base", mod))

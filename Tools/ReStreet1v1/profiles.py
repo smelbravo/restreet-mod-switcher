@@ -24,7 +24,7 @@ MODS = {
     ("inibagteam/mod_fifa_street_2026", "1.0.2"): (
         "FIFA Street 2026", (111144, 697), "FC Barcelona 26 vs Real Madrid 26"),
     ("restreetmodswitcher/fifa_street_classic", "0.1.0"): (
-        "FIFA Street Classic", (110832, 1853), "Benfica vs FC Porto"),
+        "FIFA Street Classic", (1853, 70), "FC Porto vs Sporting CP"),
 }
 VANILLA_TEAMS = (1354, 1370)
 
@@ -76,7 +76,7 @@ def select_profile(install, profile_id="vanilla"):
 def profile_fingerprint(base_fingerprint, profile):
     """Include the actual gameplay data, independent of drive and install paths."""
     result = hashlib.sha256()
-    result.update(f"{base_fingerprint}\0{profile.id}\0{profile.version}\0".encode("utf-8"))
+    result.update(f"{base_fingerprint}\0{profile.id}\0{profile.version}\0{profile.teams[0]}\0{profile.teams[1]}\0".encode("utf-8"))
     files = [file for file in profile.data.iterdir()
              if file.is_file() and file.suffix.lower() in {".big", ".bh", ".xex", ".dll"}]
     for folder in ("data", "dlc"):
