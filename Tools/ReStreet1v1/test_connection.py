@@ -42,6 +42,38 @@ class ConnectionTests(unittest.TestCase):
             delivered = tool.PACKET.pack(b"FS", relay.peer, expected_peer_port, relay.own, 1000) + b"data"
             relay.transport.sendto.assert_called_once_with(delivered, relay.local_ports[1000])
 
+    def test_native_ping_round_trip(self):
+        host, guest = (tool.Relay(player) for player in (0, 1))
+        endpoints = (("127.0.0.1", 12345), ("127.0.0.1", 12346))
+        port = tool.PING_PORT
+        token = b"ping1234"
+        for relay, address in zip((host, guest), endpoints):
+            relay.transport = Mock()
+            registration = tool.PACKET.pack(b"FP", relay.own, port, bytes(4), 0) + token
+            relay.datagram_received(registration, address)
+            self.assertEqual(relay.ping_address, address)
+            self.assertTrue(relay.outgoing.empty())
+            relay.transport.sendto.assert_not_called()
+        dest = socket.inet_aton("26.55.239.16")
+        request = tool.PACKET.pack(b"FP", host.own, port, dest, port) + token
+        host.datagram_received(request, endpoints[0])
+        forwarded = host.outgoing.get_nowait()
+        self.assertEqual(forwarded, tool.PACKET.pack(b"FP", host.own, port, host.peer, port) + token)
+        guest.deliver(forwarded)
+        guest.transport.sendto.assert_called_once_with(forwarded, endpoints[1])
+        response = tool.PACKET.pack(b"FQ", guest.own, port, guest.peer, port) + token
+        guest.datagram_received(response, endpoints[1])
+        host.deliver(guest.outgoing.get_nowait())
+        host.transport.sendto.assert_called_once_with(response, endpoints[0])
+        self.assertEqual(host.ping_replies, 1)
+        self.assertEqual(host.received_count, 0)
+        self.assertFalse(host.received)
+        self.assertEqual(host.ping_pending, {})
+        # Reject malformed and wrong-destination ping frames.
+        host.deliver(response[:-1])
+        host.deliver(tool.PACKET.pack(b"FQ", guest.own, port, guest.own, port) + token)
+        host.transport.sendto.assert_called_once()
+
     def test_interface_selection(self):
         with patch.object(net, "available_interfaces", return_value=[("Radmin VPN", "26.55.239.16"),
                                                                     ("Ethernet", "192.168.1.75")]):
@@ -162,14 +194,39 @@ class SessionTests(unittest.IsolatedAsyncioTestCase):
             target = socket.inet_aton(addresses[player])
             endpoint = online, relay.port
             loop = asyncio.get_running_loop()
-            with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
+            with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock, \
+                    socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as ping_sock:
                 sock.bind(("127.0.0.1", 0))
                 sock.setblocking(False)
+                ping_sock.bind(("127.0.0.1", 0))
+                ping_sock.setblocking(False)
+                ping_port = tool.PING_PORT
+                timestamp = bytes([player]) * 8
+                registration = tool.PACKET.pack(b"FP", own, ping_port, bytes(4), 0) + timestamp
+                await loop.sock_sendto(ping_sock, registration, endpoint)
                 await loop.sock_sendto(sock, tool.PACKET.pack(b"FS", own, 1000, bytes(4), 0), endpoint)
                 players.add(player)
                 if len(players) == 2:
                     registered.set()
                 await asyncio.wait_for(registered.wait(), 10)
+                ping = tool.PACKET.pack(b"FP", own, ping_port, target, ping_port) + timestamp
+                await loop.sock_sendto(ping_sock, ping, endpoint)
+                for _ in range(5):
+                    reply, sender = await asyncio.wait_for(loop.sock_recvfrom(ping_sock, 64), 5)
+                    kind, src, peer_port, dest, dest_port = tool.PACKET.unpack_from(reply)
+                    self.assertEqual(sender, endpoint)
+                    self.assertEqual((src, peer_port, dest, dest_port),
+                                     (relay.peer, ping_port, own, ping_port))
+                    if kind == b"FP":
+                        pong = tool.PACKET.pack(b"FQ", own, ping_port, src, ping_port) + reply[tool.PACKET.size:]
+                        await loop.sock_sendto(ping_sock, pong, endpoint)
+                    elif kind == b"FQ":
+                        self.assertEqual(reply[tool.PACKET.size:], timestamp)
+                        self.assertGreaterEqual(relay.ping_replies, 1)
+                        passed.add(f"ping-{player}")
+                        break
+                else:
+                    self.fail("No native ping response from the peer")
                 for _ in range(50):
                     packet = tool.PACKET.pack(b"FS", own, 1000, target, 1000) + bytes([player])
                     await loop.sock_sendto(sock, packet, endpoint)
@@ -210,7 +267,7 @@ class SessionTests(unittest.IsolatedAsyncioTestCase):
                         self.assertEqual(caught.exception.response.status_code, expected)
                     guest = tool.run_match("guest", SimpleNamespace(local=False, invite=invite), (), run, build)
                     await asyncio.wait_for(asyncio.gather(host, guest), 25)
-                    self.assertEqual(passed, {0, 1, "TCP"})
+                    self.assertEqual(passed, {0, 1, "TCP", "ping-0", "ping-1"})
                 finally:
                     host.cancel()
                     await asyncio.gather(host, return_exceptions=True)

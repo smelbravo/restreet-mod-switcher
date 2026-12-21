@@ -18,6 +18,7 @@ import ssl
 import subprocess
 import sys
 import tempfile
+import time
 from urllib.parse import urlsplit
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, build_opener, HTTPRedirectHandler, HTTPSHandler, ProxyHandler
@@ -39,7 +40,10 @@ PLAYERS = ("192.0.2.1", "192.0.2.2")
 PORTS = {"rooms": 29812, "redirector": 29813, "session": 29814}
 PACKET = struct.Struct("!2s4sH4sH")
 MAX_DATAGRAM = 8192
-PROTOCOL = "5"
+PING_PORT = 65520
+PING_KINDS = (b"FP", b"FQ")
+PING_SIZE = PACKET.size + 8
+PROTOCOL = "6"
 READY = "ready/" + PROTOCOL
 MAX_TUNNEL_ATTEMPTS = 3
 DIAGNOSTICS = logging.getLogger("restreet.playtest")
@@ -96,6 +100,12 @@ class Relay(asyncio.DatagramProtocol):
         self.received_count = 0
         self.unregistered_count = 0
         self.queue_full_count = 0
+        self.ping_address = None
+        self.ping_pending = {}
+        self.ping_sent = 0
+        self.ping_delivered = 0
+        self.ping_replies = 0
+        self.last_ping_log = 0.0
 
     def connection_made(self, transport):
         self.transport = transport
@@ -105,12 +115,19 @@ class Relay(asyncio.DatagramProtocol):
         DIAGNOSTICS.info("UDP: enviados=%s entregues=%s sem_porta=%s fila_cheia=%s",
                          self.sent_count, self.received_count,
                          self.unregistered_count, self.queue_full_count)
+        DIAGNOSTICS.info("Ping: enviados=%s entregues=%s respostas=%s",
+                         self.ping_sent, self.ping_delivered, self.ping_replies)
 
     def datagram_received(self, data, address):
         if not PACKET.size <= len(data) <= MAX_DATAGRAM:
             return
         kind, src, port, dest, dest_port = PACKET.unpack_from(data)
-        if kind != b"FS" or src != self.own or not port:
+        if src != self.own or not port:
+            return
+        if kind in PING_KINDS:
+            self.send_ping(data, address, kind, src, port, dest, dest_port)
+            return
+        if kind != b"FS":
             return
         if self.local_ports.get(port) != address:
             self.local_ports[port] = address
@@ -135,11 +152,60 @@ class Relay(asyncio.DatagramProtocol):
         else:
             self.sent_count += 1
 
+    def send_ping(self, data, address, kind, src, port, dest, dest_port):
+        if len(data) != PING_SIZE or port != PING_PORT:
+            return
+        # FP with a zero destination registers the native runtime's separate ping socket.
+        # Its server probe stays local; the HUD's opponent RTT must travel to the actual peer.
+        registration = kind == b"FP" and dest == bytes(4) and dest_port == 0
+        target = IPv4Address(dest)
+        if not registration and (dest_port != PING_PORT or target.is_unspecified or
+                                 target.is_multicast or target.is_reserved):
+            return
+        if self.ping_address != address:
+            self.ping_address = address
+            DIAGNOSTICS.info("Socket de ping nativo registado (porta %s)", PING_PORT)
+        if registration:
+            return
+        payload = data[PACKET.size:]
+        packet = PACKET.pack(kind, src, PING_PORT, self.peer, PING_PORT) + payload
+        try:
+            self.outgoing.put_nowait(packet)
+        except asyncio.QueueFull:
+            return
+        self.ping_sent += 1
+        if kind == b"FP":
+            # The originating runtime sets the eight-byte timestamp. Preserve it byte-for-byte.
+            if len(self.ping_pending) >= 8:
+                self.ping_pending.pop(next(iter(self.ping_pending)))
+            self.ping_pending[payload] = time.monotonic()
+
+    def deliver_ping(self, data, kind, src_port, dest_port):
+        if (len(data) != PING_SIZE or src_port != PING_PORT or dest_port != PING_PORT or
+                self.ping_address is None):
+            return
+        self.transport.sendto(data, self.ping_address)
+        self.ping_delivered += 1
+        if kind == b"FQ":
+            sent = self.ping_pending.pop(data[PACKET.size:], None)
+            if sent is not None:
+                now = time.monotonic()
+                if now - sent <= 5:
+                    self.ping_replies += 1
+                    if not self.last_ping_log or now - self.last_ping_log >= 15:
+                        self.last_ping_log = now
+                        DIAGNOSTICS.info("Ping P2P nativo: %.1f ms", (now - sent) * 1000)
+
     def deliver(self, data):
         if not isinstance(data, bytes) or not PACKET.size < len(data) <= MAX_DATAGRAM:
             return
         kind, src, src_port, dest, dest_port = PACKET.unpack_from(data)
-        if kind != b"FS" or src != self.peer or not src_port or dest != self.own:
+        if src != self.peer or not src_port or dest != self.own:
+            return
+        if kind in PING_KINDS:
+            self.deliver_ping(data, kind, src_port, dest_port)
+            return
+        if kind != b"FS":
             return
         local_port = dest_port
         address = self.local_ports.get(local_port)
