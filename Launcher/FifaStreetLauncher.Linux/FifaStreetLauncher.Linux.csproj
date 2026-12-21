@@ -8,7 +8,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <AssemblyName>restreet-mod-switcher</AssemblyName>
     <RootNamespace>FifaStreetLauncher.Linux</RootNamespace>
-    <Version>0.3.3</Version>
+    <Version>0.3.4</Version>
     <InvariantGlobalization>true</InvariantGlobalization>
     <DefineConstants>$(DefineConstants);RESTREET_LINUX</DefineConstants>
   </PropertyGroup>

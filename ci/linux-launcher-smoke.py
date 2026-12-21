@@ -141,6 +141,16 @@ printf '%s\\n' "${FIFASTREET_SERVER:-}" "$STEAM_COMPAT_CLIENT_INSTALL_PATH" > "$
     managed = dict(env, RECOMPLAUNCHER="1", RECOMPLAUNCHER_DATA=str(data))
     prepared = subprocess.run([launcher, "--prepare"], env=managed, check=True, timeout=30, capture_output=True, text=True)
     assert "progress 1 Already built" in prepared.stdout
+    # Exercise the actual RecompLauncher Play arguments from the shipped profile.
+    manifest = json.loads((Path(__file__).resolve().parents[1] / "recomplauncher.json").read_text())
+    captures.unlink()
+
+    def verify_switcher(address):
+        send(address, cmd="state")
+        state(address, lambda value: value.get("modProfiles", {}).get("selected") == "vanilla")
+        assert not captures.exists(), "RecompLauncher Play started the game before the player selected Play in the Switcher"
+
+    run_browser(launcher, managed, url_file, verify_switcher, *manifest["start"]["args"])
     subprocess.run([launcher, "--play"], env=managed, check=True, timeout=30)
     args = captures.read_text().splitlines()
     assert f"--game_data_root={wine_path(base / 'Game')}" in args, args

@@ -93,7 +93,7 @@ internal static class Program
                     .SetSize(width, height)
                     .SetMinSize(Math.Min(width, 1000), Math.Min(height, 620))
                     .Center()
-                    .SetIconFile(Path.Combine(AppContext.BaseDirectory, "restreet.jpg"))
+                    .SetIconFile(Path.Combine(AppContext.BaseDirectory, "ui", "switcher-mark.png"))
                     .SetContextMenuEnabled(false)
                     .SetDevToolsEnabled(false)
                     .Load(new Uri(server.Url));

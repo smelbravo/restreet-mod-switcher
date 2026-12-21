@@ -185,8 +185,7 @@ The installed launcher is placed in `<install>/Linux`.
 
 For **RecompLauncher**, use the Windows x64 portable ZIP, Linux x64 tarball or Linux x64 AppImage. Easy Setup uses the
 same disc and verified download on both systems. It keeps the ISO copy for rebuilds and stores the game in
-`recompdata/base`, saves in `recompdata/saves` and mods in `recompdata/Mods`. **Play** starts the selected profile
-directly. Open the Switcher executable in the installed build folder to manage mods.
+`recompdata/base`, saves in `recompdata/saves` and mods in `recompdata/Mods`. **Play** opens ReStreet Mod Switcher to manage mods and launch the selected profile.
 
 The launcher uses `umu-run` when available, or detects Proton in native and Flatpak Steam folders and secondary
 Steam libraries. Valve's Steam Linux Runtime is used when detected. If discovery misses a custom build, set
