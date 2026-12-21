@@ -171,6 +171,8 @@ public partial class LauncherForm
         _ = Task.Run(PollServers);
     }
 
+    private string? launcherLanguage;
+
     private void OnGlassMessage(string json)
     {
         using var doc = JsonDocument.Parse(json);
@@ -179,6 +181,13 @@ public partial class LauncherForm
         string id = m.TryGetProperty("id", out var i) ? i.GetString() ?? "" : "";
         switch (cmd)
         {
+            case "launcherLanguage":
+                if (m.TryGetProperty("value", out var language) && language.ValueKind == JsonValueKind.String)
+                {
+                    launcherLanguage = language.GetString();
+                    SaveModSettings();
+                }
+                break;
             case "set":
                 if (GlassFields().TryGetValue(id, out var box) && box.Enabled && m.TryGetProperty("index", out var ix))
                 {
@@ -315,7 +324,11 @@ public partial class LauncherForm
                 _ = CompAsync(m.Clone());
                 return;
         }
-        if (cmd is "set" or "toggle") SaveDeckToml();
+        if (cmd is "set" or "toggle")
+        {
+            SaveDeckToml();
+            SaveModSettings();
+        }
         PushGlassState(true);
     }
 
@@ -423,7 +436,7 @@ public partial class LauncherForm
             fields, toggles, online = onlineState, controls = ControlsState(),
             exe = exePathBox.Text, data = gamePathBox.Text,
             summary = hardwareLabel.Text, status = statusLabel.Text, statusOk = statusLabel.ForeColor != Color.FromArgb(255, 120, 120),
-            running = gameRunning, deck = deckBase,
+            running = gameRunning, deck = deckBase, uiLanguage = launcherLanguage,
             modProfiles = new
             {
                 selected = modProfile, path = UseMod ? ModGamePath : "", locked = ManualModSetupLocked,

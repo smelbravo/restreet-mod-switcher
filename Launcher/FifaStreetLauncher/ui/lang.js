@@ -954,7 +954,14 @@
   // The status box is an input: its value comes from the launcher in English on every refresh.
   if (typeof window.render === 'function') {
     const base = window.render;
-    window.render = s => { base(s); const st = document.getElementById('ostatus'); if (st) st.value = tr(st.value); };
+    window.render = s => {
+      if (s.uiLanguage) {
+        const n = (navigator.language || 'en').toLowerCase();
+        const requested = s.uiLanguage === 'auto' ? (n === 'pt-pt' ? 'pt-PT' : n.startsWith('pt') ? 'pt-BR' : (['es', 'fr', 'de', 'it'].find(c => n.startsWith(c)) || 'en')) : s.uiLanguage;
+        if (requested !== lang && LANGS.some(l => l[0] === requested)) setLang(requested, false);
+      }
+      base(s); const st = document.getElementById('ostatus'); if (st) st.value = tr(st.value);
+    };
   }
 
   // LAUNCHER LANGUAGE (Display page).
@@ -969,9 +976,12 @@
       listEl.appendChild(o);
     }
   }
-  function setLang(code) {
+  function setLang(code, notify = true) {
     lang = code;
-    if (code === "pt-PT") send({cmd: "selectPortuguesePortugal"});
+    if (notify) {
+      send({cmd: 'launcherLanguage', value: code});
+      if (code === "pt-PT") send({cmd: "selectPortuguesePortugal"});
+    }
     try { localStorage.setItem('restreet.uiLang', code); } catch (e) { /* this session only */ }
     document.documentElement.lang = code;
     walk(document.body);

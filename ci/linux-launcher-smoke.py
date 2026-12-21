@@ -95,6 +95,9 @@ def smoke(launcher, temp):
 printf '%s\\n' "$@" > "$SWITCHER_ARGS"
 printf '%s\\n' "${FIFASTREET_SERVER:-}" "$STEAM_COMPAT_CLIENT_INSTALL_PATH" "${RESTREET_ACHIEVEMENTS_CASUAL:-}" > "$SWITCHER_ENV"
 if [ -n "${SWITCHER_LOCALE:-}" ]; then cp "$SWITCHER_LOCALE" "$SWITCHER_LOCALE_CAPTURE"; fi
+if [ -n "${SWITCHER_SETTINGS_CAPTURE:-}" ]; then
+  printf '%s\\n' "$REX_USER_LANGUAGE" "$REX_MNK_MODE" "$REX_MNK_MOUSE" "$REX_MNK_SENSITIVITY" "$REX_KEYBIND_A" > "$SWITCHER_SETTINGS_CAPTURE"
+fi
 """, executable=True)
     url_file = temp / "url"
     write(temp / "bin/xdg-open", '#!/bin/sh\nprintf "%s\\n" "$1" > "$SWITCHER_URL"\n', executable=True)
@@ -218,6 +221,38 @@ if [ -n "${SWITCHER_LOCALE:-}" ]; then cp "$SWITCHER_LOCALE" "$SWITCHER_LOCALE_C
     assert b"plantel" in portugal.read_bytes()
     assert captured_locale.read_bytes() == portugal.read_bytes()
     assert brazilian.read_bytes() == original
+
+    # Model settings written by RecompLauncher to the three configuration files.
+    # The Switcher must display and launch with these values, not overwrite them with older settings.
+    write(base / "Binaries/ajustes-del-port.txt")
+    settings_path = data / "settings.json"
+    settings = json.loads(settings_path.read_text())
+    settings.update(GraphicsApi=1, GameLanguage=6, Monitor=0, LauncherLanguage="pt-PT", LogFrameStats=True)
+    write(settings_path, json.dumps(settings))
+    write(base / "Binaries/fifastreet.toml", '\n'.join([
+        'fullscreen = false', 'resolucion_interna = "2"', 'sincronia_vertical = true',
+        'window_width = 2560', 'window_height = 1440', 'present_effect = "fsr"', 'modo_fsr = "calidad"',
+        'proporcion_de_la_pantalla = false', 'ritmo_contra_pantalla_hz = 90.000000', 'anisotropic_override = 3',
+        'swap_post_effect = "fxaa_extreme"', 'multimuestreo_del_juego = true', 'modo_oclusion = "ssao"',
+    ]))
+    write(data / "controls.json", json.dumps({"Keyboard": True, "MouseTricks": False, "MouseSensitivity": 1.7, "Keys": {"a": "J,Return"}}))
+
+    def verify_external_settings(address):
+        send(address, cmd="state")
+        snapshot = state(address, lambda value: "fields" in value)
+        fields = snapshot["fields"]
+        expected = {"language": 4, "monitor": 0, "api": 1, "displayMode": 1, "internal": 1, "scaling": 2,
+                    "aspect": 1, "fpsLimit": 4, "aniso": 4, "occlusion": 1, "post": 2}
+        assert all(fields[key]["index"] == index for key, index in expected.items()), fields
+        assert fields["resolution"]["items"][fields["resolution"]["index"]] == "2560x1440"
+        assert snapshot["toggles"]["msaa"]["on"] and snapshot["toggles"]["vsync"]["on"] and snapshot["toggles"]["frameStats"]["on"]
+        assert snapshot["uiLanguage"] == "pt-PT"
+        assert snapshot["controls"]["keyboard"] and snapshot["controls"]["keys"]["a"] == "J,Return"
+
+    run_browser(launcher, managed, url_file, verify_external_settings)
+    managed["SWITCHER_SETTINGS_CAPTURE"] = str(temp / "external-settings")
+    subprocess.run([launcher, "--play"], env=managed, check=True, timeout=30)
+    assert (temp / "external-settings").read_text().splitlines() == ["6", "true", "false", "1.7", "J,Return"]
 
 
 with tempfile.TemporaryDirectory(prefix="switcher-linux-") as work:

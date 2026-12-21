@@ -897,6 +897,8 @@ displayModeBox.SelectedIndexChanged += (_, _) => { UpdateRefreshRates(); UpdateS
         // Always expose common output resolutions up to 4K,
         // even when the current monitor does not advertise them.
         resolutions.Add("1280x720");
+        resolutions.Add("1366x768");
+        resolutions.Add("1600x900");
         resolutions.Add("1920x1080");
         resolutions.Add("2560x1440");
         resolutions.Add("3200x1800");
@@ -1869,7 +1871,9 @@ startInfo.Environment["REX_DRAW_RESOLUTION_SCALE_Y"] =
                 Monitor = monitorBox.SelectedIndex,
                 GraphicsApi = graphicsApiBox.SelectedIndex,
                 GameLanguage = GameLanguageIds[Math.Max(0, gameLanguageBox.SelectedIndex)],
+                LauncherLanguage = launcherLanguage,
                 Gpu = gpuBox.SelectedIndex,
+                GpuAdapter = gpuBox.SelectedIndex >= 0 ? gpuAdapterIndices[gpuBox.SelectedIndex] : -1,
                 GpuUsesDxgi = true,
                 PostEffect = postEffectBox.SelectedIndex,
                 InternalResolutionScale = internalResolutionBox.SelectedIndex,
@@ -1940,6 +1944,7 @@ startInfo.Environment["REX_DRAW_RESOLUTION_SCALE_Y"] =
             if (settings == null)
                 return;
             onlineModeBox.Checked = settings.OnlineMode;
+            launcherLanguage = settings.LauncherLanguage;
             int languageIndex = Array.IndexOf(GameLanguageIds, settings.GameLanguage);
             gameLanguageBox.SelectedIndex = Math.Max(0, languageIndex);
 
@@ -1971,7 +1976,9 @@ startInfo.Environment["REX_DRAW_RESOLUTION_SCALE_Y"] =
                 graphicsApiBox.SelectedIndex = settings.GraphicsApi;
             }
 
-            if (settings.GpuUsesDxgi && settings.Gpu >= 0 &&
+            if (settings.GpuAdapter is { } adapter)
+                gpuBox.SelectedIndex = Math.Max(0, gpuAdapterIndices.IndexOf(adapter));
+            else if (settings.GpuUsesDxgi && settings.Gpu >= 0 &&
                 settings.Gpu < gpuBox.Items.Count)
             {
                 gpuBox.SelectedIndex = settings.Gpu;
@@ -2075,7 +2082,9 @@ public class LauncherSettings
     public int Monitor { get; set; }
     public int GraphicsApi { get; set; } = 0;
     public int GameLanguage { get; set; } = 1;
+    public string? LauncherLanguage { get; set; }
     public int Gpu { get; set; }
+    public int? GpuAdapter { get; set; }
     public bool GpuUsesDxgi { get; set; }
     public int PostEffect { get; set; } = 1;
     public int ReadbackResolve { get; set; } = 0;

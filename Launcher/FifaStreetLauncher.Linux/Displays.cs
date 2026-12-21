@@ -7,7 +7,7 @@ namespace FifaStreetLauncher.Linux;
 // Screen sizes, refresh rates and monitors from xrandr (X11 and XWayland). Without it, the usual 16:9 sizes.
 internal static partial class Displays
 {
-    private static readonly string[] CommonSizes = { "3840x2160", "2560x1440", "1920x1080", "1600x900", "1366x768", "1280x720" };
+    private static readonly string[] CommonSizes = { "3840x2160", "3200x1800", "2560x1440", "1920x1080", "1600x900", "1366x768", "1280x720" };
 
     [GeneratedRegex(@"^(\S+) connected( primary)?")]
     private static partial Regex OutputLine();
@@ -54,7 +54,7 @@ internal static partial class Displays
         }
         // The game wants 16:9-ish sizes it can scale; keep the screen's own size first.
         var list = sizes.Where(s => s == current || CommonSizes.Contains(s)).ToList();
-        if (list.Count == 0) list.AddRange(CommonSizes);
+        foreach (string size in CommonSizes) if (!list.Contains(size)) list.Add(size);
         if (current.Length > 0) { list.Remove(current); list.Insert(0, current); }
         if (rates.Count == 0) foreach (int r in new[] { 144, 120, 60 }) rates.Add(r);
         var rateList = rates.Select(r => r.ToString(CultureInfo.InvariantCulture)).ToList();

@@ -68,6 +68,7 @@ internal sealed partial class Launcher : IPageHost
     private readonly List<string> protons;
     private string prefix;
     private bool perfShare;
+    private string? launcherLanguage;
     private string status = "";
     private bool statusOk = true;
     private volatile bool gameRunning;
@@ -151,9 +152,15 @@ internal sealed partial class Launcher : IPageHost
                 protons.Insert(0, pr);
             }
             perfShare = node?["perfShare"]?.GetValue<bool>() == true;
+            launcherLanguage = node?["LauncherLanguage"]?.GetValue<string>();
             if (managed && node is JsonObject)
             {
                 if (int.TryParse(node["GraphicsApi"]?.ToString(), out int api) && api is 0 or 1) fields["api"].Index = api;
+                if (int.TryParse(node["GameLanguage"]?.ToString(), out int gameLanguage) && Array.IndexOf(GameLanguageIds, gameLanguage) is int languageIndex and >= 0)
+                    fields["language"].Index = languageIndex;
+                if (int.TryParse(node["Monitor"]?.ToString(), out int monitor))
+                    fields["monitor"].Index = monitor >= 0 && monitor < fields["monitor"].Items.Length ? monitor : 0;
+                if (bool.TryParse(node["LogFrameStats"]?.ToString(), out bool frameStats)) toggles["frameStats"].On = frameStats;
                 toggles["onlineMode"].On = bool.TryParse(node["OnlineMode"]?.ToString(), out bool online) && online;
             }
             else if (managed) toggles["onlineMode"].On = false;
@@ -177,8 +184,12 @@ internal sealed partial class Launcher : IPageHost
             else
             {
                 node["GraphicsApi"] = fields["api"].Index;
+                node["GameLanguage"] = GameLanguageIds[Math.Max(0, fields["language"].Index)];
+                node["Monitor"] = fields["monitor"].Index;
+                node["LogFrameStats"] = toggles["frameStats"].On;
                 node["OnlineMode"] = toggles["onlineMode"].On;
             }
+            node["LauncherLanguage"] = launcherLanguage;
             node["proton"] = protons.FirstOrDefault() ?? "";
             node["perfShare"] = perfShare;
             SaveModSettings(node);
@@ -470,6 +481,16 @@ internal sealed partial class Launcher : IPageHost
                     }
                 }
                 break;
+            case "launcherLanguage":
+                lock (sync)
+                {
+                    if (m.TryGetProperty("value", out var language) && language.ValueKind == JsonValueKind.String)
+                    {
+                        launcherLanguage = language.GetString();
+                        SaveSettings();
+                    }
+                }
+                break;
             case "toggle":
                 lock (sync)
                 {
@@ -581,7 +602,7 @@ internal sealed partial class Launcher : IPageHost
                 modProfiles = new { selected = modProfile, path = ActiveModPath ?? "", installed = InstalledMods().ToArray(),
                     locked = ModsLocked, manualSetup = true, manualSetting = false, manualFolderPath = true, teamBrowser = false },
                 summary = $"{proton} · {fields["resolution"].Text} · {fields["refresh"].Text} Hz",
-                status, statusOk, running = gameRunning, deck, managed,
+                status, statusOk, running = gameRunning, deck, managed, uiLanguage = launcherLanguage,
                 api = fields["api"].Text, profile = fields["profile"].Text,
                 version = "V" + typeof(Launcher).Assembly.GetName().Version!.ToString(3) + " · ONLINE BETA",
             });

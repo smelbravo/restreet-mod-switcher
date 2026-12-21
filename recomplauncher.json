@@ -8,20 +8,46 @@
       "id": "game",
       "role": "game",
       "label": "Your FIFA Street (2012) Xbox 360 disc image (.iso)",
-      "formats": [{ "type": "file", "extensions": ["iso"] }],
-      "check": { "ids": ["4541097B"] },
+      "formats": [
+        {
+          "type": "file",
+          "extensions": [
+            "iso"
+          ]
+        }
+      ],
+      "check": {
+        "ids": [
+          "4541097B"
+        ]
+      },
       "dumps": [
-        { "name": "USA, Europe (En,Fr,De,Es,It)", "size": 7838695424, "crc32": "b3e48e44" }
+        {
+          "name": "USA, Europe (En,Fr,De,Es,It)",
+          "size": 7838695424,
+          "crc32": "b3e48e44"
+        }
       ]
     }
   ],
   "start": {
-    "program": ["FifaStreetLauncher.exe", "restreet-mod-switcher", "ReStreet-Mod-Switcher.AppImage"],
+    "program": [
+      "FifaStreetLauncher.exe",
+      "restreet-mod-switcher",
+      "ReStreet-Mod-Switcher.AppImage"
+    ],
     "args": []
   },
   "prepare": {
-    "program": ["FifaStreetLauncher.exe", "restreet-mod-switcher", "ReStreet-Mod-Switcher.AppImage"],
-    "args": ["--prepare", "--game={input:game}"],
+    "program": [
+      "FifaStreetLauncher.exe",
+      "restreet-mod-switcher",
+      "ReStreet-Mod-Switcher.AppImage"
+    ],
+    "args": [
+      "--prepare",
+      "--game={input:game}"
+    ],
     "label": "Preparing the ReStreet base from your FIFA Street disc",
     "done": [
       "{data}/base/prepared.json",
@@ -35,7 +61,9 @@
         "id": "download_base",
         "label": "Download the ReStreet base from GitHub",
         "note": "The download is verified. Setup keeps a local copy of your ISO for future rebuilds.",
-        "args": ["--download-base"],
+        "args": [
+          "--download-base"
+        ],
         "default": false,
         "required": true
       }
@@ -45,73 +73,955 @@
     {
       "id": "main",
       "format": "json",
-      "file": [{ "path": "{data}/settings.json" }],
-      "new": { "OnlineMode": "false", "AchievementsCasual": "false" }
+      "file": [
+        {
+          "path": "{data}/settings.json"
+        }
+      ],
+      "new": {
+        "OnlineMode": "false",
+        "AchievementsCasual": "false"
+      }
     },
     {
       "id": "video",
       "format": "toml",
-      "file": [{ "path": "{data}/base/Binaries/fifastreet.toml" }],
+      "file": [
+        {
+          "path": "{data}/base/Binaries/fifastreet.toml"
+        }
+      ],
       "new": {
         "fullscreen": "true",
         "resolucion_interna": "\"1\"",
         "sincronia_vertical": "false"
       }
+    },
+    {
+      "id": "controls",
+      "format": "json",
+      "file": [
+        {
+          "path": "{data}/controls.json"
+        }
+      ],
+      "new": {
+        "Keyboard": "false",
+        "MouseTricks": "true",
+        "MouseSensitivity": "1.0"
+      }
     }
   ],
   "settings": [
     {
-      "id": "renderer",
-      "label": "Graphics API",
-      "group": "Video",
+      "id": "output_resolution",
+      "label": "Output resolution",
+      "group": "Display",
+      "in": "video",
       "choices": [
-        { "label": "Direct3D 12", "set": { "GraphicsApi": "0" } },
-        { "label": "Vulkan", "set": { "GraphicsApi": "1" } }
+        {
+          "label": "1280 × 720",
+          "set": {
+            "window_width": "1280",
+            "window_height": "720"
+          }
+        },
+        {
+          "label": "1366 × 768",
+          "set": {
+            "window_width": "1366",
+            "window_height": "768"
+          }
+        },
+        {
+          "label": "1600 × 900",
+          "set": {
+            "window_width": "1600",
+            "window_height": "900"
+          }
+        },
+        {
+          "label": "1920 × 1080",
+          "set": {
+            "window_width": "1920",
+            "window_height": "1080"
+          }
+        },
+        {
+          "label": "2560 × 1440",
+          "set": {
+            "window_width": "2560",
+            "window_height": "1440"
+          }
+        },
+        {
+          "label": "3200 × 1800",
+          "set": {
+            "window_width": "3200",
+            "window_height": "1800"
+          }
+        },
+        {
+          "label": "3840 × 2160",
+          "set": {
+            "window_width": "3840",
+            "window_height": "2160"
+          }
+        }
       ],
-      "defaults": { "GraphicsApi": "0" }
+      "defaults": {
+        "window_width": "1280",
+        "window_height": "720"
+      }
     },
     {
       "id": "window",
       "label": "Window mode",
-      "group": "Video",
+      "group": "Display",
       "in": "video",
       "choices": [
-        { "label": "Fullscreen", "set": { "fullscreen": "true" } },
-        { "label": "Windowed", "set": { "fullscreen": "false" } }
+        {
+          "label": "Fullscreen",
+          "set": {
+            "fullscreen": "true"
+          }
+        },
+        {
+          "label": "Windowed",
+          "set": {
+            "fullscreen": "false"
+          }
+        }
       ],
-      "defaults": { "fullscreen": "true" }
+      "defaults": {
+        "fullscreen": "true"
+      }
     },
     {
-      "id": "resolution",
-      "label": "Internal resolution",
-      "help": "Higher resolutions sharpen the picture and use more GPU power.",
-      "group": "Video",
+      "id": "monitor",
+      "label": "Monitor",
+      "group": "Display",
+      "help": "Uses the numbered display if it is connected; otherwise falls back to the first display.",
+      "choices": [
+        {
+          "label": "Monitor 1",
+          "set": {
+            "Monitor": "0"
+          }
+        },
+        {
+          "label": "Monitor 2",
+          "set": {
+            "Monitor": "1"
+          }
+        },
+        {
+          "label": "Monitor 3",
+          "set": {
+            "Monitor": "2"
+          }
+        },
+        {
+          "label": "Monitor 4",
+          "set": {
+            "Monitor": "3"
+          }
+        }
+      ],
+      "defaults": {
+        "Monitor": "0"
+      }
+    },
+    {
+      "id": "game_language",
+      "label": "Game language",
+      "group": "Display",
+      "choices": [
+        {
+          "label": "English",
+          "set": {
+            "GameLanguage": "1"
+          }
+        },
+        {
+          "label": "Español",
+          "set": {
+            "GameLanguage": "5"
+          }
+        },
+        {
+          "label": "Français",
+          "set": {
+            "GameLanguage": "4"
+          }
+        },
+        {
+          "label": "Deutsch",
+          "set": {
+            "GameLanguage": "3"
+          }
+        },
+        {
+          "label": "Italiano",
+          "set": {
+            "GameLanguage": "6"
+          }
+        },
+        {
+          "label": "Português (Brasil)",
+          "set": {
+            "GameLanguage": "1001"
+          }
+        },
+        {
+          "label": "Português (Portugal)",
+          "set": {
+            "GameLanguage": "1002"
+          }
+        }
+      ],
+      "defaults": {
+        "GameLanguage": "1"
+      }
+    },
+    {
+      "id": "launcher_language",
+      "label": "Switcher language",
+      "group": "Display",
+      "choices": [
+        {
+          "label": "Automatic (system)",
+          "set": {
+            "LauncherLanguage": "\"auto\""
+          }
+        },
+        {
+          "label": "English",
+          "set": {
+            "LauncherLanguage": "\"en\""
+          }
+        },
+        {
+          "label": "Español",
+          "set": {
+            "LauncherLanguage": "\"es\""
+          }
+        },
+        {
+          "label": "Français",
+          "set": {
+            "LauncherLanguage": "\"fr\""
+          }
+        },
+        {
+          "label": "Deutsch",
+          "set": {
+            "LauncherLanguage": "\"de\""
+          }
+        },
+        {
+          "label": "Italiano",
+          "set": {
+            "LauncherLanguage": "\"it\""
+          }
+        },
+        {
+          "label": "Português (Brasil)",
+          "set": {
+            "LauncherLanguage": "\"pt-BR\""
+          }
+        },
+        {
+          "label": "Português (Portugal)",
+          "set": {
+            "LauncherLanguage": "\"pt-PT\""
+          }
+        }
+      ],
+      "defaults": {
+        "LauncherLanguage": "\"auto\""
+      }
+    },
+    {
+      "id": "fps",
+      "label": "Frame rate limit",
+      "group": "Display",
       "in": "video",
       "choices": [
-        { "label": "720p (1×)", "set": { "resolucion_interna": "\"1\"" } },
-        { "label": "1440p (2×)", "set": { "resolucion_interna": "\"2\"" } },
-        { "label": "2160p (3×)", "set": { "resolucion_interna": "\"3\"" } },
-        { "label": "2880p (4×)", "set": { "resolucion_interna": "\"4\"" } }
+        {
+          "label": "Screen refresh rate",
+          "set": {
+            "ritmo_contra_pantalla_hz": "-1.000000"
+          }
+        },
+        {
+          "label": "No limit",
+          "set": {
+            "ritmo_contra_pantalla_hz": "0.000000"
+          }
+        },
+        {
+          "label": "30 FPS",
+          "set": {
+            "ritmo_contra_pantalla_hz": "30.000000"
+          }
+        },
+        {
+          "label": "60 FPS",
+          "set": {
+            "ritmo_contra_pantalla_hz": "60.000000"
+          }
+        },
+        {
+          "label": "90 FPS",
+          "set": {
+            "ritmo_contra_pantalla_hz": "90.000000"
+          }
+        },
+        {
+          "label": "120 FPS",
+          "set": {
+            "ritmo_contra_pantalla_hz": "120.000000"
+          }
+        },
+        {
+          "label": "144 FPS",
+          "set": {
+            "ritmo_contra_pantalla_hz": "144.000000"
+          }
+        },
+        {
+          "label": "165 FPS",
+          "set": {
+            "ritmo_contra_pantalla_hz": "165.000000"
+          }
+        },
+        {
+          "label": "240 FPS",
+          "set": {
+            "ritmo_contra_pantalla_hz": "240.000000"
+          }
+        }
       ],
-      "defaults": { "resolucion_interna": "\"1\"" }
+      "defaults": {
+        "ritmo_contra_pantalla_hz": "-1.000000"
+      }
     },
     {
       "id": "vsync",
       "label": "VSync",
-      "group": "Video",
+      "group": "Display",
       "in": "video",
       "choices": [
-        { "label": "Off", "set": { "sincronia_vertical": "false" } },
-        { "label": "On", "set": { "sincronia_vertical": "true" } }
+        {
+          "label": "Off",
+          "set": {
+            "sincronia_vertical": "false"
+          }
+        },
+        {
+          "label": "On",
+          "set": {
+            "sincronia_vertical": "true"
+          }
+        }
       ],
-      "defaults": { "sincronia_vertical": "false" }
+      "defaults": {
+        "sincronia_vertical": "false"
+      }
+    },
+    {
+      "id": "renderer",
+      "label": "Graphics API",
+      "group": "Graphics",
+      "choices": [
+        {
+          "label": "Direct3D 12",
+          "set": {
+            "GraphicsApi": "0"
+          }
+        },
+        {
+          "label": "Vulkan",
+          "set": {
+            "GraphicsApi": "1"
+          }
+        }
+      ],
+      "defaults": {
+        "GraphicsApi": "0"
+      }
+    },
+    {
+      "id": "gpu",
+      "label": "GPU (Windows D3D12)",
+      "group": "Graphics",
+      "help": "Choose an available adapter. On Linux, Proton selects the GPU automatically.",
+      "choices": [
+        {
+          "label": "Automatic",
+          "set": {
+            "GpuAdapter": "-1"
+          }
+        },
+        {
+          "label": "Adapter 0",
+          "set": {
+            "GpuAdapter": "0"
+          }
+        },
+        {
+          "label": "Adapter 1",
+          "set": {
+            "GpuAdapter": "1"
+          }
+        },
+        {
+          "label": "Adapter 2",
+          "set": {
+            "GpuAdapter": "2"
+          }
+        },
+        {
+          "label": "Adapter 3",
+          "set": {
+            "GpuAdapter": "3"
+          }
+        }
+      ],
+      "defaults": {
+        "GpuAdapter": "-1"
+      },
+      "when": {
+        "GraphicsApi": "0"
+      }
+    },
+    {
+      "id": "post",
+      "label": "Post-processing",
+      "group": "Graphics",
+      "in": "video",
+      "choices": [
+        {
+          "label": "Off",
+          "set": {
+            "swap_post_effect": "\"none\""
+          }
+        },
+        {
+          "label": "FXAA",
+          "set": {
+            "swap_post_effect": "\"fxaa\""
+          }
+        },
+        {
+          "label": "FXAA Extreme",
+          "set": {
+            "swap_post_effect": "\"fxaa_extreme\""
+          }
+        }
+      ],
+      "defaults": {
+        "swap_post_effect": "\"fxaa\""
+      }
+    },
+    {
+      "id": "resolution",
+      "label": "Internal resolution",
+      "group": "Graphics",
+      "in": "video",
+      "help": "Higher resolutions sharpen the picture and use more GPU power.",
+      "choices": [
+        {
+          "label": "720p (1×)",
+          "set": {
+            "resolucion_interna": "\"1\""
+          }
+        },
+        {
+          "label": "1440p (2×)",
+          "set": {
+            "resolucion_interna": "\"2\""
+          }
+        },
+        {
+          "label": "2160p (3×)",
+          "set": {
+            "resolucion_interna": "\"3\""
+          }
+        },
+        {
+          "label": "2880p (4×)",
+          "set": {
+            "resolucion_interna": "\"4\""
+          }
+        }
+      ],
+      "defaults": {
+        "resolucion_interna": "\"1\""
+      }
+    },
+    {
+      "id": "scaling",
+      "label": "Scaling",
+      "group": "Graphics",
+      "in": "video",
+      "choices": [
+        {
+          "label": "Bilinear",
+          "set": {
+            "present_effect": "\"bilinear\"",
+            "modo_fsr": "\"\""
+          }
+        },
+        {
+          "label": "FSR 1",
+          "set": {
+            "present_effect": "\"fsr\"",
+            "modo_fsr": "\"\""
+          }
+        },
+        {
+          "label": "FSR 1 Quality",
+          "set": {
+            "present_effect": "\"fsr\"",
+            "modo_fsr": "\"calidad\""
+          }
+        },
+        {
+          "label": "FSR 1 Balanced",
+          "set": {
+            "present_effect": "\"fsr\"",
+            "modo_fsr": "\"equilibrado\""
+          }
+        },
+        {
+          "label": "FSR 1 Performance",
+          "set": {
+            "present_effect": "\"fsr\"",
+            "modo_fsr": "\"rendimiento\""
+          }
+        },
+        {
+          "label": "FSR 1 Ultra Performance",
+          "set": {
+            "present_effect": "\"fsr\"",
+            "modo_fsr": "\"ultra_rendimiento\""
+          }
+        }
+      ],
+      "defaults": {
+        "present_effect": "\"fsr\"",
+        "modo_fsr": "\"\""
+      }
+    },
+    {
+      "id": "aspect",
+      "label": "Aspect ratio",
+      "group": "Graphics",
+      "in": "video",
+      "choices": [
+        {
+          "label": "Match screen",
+          "set": {
+            "proporcion_de_la_pantalla": "true"
+          }
+        },
+        {
+          "label": "16:9 (console)",
+          "set": {
+            "proporcion_de_la_pantalla": "false"
+          }
+        }
+      ],
+      "defaults": {
+        "proporcion_de_la_pantalla": "true"
+      }
+    },
+    {
+      "id": "anisotropy",
+      "label": "Anisotropic filtering",
+      "group": "Graphics",
+      "in": "video",
+      "choices": [
+        {
+          "label": "Game default",
+          "set": {
+            "anisotropic_override": "-1"
+          }
+        },
+        {
+          "label": "Off",
+          "set": {
+            "anisotropic_override": "0"
+          }
+        },
+        {
+          "label": "1x",
+          "set": {
+            "anisotropic_override": "1"
+          }
+        },
+        {
+          "label": "2x",
+          "set": {
+            "anisotropic_override": "2"
+          }
+        },
+        {
+          "label": "4x",
+          "set": {
+            "anisotropic_override": "3"
+          }
+        },
+        {
+          "label": "8x",
+          "set": {
+            "anisotropic_override": "4"
+          }
+        },
+        {
+          "label": "16x",
+          "set": {
+            "anisotropic_override": "5"
+          }
+        }
+      ],
+      "defaults": {
+        "anisotropic_override": "5"
+      }
+    },
+    {
+      "id": "ao",
+      "label": "Ambient occlusion",
+      "group": "Graphics",
+      "in": "video",
+      "choices": [
+        {
+          "label": "Off",
+          "set": {
+            "modo_oclusion": "\"\""
+          }
+        },
+        {
+          "label": "SSAO",
+          "set": {
+            "modo_oclusion": "\"ssao\""
+          }
+        },
+        {
+          "label": "HBAO",
+          "set": {
+            "modo_oclusion": "\"hbao\""
+          }
+        },
+        {
+          "label": "GTAO",
+          "set": {
+            "modo_oclusion": "\"gtao\""
+          }
+        }
+      ],
+      "defaults": {
+        "modo_oclusion": "\"\""
+      }
+    },
+    {
+      "id": "msaa",
+      "label": "Game MSAA (4× in 3D)",
+      "group": "Graphics",
+      "in": "video",
+      "help": "Smoother edges, with a performance cost.",
+      "choices": [
+        {
+          "label": "Off",
+          "set": {
+            "multimuestreo_del_juego": "false"
+          }
+        },
+        {
+          "label": "On",
+          "set": {
+            "multimuestreo_del_juego": "true"
+          }
+        }
+      ],
+      "defaults": {
+        "multimuestreo_del_juego": "false"
+      }
+    },
+    {
+      "id": "keyboard",
+      "label": "Play with keyboard",
+      "group": "Controls",
+      "in": "controls",
+      "choices": [
+        {
+          "label": "Off",
+          "set": {
+            "Keyboard": "false"
+          }
+        },
+        {
+          "label": "On",
+          "set": {
+            "Keyboard": "true"
+          }
+        }
+      ],
+      "defaults": {
+        "Keyboard": "false"
+      }
+    },
+    {
+      "id": "mouse_skills",
+      "label": "Mouse for skill moves",
+      "group": "Controls",
+      "in": "controls",
+      "choices": [
+        {
+          "label": "Off",
+          "set": {
+            "MouseTricks": "false"
+          }
+        },
+        {
+          "label": "On",
+          "set": {
+            "MouseTricks": "true"
+          }
+        }
+      ],
+      "defaults": {
+        "MouseTricks": "true"
+      }
+    },
+    {
+      "id": "mouse_sensitivity",
+      "label": "Mouse sensitivity",
+      "group": "Controls",
+      "in": "controls",
+      "slider": {
+        "key": "MouseSensitivity",
+        "min": 0.2,
+        "max": 3,
+        "step": 0.1,
+        "format": "%.1f"
+      },
+      "defaults": {
+        "MouseSensitivity": "1.0"
+      }
+    },
+    {
+      "id": "key_bindings",
+      "label": "Keyboard and mouse bindings",
+      "group": "Controls",
+      "in": "controls",
+      "bindings": {
+        "separator": ",",
+        "max": 2,
+        "names": {
+          "Mouse Left": "LMB",
+          "Mouse Right": "RMB",
+          "Mouse Middle": "MMB",
+          "Ctrl": "Control"
+        },
+        "actions": [
+          {
+            "label": "Move up",
+            "key": "Keys/lstick_up"
+          },
+          {
+            "label": "Move down",
+            "key": "Keys/lstick_down"
+          },
+          {
+            "label": "Move left",
+            "key": "Keys/lstick_left"
+          },
+          {
+            "label": "Move right",
+            "key": "Keys/lstick_right"
+          },
+          {
+            "label": "Left stick click",
+            "key": "Keys/lstick_press"
+          },
+          {
+            "label": "Skill up",
+            "key": "Keys/rstick_up"
+          },
+          {
+            "label": "Skill down",
+            "key": "Keys/rstick_down"
+          },
+          {
+            "label": "Skill left",
+            "key": "Keys/rstick_left"
+          },
+          {
+            "label": "Skill right",
+            "key": "Keys/rstick_right"
+          },
+          {
+            "label": "Stand on ball",
+            "key": "Keys/rstick_press"
+          },
+          {
+            "label": "Pass / confirm (A)",
+            "key": "Keys/a"
+          },
+          {
+            "label": "Shoot / back (B)",
+            "key": "Keys/b"
+          },
+          {
+            "label": "Lob (X)",
+            "key": "Keys/x"
+          },
+          {
+            "label": "Manual pass (Y)",
+            "key": "Keys/y"
+          },
+          {
+            "label": "Street Ball Control (LT)",
+            "key": "Keys/left_trigger"
+          },
+          {
+            "label": "Sprint (RT)",
+            "key": "Keys/right_trigger"
+          },
+          {
+            "label": "Flair (LB)",
+            "key": "Keys/left_shoulder"
+          },
+          {
+            "label": "Juggle (RB)",
+            "key": "Keys/right_shoulder"
+          },
+          {
+            "label": "D-pad up",
+            "key": "Keys/dpad_up"
+          },
+          {
+            "label": "D-pad down",
+            "key": "Keys/dpad_down"
+          },
+          {
+            "label": "D-pad left",
+            "key": "Keys/dpad_left"
+          },
+          {
+            "label": "D-pad right",
+            "key": "Keys/dpad_right"
+          },
+          {
+            "label": "Pause",
+            "key": "Keys/start"
+          },
+          {
+            "label": "Back / select",
+            "key": "Keys/back"
+          }
+        ]
+      },
+      "defaults": {
+        "Keys/lstick_up": "\"W\"",
+        "Keys/lstick_down": "\"S\"",
+        "Keys/lstick_left": "\"A\"",
+        "Keys/lstick_right": "\"D\"",
+        "Keys/lstick_press": "\"C\"",
+        "Keys/rstick_up": "\"Up\"",
+        "Keys/rstick_down": "\"Down\"",
+        "Keys/rstick_left": "\"Left\"",
+        "Keys/rstick_right": "\"Right\"",
+        "Keys/rstick_press": "\"F\"",
+        "Keys/a": "\"LMB,Return\"",
+        "Keys/b": "\"RMB,Backspace\"",
+        "Keys/x": "\"MMB\"",
+        "Keys/y": "\"R\"",
+        "Keys/left_trigger": "\"Space\"",
+        "Keys/right_trigger": "\"Shift\"",
+        "Keys/left_shoulder": "\"Q\"",
+        "Keys/right_shoulder": "\"E\"",
+        "Keys/dpad_up": "\"1\"",
+        "Keys/dpad_down": "\"2\"",
+        "Keys/dpad_left": "\"3\"",
+        "Keys/dpad_right": "\"4\"",
+        "Keys/start": "\"Escape\"",
+        "Keys/back": "\"Tab\""
+      }
+    },
+    {
+      "id": "online_mode",
+      "label": "Play online",
+      "group": "Online",
+      "help": "Requires an online name and server configured in the Switcher. Mod profiles play offline.",
+      "choices": [
+        {
+          "label": "Off",
+          "set": {
+            "OnlineMode": "false"
+          }
+        },
+        {
+          "label": "On",
+          "set": {
+            "OnlineMode": "true"
+          }
+        }
+      ],
+      "defaults": {
+        "OnlineMode": "false"
+      }
+    },
+    {
+      "id": "frame_stats",
+      "label": "Frame statistics log",
+      "group": "Advanced",
+      "choices": [
+        {
+          "label": "Off",
+          "set": {
+            "LogFrameStats": "false"
+          }
+        },
+        {
+          "label": "On",
+          "set": {
+            "LogFrameStats": "true"
+          }
+        }
+      ],
+      "defaults": {
+        "LogFrameStats": "false"
+      },
+      "advanced": true
     }
   ],
-  "saves": ["{data}/saves"],
+  "saves": [
+    "{data}/saves"
+  ],
   "folders": {
-    "game": [{ "path": "{data}/base" }],
-    "saves": [{ "path": "{data}/saves" }],
-    "logs": [{ "path": "{data}/logs" }],
-    "mods": [{ "path": "{data}/Mods" }]
+    "game": [
+      {
+        "path": "{data}/base"
+      }
+    ],
+    "saves": [
+      {
+        "path": "{data}/saves"
+      }
+    ],
+    "logs": [
+      {
+        "path": "{data}/logs"
+      }
+    ],
+    "mods": [
+      {
+        "path": "{data}/Mods"
+      }
+    ]
   }
 }
