@@ -1,4 +1,4 @@
-name: Build portable Mod Switcher
+name: Build Mod Switcher for Windows
 
 on:
   workflow_dispatch:
@@ -24,7 +24,7 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: "8.0.x"
-      - name: Build the portable ZIP
+      - name: Build the Windows packages
         id: build
         shell: pwsh
         env:
@@ -36,7 +36,11 @@ jobs:
             throw "Release tag $env:RELEASE_TAG must match launcher version v$version."
           }
           $zip = "dist/ReStreet-Mod-Switcher-v$version-Windows-x64.zip"
-          ./Installer/BuildSwitcherSetup.ps1 -PortableOutput $zip
+          $build = @{ PortableOutput = $zip }
+          if ($env:GITHUB_EVENT_NAME -eq 'workflow_dispatch') {
+            $build.Output = 'dist/ReStreet-Mod-Switcher-Setup.exe'
+          }
+          ./Installer/BuildSwitcherSetup.ps1 @build
           "zip=$zip" >> $env:GITHUB_OUTPUT
       - uses: actions/upload-artifact@v4
         with:
@@ -44,6 +48,14 @@ jobs:
           path: |
             ${{ steps.build.outputs.zip }}
             ${{ steps.build.outputs.zip }}.sha256
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'workflow_dispatch'
+        with:
+          name: ReStreet-Mod-Switcher-Setup
+          path: |
+            dist/ReStreet-Mod-Switcher-Setup.exe
+            dist/ReStreet-Mod-Switcher-Setup.exe.sha256
           if-no-files-found: error
       - name: Attach the ZIP to the release
         if: github.event_name == 'release'

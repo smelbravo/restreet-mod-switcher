@@ -1,10 +1,17 @@
 # ReStreet Mod Switcher
 
-<a href="https://recomplauncher.com"><picture><source media="(prefers-color-scheme: dark)" srcset="https://recomplauncher.com/assets/press/launcher/badge-light.svg"><img alt="Get it on RecompLauncher" src="https://recomplauncher.com/assets/press/launcher/badge-dark.svg" height="48"></picture></a>
+<p align="center">
+  <a href="https://recomplauncher.com/game/restreet-mod-switcher">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="https://recomplauncher.com/assets/press/launcher/badge-dark.svg">
+      <img src="https://recomplauncher.com/assets/press/launcher/badge-light.svg" alt="Get ReStreet Mod Switcher on RecompLauncher">
+    </picture>
+  </a>
+</p>
 
 [English](#english) · [Português de Portugal](#português-de-portugal) · [Español](#español)
 
-[Mod Switcher Discord / Discord do Mod Switcher](https://discord.gg/6S6dftU3ww) · [ReStreet on Thunderstore / ReStreet no Thunderstore](https://thunderstore.io/c/restreet/)
+[Mod Switcher Discord / Discord do Mod Switcher](https://discord.gg/7hHPCxbJR6) · [ReStreet on Thunderstore / ReStreet no Thunderstore](https://thunderstore.io/c/restreet/)
 
 ## English
 
@@ -12,7 +19,7 @@ ReStreet Mod Switcher is a launcher fork of [SamuelitoDaVila’s ReStreet](https
 
 ### Play with RecompLauncher
 
-Use the **Windows x64 portable ZIP** or the **Linux x64 AppImage or tarball** from the v0.3.3 beta. In RecompLauncher, add the extracted folder with **Developer tools → Add a build**, then choose your FIFA Street (2012) Xbox 360 ISO in Easy Setup. Enable the verified ReStreet base download and allow room for both the extracted game and a local ISO copy for future rebuilds. **Play** starts the selected profile. Open `FifaStreetLauncher.exe` on Windows or `restreet-mod-switcher` on Linux to install or switch mods. For a managed install, saves are in `recompdata/saves` and mods are in `recompdata/Mods`.
+Use the **Windows x64 portable ZIP** or the **Linux x64 AppImage or tarball** from the v0.3.4 beta. In RecompLauncher, add the extracted folder with **Developer tools → Add a build**, then choose your FIFA Street (2012) Xbox 360 ISO in Easy Setup. Enable the verified ReStreet base download and allow room for both the extracted game and a local ISO copy for future rebuilds. **Play** opens ReStreet Mod Switcher, where you can install or select mods and start the game. For a managed install, saves are in `recompdata/saves` and mods are in `recompdata/Mods`. Recomp Achievements supports 26 offline FIFA Street achievements through the existing game runtime; mod profiles are marked Casual.
 
 ### Install from GitHub Releases
 
@@ -62,7 +69,7 @@ O ReStreet Mod Switcher é um fork do [ReStreet de SamuelitoDaVila](https://gith
 
 ### Jogar com o RecompLauncher
 
-Usa o **ZIP portátil para Windows x64** ou a **AppImage ou o tarball Linux x64** da beta v0.3.3. No RecompLauncher, adiciona a pasta extraída em **Developer tools → Add a build** e seleciona o ISO de FIFA Street (2012) para Xbox 360 no Easy Setup. Autoriza a transferência verificada da base ReStreet e reserva espaço para o jogo extraído e uma cópia local do ISO para futuras atualizações. O botão **Jogar** arranca o perfil selecionado. Abre `FifaStreetLauncher.exe` no Windows ou `restreet-mod-switcher` no Linux para instalar ou mudar de mod. Os saves ficam em `recompdata/saves` e os mods em `recompdata/Mods`.
+Usa o **ZIP portátil para Windows x64** ou a **AppImage ou o tarball Linux x64** da beta v0.3.4. No RecompLauncher, adiciona a pasta extraída em **Developer tools → Add a build** e seleciona o ISO de FIFA Street (2012) para Xbox 360 no Easy Setup. Autoriza a transferência verificada da base ReStreet e reserva espaço para o jogo extraído e uma cópia local do ISO para futuras atualizações. O botão **Jogar** abre o ReStreet Mod Switcher, onde podes instalar ou selecionar mods e iniciar o jogo. Os saves ficam em `recompdata/saves` e os mods em `recompdata/Mods`. O Recomp Achievements suporta 26 conquistas offline de FIFA Street através do runtime atual; os perfis com mods são assinalados como Casual.
 
 ### Instalar a partir das Releases do GitHub
 
@@ -112,7 +119,7 @@ ReStreet Mod Switcher es un fork del launcher de ReStreet, la adaptación de FIF
 
 ### Jugar con RecompLauncher
 
-Usa el **ZIP portátil para Windows x64** o la **AppImage o el paquete tar de Linux x64** de la beta v0.3.3. En RecompLauncher, añade la carpeta extraída con **Developer tools → Add a build** y elige tu ISO de FIFA Street (2012) para Xbox 360 en Easy Setup. Autoriza la descarga verificada de la base de ReStreet y reserva espacio para el juego extraído y una copia local de la ISO para futuras actualizaciones. **Jugar** inicia el perfil seleccionado. Abre `FifaStreetLauncher.exe` desde la carpeta extraída para instalar o cambiar de mod. Las partidas se guardan en `recompdata/saves` y los mods en `recompdata/Mods`.
+Usa el **ZIP portátil para Windows x64** o la **AppImage o el paquete tar de Linux x64** de la beta v0.3.4. En RecompLauncher, añade la carpeta extraída con **Developer tools → Add a build** y elige tu ISO de FIFA Street (2012) para Xbox 360 en Easy Setup. Autoriza la descarga verificada de la base de ReStreet y reserva espacio para el juego extraído y una copia local de la ISO para futuras actualizaciones. **Jugar** abre ReStreet Mod Switcher, donde puedes instalar o seleccionar mods e iniciar el juego. Las partidas se guardan en `recompdata/saves` y los mods en `recompdata/Mods`. Recomp Achievements admite 26 logros offline de FIFA Street mediante el runtime actual; los perfiles con mods se marcan como Casual.
 
 ### Instalar desde GitHub Releases
 
@@ -156,7 +163,7 @@ El launcher también incluye una interfaz en portugués de Portugal. La opción 
 
 En la v0.2.0, selecciona **Vanilla**, abre **Online**, configura tu nombre y región y activa **Jugar en línea**. Ambos jugadores deben elegir la misma región. Uno crea la sala en **Partidas**, elige **5 contra 5**, **6 contra 6** o **Futsal** y puede añadir una contraseña. Cada jugador controla un equipo. Los amigos y las clasificaciones están vinculados al nombre y a la región. [Guía de ReStreet en español](https://samuelit0davila.github.io/fifa-street-pc-port/assets/guides/ReStreet-Guide-ES.pdf)
 
-[Discord de Mod Switcher](https://discord.gg/6S6dftU3ww)
+[Discord de Mod Switcher](https://discord.gg/7hHPCxbJR6)
 
 ## Credits and licence / Créditos e licença / Créditos y licencia
 

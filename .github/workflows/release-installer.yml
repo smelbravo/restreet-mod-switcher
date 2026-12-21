@@ -67,6 +67,18 @@ jobs:
           git -C ReXGlue apply ../patches/rexglue-local-changes.patch
           if ($LASTEXITCODE -ne 0) { throw 'ReXGlue patch application failed.' }
 
+          git -c core.autocrlf=false clone https://github.com/elripalda/RecompAchievements.git ReXGlue/thirdparty/RecompAchievements
+          if ($LASTEXITCODE -ne 0) { throw 'Recomp Achievements SDK clone failed.' }
+          git -C ReXGlue/thirdparty/RecompAchievements checkout 3b95f14d195a56e24cc12608d52b408398bd561a
+          if ($LASTEXITCODE -ne 0) { throw 'Pinned Recomp Achievements SDK checkout failed.' }
+          $patch = Join-Path $PWD 'patches/rexglue-recomp-achievements.patch'
+          $patchText = [System.IO.File]::ReadAllText($patch).Replace("`r`n", "`n")
+          [System.IO.File]::WriteAllText($patch, $patchText, [System.Text.UTF8Encoding]::new($false))
+          git -C ReXGlue apply --check ../patches/rexglue-recomp-achievements.patch
+          if ($LASTEXITCODE -ne 0) { throw 'Recomp Achievements patch validation failed.' }
+          git -C ReXGlue apply ../patches/rexglue-recomp-achievements.patch
+          if ($LASTEXITCODE -ne 0) { throw 'Recomp Achievements patch application failed.' }
+
       - name: Build and install base ReXGlue SDK
         shell: pwsh
         run: |

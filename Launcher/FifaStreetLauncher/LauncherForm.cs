@@ -26,7 +26,7 @@ public partial class LauncherForm : Form, ISceneHost, IUiScaled
         var running = Process.GetProcessesByName("ReStreetAssetExplorer");
         foreach (var process in running) process.Dispose();
         if (running.Length > 0) return;
-        string tool = Path.Combine(RecompSetup.BaseRoot, "tools", "ReStreetAssetExplorer.exe");
+        string tool = Path.Combine(RecompSetup.LaunchRoot, "tools", "ReStreetAssetExplorer.exe");
         if (!File.Exists(tool)) return;
         try
         {
@@ -684,7 +684,7 @@ displayModeBox.SelectedIndexChanged += (_, _) => { UpdateRefreshRates(); UpdateS
     private void LoadDefaults()
     {
         // 1.5.5 layout: Binaries\ (exe, DLLs, Logs) and Game\ (the game's files); older installs had Game\ + GameData\.
-        string gameBase = RecompSetup.BaseRoot;
+        string gameBase = RecompSetup.LaunchRoot;
         bool oldLayout = !Directory.Exists(Path.Combine(gameBase, "Binaries")) &&
             Directory.Exists(Path.Combine(gameBase, "GameData"));
         exePathBox.Text =
@@ -1451,6 +1451,10 @@ startInfo.Environment["REX_DRAW_RESOLUTION_SCALE_Y"] =
             if (RecompSetup.DataRoot is { } data)
                 startInfo.ArgumentList.Add($"--cache_root={Path.Combine(data, "cache", "runtime")}");
 
+            // Mod profiles can change gameplay and use independent saves. Keep their unlocks Casual.
+            if (modded) startInfo.Environment["RESTREET_ACHIEVEMENTS_CASUAL"] = "1";
+            else startInfo.Environment.Remove("RESTREET_ACHIEVEMENTS_CASUAL");
+
             // Settings and the diagnostic summary are conveniences: a read-only install folder must not
             // prevent the game from starting.
             try { SaveSettings(); }
@@ -1488,7 +1492,7 @@ startInfo.Environment["REX_DRAW_RESOLUTION_SCALE_Y"] =
 
             // Discord live state: the game DLL writes "mode=<key>" to this file (presence_state.cpp).
             // A file left over from the last session would show a stale mode, so start from none.
-            var presenceConfig = PresenceConfig.Load(RecompSetup.BaseRoot);
+            var presenceConfig = PresenceConfig.Load(RecompSetup.LaunchRoot);
             if (presenceConfig.Usable && ResolveStateFile(presenceConfig.StateFile) is { } presenceFile)
             {
                 try { File.Delete(presenceFile); }
@@ -1563,7 +1567,7 @@ startInfo.Environment["REX_DRAW_RESOLUTION_SCALE_Y"] =
     {
         try
         {
-            var config = PresenceConfig.Load(RecompSetup.BaseRoot);
+            var config = PresenceConfig.Load(RecompSetup.LaunchRoot);
             if (!config.Usable) return;
 
             // The card follows the game language chosen in the launcher.
@@ -1885,6 +1889,7 @@ startInfo.Environment["REX_DRAW_RESOLUTION_SCALE_Y"] =
                 RemovedManualProfiles = removedManualProfiles.ToArray(),
                 ThunderstoreProfiles = communityProfiles.Values.Select(profile => profile with { GamePath = StoreModPath(profile.GamePath) }).ToArray(),
                 ModProfile = modProfile,
+                AchievementsCasual = modProfile != "vanilla",
                 OnlineMode = onlineModeBox.Checked
             };
 
@@ -2113,6 +2118,7 @@ public class LauncherSettings
     public string[]? RemovedManualProfiles { get; set; }
     public ThunderstoreModProfile[]? ThunderstoreProfiles { get; set; }
     public string? ModProfile { get; set; }
+    public bool AchievementsCasual { get; set; }
     public bool ClassicSelected { get; set; }
     public bool OnlineMode { get; set; } = true;
 }

@@ -64,7 +64,7 @@ def smoke(launcher, temp):
     proton = library / "steamapps/common/Proton Experimental/proton"
     write(proton, """#!/bin/sh
 printf '%s\\n' "$@" > "$SWITCHER_ARGS"
-printf '%s\\n' "${FIFASTREET_SERVER:-}" "$STEAM_COMPAT_CLIENT_INSTALL_PATH" > "$SWITCHER_ENV"
+printf '%s\\n' "${FIFASTREET_SERVER:-}" "$STEAM_COMPAT_CLIENT_INSTALL_PATH" "${RESTREET_ACHIEVEMENTS_CASUAL:-}" > "$SWITCHER_ENV"
 """, executable=True)
     url_file = temp / "url"
     write(temp / "bin/xdg-open", '#!/bin/sh\nprintf "%s\\n" "$1" > "$SWITCHER_URL"\n', executable=True)
@@ -113,7 +113,8 @@ printf '%s\\n' "${FIFASTREET_SERVER:-}" "$STEAM_COMPAT_CLIENT_INSTALL_PATH" > "$
     saves = root / "saves/ModProfiles/FifaStreetClassic"
     assert f"--game_data_root={wine_path(mod)}" in args, args
     assert f"--user_data_root={wine_path(saves)}" in args and saves.is_dir(), args
-    assert environment.read_text().splitlines() == ["", str(flatpak)]
+    assert environment.read_text().splitlines() == ["", str(flatpak), "1"]
+    assert json.loads((root / "linux-settings.json").read_text())["AchievementsCasual"] is True
     write(saves / "fixture")
 
     def select_vanilla(base):
@@ -126,6 +127,8 @@ printf '%s\\n' "${FIFASTREET_SERVER:-}" "$STEAM_COMPAT_CLIENT_INSTALL_PATH" > "$
     assert f"--game_data_root={wine_path(root / 'Game')}" in args, args
     assert not any(arg.startswith("--user_data_root=") for arg in args), args
     assert (saves / "fixture").is_file()
+    assert environment.read_text().splitlines() == ["", str(flatpak), ""]
+    assert json.loads((root / "linux-settings.json").read_text())["AchievementsCasual"] is False
 
     data = temp / "managed library/recompdata"
     base = data / "base"
@@ -147,6 +150,24 @@ printf '%s\\n' "${FIFASTREET_SERVER:-}" "$STEAM_COMPAT_CLIENT_INSTALL_PATH" > "$
     assert f"--user_data_root={wine_path(data / 'saves')}" in args, args
     assert (data / "cache/proton").is_dir()
     assert json.loads((data / "settings.json").read_text())["preserve"] == "value"
+    assert json.loads((data / "settings.json").read_text())["AchievementsCasual"] is False
+    assert environment.read_text().splitlines() == ["", str(flatpak), ""]
+
+    managed_mod = data / "Mods/Classic/Game"
+    for path in (managed_mod / "default.xex", managed_mod / "data0.big"):
+        write(path)
+    # Exercise the actual RecompLauncher Play arguments from the shipped profile.
+    manifest = json.loads((Path(__file__).resolve().parents[1] / "recomplauncher.json").read_text())
+    captures.unlink()
+    run_browser(launcher, managed, url_file, select_classic, *manifest["start"]["args"])
+    assert not captures.exists(), "RecompLauncher Play started the game before the player selected Play in the Switcher"
+    # RecompLauncher reads this configuration before the game process starts.
+    assert json.loads((data / "settings.json").read_text())["AchievementsCasual"] is True
+    subprocess.run([launcher, "--play"], env=managed, check=True, timeout=30)
+    args = captures.read_text().splitlines()
+    assert f"--game_data_root={wine_path(managed_mod)}" in args, args
+    assert f"--user_data_root={wine_path(data / 'saves/ModProfiles/FifaStreetClassic')}" in args, args
+    assert environment.read_text().splitlines() == ["", str(flatpak), "1"]
 
 
 with tempfile.TemporaryDirectory(prefix="switcher-linux-") as work:

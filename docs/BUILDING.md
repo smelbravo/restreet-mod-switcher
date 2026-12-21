@@ -119,6 +119,12 @@ From the repository root:
     git -C ReXGlue submodule update --init --recursive
     git -C ReXGlue apply --check ../patches/rexglue-local-changes.patch
     git -C ReXGlue apply ../patches/rexglue-local-changes.patch
+    git clone https://github.com/elripalda/RecompAchievements.git ReXGlue/thirdparty/RecompAchievements
+    git -C ReXGlue/thirdparty/RecompAchievements checkout 3b95f14d195a56e24cc12608d52b408398bd561a
+    git -C ReXGlue apply --check ../patches/rexglue-recomp-achievements.patch
+    git -C ReXGlue apply ../patches/rexglue-recomp-achievements.patch
+
+The second patch links the Recomp Achievements SDK into `rexruntime.dll`. Use the same patch for both graphics backends and every CPU variant, and retain the SDK's license and third-party notices when packaging the runtime. See [Recomp Achievements integration](RECOMP-ACHIEVEMENTS.md) for validation and catalog setup.
 
 The recorded project patch has been checked and applied successfully against this ReXGlue base. It contains project-specific code-generation, graphics, memory, runtime, scaling, diagnostics and window/input compatibility changes.
 
@@ -185,8 +191,7 @@ The installed launcher is placed in `<install>/Linux`.
 
 For **RecompLauncher**, use the Windows x64 portable ZIP, Linux x64 tarball or Linux x64 AppImage. Easy Setup uses the
 same disc and verified download on both systems. It keeps the ISO copy for rebuilds and stores the game in
-`recompdata/base`, saves in `recompdata/saves` and mods in `recompdata/Mods`. **Play** starts the selected profile
-directly. Open the Switcher executable in the installed build folder to manage mods.
+`recompdata/base`, saves in `recompdata/saves` and mods in `recompdata/Mods`. **Play** opens ReStreet Mod Switcher to manage mods and launch the selected profile.
 
 The launcher uses `umu-run` when available, or detects Proton in native and Flatpak Steam folders and secondary
 Steam libraries. Valve's Steam Linux Runtime is used when detected. If discovery misses a custom build, set

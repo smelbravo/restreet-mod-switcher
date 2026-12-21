@@ -321,7 +321,7 @@ internal static class DesktopEntries
         string apps = Path.Combine(home, ".local/share/applications");
         Directory.CreateDirectory(apps);
         string dir = Path.GetDirectoryName(launcher)!;
-        string icon = Path.Combine(dir, "restreet.jpg");
+        string icon = Path.Combine(dir, "ui", "switcher-mark.png");
         string Entry(string name, string args) =>
             $"[Desktop Entry]\nType=Application\nName={name}\nExec=\"{launcher}\" --root \"{root}\"{args}\nPath={dir}\n" +
             $"Icon={icon}\nTerminal=false\nCategories=Game;\nComment=FIFA Street (2012) recompiled\n";

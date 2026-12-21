@@ -209,6 +209,9 @@ internal sealed partial class Launcher
         if (managed)
             startInfo.ArgumentList.Add($"--cache_root={InstallFolder.WindowsPath(Path.Combine(userRoot, "cache", "runtime"))}");
 
+        if (UseMod) env["RESTREET_ACHIEVEMENTS_CASUAL"] = "1";
+        else env.Remove("RESTREET_ACHIEVEMENTS_CASUAL");
+
         SaveSettings();
         try
         {

@@ -15,6 +15,10 @@ internal static class RecompSetup
     internal static bool Managed => DataRoot != null || Environment.GetEnvironmentVariable("RECOMPLAUNCHER") == "1";
     internal static string UserRoot => DataRoot ?? AppContext.BaseDirectory;
     internal static string BaseRoot => DataRoot is { } data ? Path.Combine(data, "base") : AppContext.BaseDirectory;
+    // RecompLauncher can also register an existing installation without running Easy Setup.
+    // Keep using its installed binaries, but write saves and settings under the launcher data root.
+    internal static string LaunchRoot => DataRoot != null && !HasBaseFiles(BaseRoot) && HasBaseFiles(AppContext.BaseDirectory)
+        ? Path.TrimEndingDirectorySeparator(AppContext.BaseDirectory) : BaseRoot;
 
     private sealed record Source(string Path, long Size, long Modified);
     private sealed record Build(string SetupHash, Source Source, Guid Copy);

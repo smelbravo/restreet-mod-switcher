@@ -1,0 +1,211 @@
+{
+  "format": 1,
+  "game": "restreet-mod-switcher",
+  "source": "native",
+  "console": "x360",
+  "versions": ">=0.0.0",
+  "total": 26,
+  "auto": true,
+  "online": [
+    14,
+    27,
+    28,
+    29,
+    30,
+    31,
+    32,
+    33
+  ],
+  "achievements": [
+    {
+      "description": "Panna your first Opponent",
+      "gamerscore": 15,
+      "id": 1,
+      "points": 10,
+      "title": "Got any Nutmeg?"
+    },
+    {
+      "description": "Score a goal while controlling your Goal Keeper",
+      "gamerscore": 25,
+      "id": 2,
+      "points": 10,
+      "title": "Rush Keepers!"
+    },
+    {
+      "description": "Earn at least 1500 Style Points without losing possession",
+      "gamerscore": 25,
+      "id": 3,
+      "points": 10,
+      "title": "Very Entertaining"
+    },
+    {
+      "description": "In any game mode win a match/event in 50% of the venues as the lead profile",
+      "gamerscore": 25,
+      "id": 4,
+      "points": 10,
+      "title": "Sightseer"
+    },
+    {
+      "description": "In any game mode win a match/event in every venue as the lead profile",
+      "gamerscore": 95,
+      "id": 5,
+      "points": 50,
+      "title": "Globetrotter"
+    },
+    {
+      "description": "Score a goal by deflecting the ball off a wall",
+      "gamerscore": 20,
+      "id": 6,
+      "points": 10,
+      "title": "Geometry was good for something"
+    },
+    {
+      "description": "Score a goal with a Panna",
+      "gamerscore": 15,
+      "id": 7,
+      "points": 10,
+      "title": "Ultimate Humiliation"
+    },
+    {
+      "description": "Reach the World Tour map screen for the first time as the lead profile",
+      "gamerscore": 10,
+      "id": 8,
+      "points": 5,
+      "title": "Are we there yet?",
+      "type": "progression"
+    },
+    {
+      "description": "Win a World Tour Tournament for the first time as the lead profile",
+      "gamerscore": 15,
+      "id": 9,
+      "points": 10,
+      "title": "New Champion"
+    },
+    {
+      "description": "Win stage 1 of World Tour as the lead profile",
+      "gamerscore": 20,
+      "id": 10,
+      "points": 10,
+      "title": "Regional Street Champion",
+      "type": "progression"
+    },
+    {
+      "description": "Win stage 2 of World Tour as the lead profile",
+      "gamerscore": 25,
+      "id": 11,
+      "points": 10,
+      "title": "National Street Champion",
+      "type": "progression"
+    },
+    {
+      "description": "Win stage 3 of World Tour as the lead profile",
+      "gamerscore": 50,
+      "id": 12,
+      "points": 25,
+      "title": "European Champion",
+      "type": "progression"
+    },
+    {
+      "description": "Win stage 4 of World Tour as the lead profile",
+      "gamerscore": 100,
+      "id": 13,
+      "points": 50,
+      "title": "World Grand Champion",
+      "type": "win"
+    },
+    {
+      "description": "Win a street challenge against an authentic club team in stage 4 of world tour as the lead profile",
+      "gamerscore": 20,
+      "id": 15,
+      "points": 10,
+      "title": "Challenge the pros"
+    },
+    {
+      "description": "Defeat Messi in a street challenge game as the lead profile",
+      "gamerscore": 20,
+      "id": 16,
+      "points": 10,
+      "title": "Street Legend"
+    },
+    {
+      "description": "Win the final national tournament with at least 8 created players on your team as the lead profile",
+      "gamerscore": 25,
+      "id": 17,
+      "points": 10,
+      "title": "Local Heroes"
+    },
+    {
+      "description": "Win a tournament with a local Co-Op player as the lead profile",
+      "gamerscore": 15,
+      "id": 18,
+      "points": 10,
+      "title": "Who brought the snacks?"
+    },
+    {
+      "description": "Have a team with at least 8 created players that are level 50 or higher as the lead profile",
+      "gamerscore": 40,
+      "id": 19,
+      "points": 25,
+      "title": "Mighty Heroes"
+    },
+    {
+      "description": "Score 100 goals with your created player in any game modes as the lead profile",
+      "gamerscore": 25,
+      "id": 20,
+      "points": 10,
+      "title": "Career Milestone"
+    },
+    {
+      "description": "Earn 100,000 Style Points with your created player in any game mode as the lead profile",
+      "gamerscore": 25,
+      "id": 21,
+      "points": 10,
+      "title": "Mister Entertainment"
+    },
+    {
+      "description": "Upgrade one of your created players attributes to Max as the lead profile",
+      "gamerscore": 25,
+      "id": 22,
+      "points": 10,
+      "title": "Attributed Success"
+    },
+    {
+      "description": "Unlock 10 tricks on a created player as the lead profile",
+      "gamerscore": 20,
+      "id": 23,
+      "points": 10,
+      "title": "It's Tricky"
+    },
+    {
+      "description": "Upgrade 5 attributes on a created player to maximum as the lead profile",
+      "gamerscore": 50,
+      "id": 24,
+      "points": 25,
+      "title": "5 Tool Player"
+    },
+    {
+      "description": "Unlock a created player celebration and perform it in game as the lead profile",
+      "gamerscore": 15,
+      "id": 25,
+      "points": 10,
+      "title": "Time to Celebrate"
+    },
+    {
+      "description": "Wear an Unlocked item in any game mode as the lead profile",
+      "gamerscore": 10,
+      "id": 26,
+      "points": 5,
+      "title": "Shopping Spree"
+    },
+    {
+      "description": "Watch a gameplay tutorial video as the lead profile",
+      "gamerscore": 20,
+      "id": 34,
+      "points": 10,
+      "title": "Watching Film"
+    }
+  ],
+  "voids": [
+    "AchievementsCasual"
+  ]
+}

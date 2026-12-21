@@ -1,0 +1,214 @@
+diff --git a/src/kernel/xboxkrnl/xboxkrnl_video.cpp b/src/kernel/xboxkrnl/xboxkrnl_video.cpp
+index fb641aa0..f155c8ca 100644
+--- a/src/kernel/xboxkrnl/xboxkrnl_video.cpp
++++ b/src/kernel/xboxkrnl/xboxkrnl_video.cpp
+@@ -12,6 +12,8 @@
+ // Disable warnings about unused parameters for kernel functions
+ #pragma GCC diagnostic ignored "-Wunused-parameter"
+ 
++#include "../../system/recomp_achievements.h"
++
+ #include <algorithm>
+ #include <atomic>
+ #include <chrono>
+@@ -507,6 +509,7 @@ void VdSwap_entry(mapped_void buffer_ptr,      // ptr into primary ringbuffer
+                   mapped_u32 texture_format_ptr, mapped_u32 color_space_ptr, mapped_u32 width,
+                   mapped_u32 height) {
+   PaceTrueVsyncSwap();
++  system::recomp_achievements::Frame();
+   // All of these parameters are REQUIRED.
+   assert(buffer_ptr);
+   assert(fetch_ptr);
+diff --git a/src/system/CMakeLists.txt b/src/system/CMakeLists.txt
+index fc46d869..d4d5cca7 100644
+--- a/src/system/CMakeLists.txt
++++ b/src/system/CMakeLists.txt
+@@ -2,6 +2,7 @@ set(REXSYSTEM_SOURCES
+     runtime.cpp
+     embedded_metadata.cpp
+     achievement_manager.cpp
++    recomp_achievements.cpp
+     achievements.cpp
+     kernel_state.cpp
+     xmemory.cpp
+@@ -48,7 +49,12 @@ set(REXSYSTEM_SOURCES
+     xex_module.cpp
+ )
+ 
++add_subdirectory(${REXGLUE_ROOT}/thirdparty/RecompAchievements/sdk
++                 ${CMAKE_CURRENT_BINARY_DIR}/recomp-achievements EXCLUDE_FROM_ALL)
++set_target_properties(rl_achievements PROPERTIES POSITION_INDEPENDENT_CODE ON)
++
+ add_library(rexruntime SHARED ${REXSYSTEM_SOURCES})
++target_link_libraries(rexruntime PRIVATE rl_achievements)
+ add_library(rex::runtime ALIAS rexruntime)
+ add_library(rex::system ALIAS rexruntime)
+ add_library(rex::kernel ALIAS rexruntime)
+diff --git a/src/system/kernel_state.cpp b/src/system/kernel_state.cpp
+index f6092387..47ce46ad 100644
+--- a/src/system/kernel_state.cpp
++++ b/src/system/kernel_state.cpp
+@@ -9,6 +9,8 @@
+  * @modified    Tom Clay, 2026 - Adapted for ReXGlue runtime
+  */
+ 
++#include "recomp_achievements.h"
++
+ #include <chrono>
+ #include <cstring>
+ #include <filesystem>
+@@ -170,6 +172,8 @@ KernelState::~KernelState() {
+     dispatch_thread_->Wait(0, 0, 0, nullptr);
+   }
+ 
++  recomp_achievements::Stop();
++
+   // Unload through UnloadUserModule so the recompiled-DLL teardown runs.
+   // call_entry=false because guest DllMain is unsafe at shutdown.
+   while (!user_modules_.empty()) {
+@@ -265,7 +269,9 @@ AchievementListenerHandle KernelState::RegisterAchievementUnlockCallback(
+ }
+ 
+ void KernelState::UnlockAchievement(uint32_t id) {
+-  (void)achievement_manager_.UnlockAchievement(id, AchievementNotification::kShow);
++  (void)achievement_manager_.UnlockAchievement(
++      id, recomp_achievements::QuietToasts() ? AchievementNotification::kSuppress
++                                             : AchievementNotification::kShow);
+ }
+ 
+ bool KernelState::IsAchievementUnlocked(uint32_t id) const {
+@@ -312,6 +318,7 @@ void KernelState::LoadAchievementsData() {
+                                            fmt::format("{:08X}.toml", title_id()));
+     achievement_manager_.LoadUnlockState();
+   }
++  recomp_achievements::Start(achievement_manager_);
+ }
+ 
+ uint32_t KernelState::process_type() const {
+diff --git a/src/system/recomp_achievements.cpp b/src/system/recomp_achievements.cpp
+new file mode 100644
+index 00000000..a72fb1ca
+--- /dev/null
++++ b/src/system/recomp_achievements.cpp
+@@ -0,0 +1,79 @@
++#include "recomp_achievements.h"
++
++#include <cstdlib>
++#include <mutex>
++
++#include <rex/system/achievement_manager.h>
++#include <rl_achievements.h>
++
++namespace rex::system::recomp_achievements {
++namespace {
++// Guest unlocks, content mounts and rendering can run on different threads.
++// Serialize SDK access, including its frame counter and reconnect processing.
++std::mutex sdk_mutex;
++bool active = false;
++
++bool HasEnvironmentValue(const char* name) {
++  const char* value = std::getenv(name);
++  return value && *value;
++}
++}  // namespace
++
++void Start(AchievementManager& manager) {
++  std::lock_guard lock(sdk_mutex);
++  if (active || (!HasEnvironmentValue("RL_SESSION") && !HasEnvironmentValue("RL_ACH_TEST"))) {
++    return;
++  }
++
++  const auto achievements = manager.ListAchievements();
++  for (const auto& achievement : achievements) {
++    rl_ach_native_define(achievement.id, achievement.label.c_str(),
++                         achievement.description.c_str(), achievement.gamerscore);
++  }
++  // The initial pipe connection can fail transiently. Keep the bridge active
++  // so frame processing can reconnect and flush any queued unlocks.
++  rl_ach_init("x360", nullptr, nullptr);
++  active = true;
++  if (HasEnvironmentValue("RESTREET_ACHIEVEMENTS_CASUAL")) {
++    rl_ach_casual("modded");
++  }
++  for (const auto& achievement : achievements) {
++    if (manager.IsUnlocked(achievement.id)) {
++      rl_ach_native_earlier(achievement.id);
++    }
++  }
++  manager.RegisterUnlockCallback([](const AchievementEvent& event) {
++    std::lock_guard lock(sdk_mutex);
++    if (active) {
++      rl_ach_native(event.achievement.id);
++    }
++  });
++}
++
++void Frame() {
++  std::lock_guard lock(sdk_mutex);
++  if (active) {
++    rl_ach_frame();
++  }
++}
++
++void SaveLoaded() {
++  std::lock_guard lock(sdk_mutex);
++  if (active) {
++    rl_ach_save_loaded();
++  }
++}
++
++bool QuietToasts() {
++  std::lock_guard lock(sdk_mutex);
++  return active && rl_ach_connected() && rl_ach_quiet_toasts();
++}
++
++void Stop() {
++  std::lock_guard lock(sdk_mutex);
++  if (active) {
++    rl_ach_shutdown();
++    active = false;
++  }
++}
++}  // namespace rex::system::recomp_achievements
+diff --git a/src/system/recomp_achievements.h b/src/system/recomp_achievements.h
+new file mode 100644
+index 00000000..b033cc23
+--- /dev/null
++++ b/src/system/recomp_achievements.h
+@@ -0,0 +1,13 @@
++#pragma once
++
++namespace rex::system {
++class AchievementManager;
++
++namespace recomp_achievements {
++void Start(AchievementManager& manager);
++void Frame();
++void SaveLoaded();
++bool QuietToasts();
++void Stop();
++}  // namespace recomp_achievements
++}  // namespace rex::system
+diff --git a/src/system/xam/content_manager.cpp b/src/system/xam/content_manager.cpp
+index bd6c7973..95a2aac4 100644
+--- a/src/system/xam/content_manager.cpp
++++ b/src/system/xam/content_manager.cpp
+@@ -22,6 +22,8 @@
+ #include <rex/string.h>
+ #include <rex/system/kernel_state.h>
+ #include <rex/system/xam/content_device.h>
++#include "../recomp_achievements.h"
++
+ #include <rex/system/xam/content_manager.h>
+ #include <rex/system/xfile.h>
+ #include <rex/system/xobject.h>
+@@ -311,6 +313,9 @@ X_RESULT ContentManager::OpenContent(const std::string_view root_name, uint64_t
+     }
+     open_packages_.insert({string::string_key_case::create(root_name), package.release()});
+   }
++  if (data.content_type == XContentType::kSavedGame) {
++    recomp_achievements::SaveLoaded();
++  }
+   return X_ERROR_SUCCESS;
+ }
+ 

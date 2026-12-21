@@ -83,7 +83,7 @@ internal sealed partial class Launcher : IPageHost
     public Launcher(string root)
     {
         this.root = root;
-        managed = RecompSetup.DataRoot != null && Path.GetFullPath(root) == RecompSetup.BaseRoot;
+        managed = RecompSetup.DataRoot != null && Path.GetFullPath(root) == Path.TrimEndingDirectorySeparator(RecompSetup.LaunchRoot);
         userRoot = managed ? RecompSetup.UserRoot : root;
         binaries = Path.Combine(root, "Binaries");
         // 1.5.5 layout: Binaries/ and Game/; older installs had Game/ + GameData/.
@@ -181,6 +181,7 @@ internal sealed partial class Launcher : IPageHost
             node["proton"] = protons.FirstOrDefault() ?? "";
             node["perfShare"] = perfShare;
             SaveModSettings(node);
+            node["AchievementsCasual"] = UseMod;
             File.WriteAllText(pending, node.ToJsonString(new JsonSerializerOptions { WriteIndented = true }));
             File.Move(pending, SettingsPath, overwrite: true);
             return true;

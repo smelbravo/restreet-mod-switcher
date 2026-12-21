@@ -16,11 +16,11 @@
     }
   ],
   "start": {
-    "program": ["FifaStreetLauncher.exe", "restreet-mod-switcher"],
-    "args": ["--play"]
+    "program": ["FifaStreetLauncher.exe", "restreet-mod-switcher", "ReStreet-Mod-Switcher.AppImage"],
+    "args": []
   },
   "prepare": {
-    "program": ["FifaStreetLauncher.exe", "restreet-mod-switcher"],
+    "program": ["FifaStreetLauncher.exe", "restreet-mod-switcher", "ReStreet-Mod-Switcher.AppImage"],
     "args": ["--prepare", "--game={input:game}"],
     "label": "Preparing the ReStreet base from your FIFA Street disc",
     "done": [
@@ -46,7 +46,7 @@
       "id": "main",
       "format": "json",
       "file": [{ "path": "{data}/settings.json" }],
-      "new": { "OnlineMode": "false" }
+      "new": { "OnlineMode": "false", "AchievementsCasual": "false" }
     },
     {
       "id": "video",

@@ -180,7 +180,7 @@ public partial class LauncherForm
 
         try
         {
-            if (OverlapsGameFolder(game, Path.Combine(RecompSetup.BaseRoot, "Game")) ||
+            if (OverlapsGameFolder(game, Path.Combine(RecompSetup.LaunchRoot, "Game")) ||
                 OverlapsGameFolder(game, gamePathBox.Text.Trim()) ||
                 OverlapsGameFolder(game, exePathBox.Text.Trim()) ||
                 OverlapsGameFolder(game, SavesRoot()) ||

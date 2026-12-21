@@ -21,7 +21,7 @@ internal static class Program
         }
         if (root == null && RecompSetup.DataRoot != null)
         {
-            if (InstallFolder.IsInstall(RecompSetup.BaseRoot)) root = RecompSetup.BaseRoot;
+            if (InstallFolder.IsInstall(RecompSetup.LaunchRoot)) root = RecompSetup.LaunchRoot;
             else if (play || Environment.GetEnvironmentVariable("RECOMPLAUNCHER") == "1")
             {
                 Console.Error.WriteLine("Run Easy Setup in RecompLauncher before playing.");
@@ -93,7 +93,7 @@ internal static class Program
                     .SetSize(width, height)
                     .SetMinSize(Math.Min(width, 1000), Math.Min(height, 620))
                     .Center()
-                    .SetIconFile(Path.Combine(AppContext.BaseDirectory, "restreet.jpg"))
+                    .SetIconFile(Path.Combine(AppContext.BaseDirectory, "ui", "switcher-mark.png"))
                     .SetContextMenuEnabled(false)
                     .SetDevToolsEnabled(false)
                     .Load(new Uri(server.Url));
