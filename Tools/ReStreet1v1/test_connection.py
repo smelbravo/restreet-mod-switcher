@@ -102,6 +102,21 @@ class ProfileTests(unittest.TestCase):
             self.assertEqual(fingerprint, profile_fingerprint("base", replace(mod, data=classic)))
             self.assertIn("data/file.bin", reported)
             self.assertNotIn("data/loc/locale.big", reported)
+            for assets, content in ((street, b"custom"), (classic, b"original")):
+                for name in ("data/movies/attract_video.vp6", "data/launcher/defaultfont.ttf",
+                             "data/launcher/defaultscene_skin.xur"):
+                    file = assets / name
+                    file.parent.mkdir(parents=True, exist_ok=True)
+                    file.write_bytes(content)
+            reported.clear()
+            self.assertEqual(fingerprint, profile_fingerprint("base", mod, reported.__setitem__))
+            self.assertEqual(fingerprint, profile_fingerprint("base", replace(mod, data=classic)))
+            self.assertNotIn("data/movies/attract_video.vp6", reported)
+            self.assertNotIn("data/launcher/defaultscene_skin.xur", reported)
+            # Keep checks for actual configuration and scene files, even in these directories.
+            (street / "data" / "launcher" / "NetworkScene.xur").write_bytes(b"changed")
+            self.assertNotEqual(fingerprint, profile_fingerprint("base", mod))
+            (street / "data" / "launcher" / "NetworkScene.xur").unlink()
             self.assertNotEqual(fingerprint, profile_fingerprint("base", old))
             self.assertNotEqual(fingerprint, profile_fingerprint("base", replace(mod, teams=(697, 111144))))
             self.assertNotEqual(fingerprint, profile_fingerprint("base", replace(mod, version="1.0.3")))
