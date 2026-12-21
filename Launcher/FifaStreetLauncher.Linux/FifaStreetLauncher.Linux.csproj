@@ -8,7 +8,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <AssemblyName>restreet-mod-switcher</AssemblyName>
     <RootNamespace>FifaStreetLauncher.Linux</RootNamespace>
-    <Version>0.3.4</Version>
+    <Version>0.3.5</Version>
     <InvariantGlobalization>true</InvariantGlobalization>
     <DefineConstants>$(DefineConstants);RESTREET_LINUX</DefineConstants>
   </PropertyGroup>
@@ -21,6 +21,7 @@
     <Compile Include="..\FifaStreetLauncher\Thunderstore*.cs" Link="%(Filename)%(Extension)" />
     <Compile Include="..\FifaStreetLauncher\ModAssets.cs" Link="ModAssets.cs" />
     <Compile Include="..\FifaStreetLauncher\GameLocaleStrings.cs" Link="GameLocaleStrings.cs" />
+    <EmbeddedResource Include="..\FifaStreetLauncher\PortugalLocaleOverrides.json" Link="PortugalLocaleOverrides.json" LogicalName="PortugalLocaleOverrides.json" />
     <Compile Include="..\..\Installer\FifaStreetSetupTool\ThirdParty\LzxDecoder.cs" Link="ThirdParty\LzxDecoder.cs" />
     <Compile Include="..\..\Installer\ReStreetBaseSetup.cs" Link="ReStreetBaseSetup.cs" />
     <!-- The same page as the Windows launcher: one ui folder for both. -->

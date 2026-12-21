@@ -1504,7 +1504,8 @@ startInfo.Environment["REX_DRAW_RESOLUTION_SCALE_Y"] =
 
             if (!deck) ApplyMonitorRefresh(monitor, refresh, fullscreen ? width : 0, fullscreen ? height : 0);
             EnsureStadiumThumbs(Path.GetDirectoryName(exe)!, vanillaRoot);
-            ApplyPortugueseLocale(gameRoot, ref temporaryLocale);
+            temporaryLocale = ThunderstoreLocalization.PreparePortugueseLocale(gameRoot,
+                GameLanguageIds[Math.Max(0, gameLanguageBox.SelectedIndex)] == PtPtLanguageId);
             var started = DateTime.UtcNow;
             using var process = Process.Start(startInfo);
             gameRunning = process != null;
@@ -1542,7 +1543,7 @@ startInfo.Environment["REX_DRAW_RESOLUTION_SCALE_Y"] =
         finally {
             if (temporaryLocale != null)
             {
-                try { RestorePortugueseLocale(temporaryLocale); }
+                try { ThunderstoreLocalization.RestorePortugueseLocale(temporaryLocale); }
                 catch (IOException ex) { ShowError(ex.Message); }
                 catch (UnauthorizedAccessException ex) { ShowError(ex.Message); }
             }
@@ -2019,29 +2020,6 @@ if (settings.InternalResolutionScale >= 0 &&
 
         if (index >= 0)
             box.SelectedIndex = index;
-    }
-
-    private void ApplyPortugueseLocale(string gameRoot, ref string? temporaryLocale)
-    {
-        var folder = Path.Combine(gameRoot, "data", "loc");
-        var brazilian = Path.Combine(folder, "locale_ptbr.big");
-        RestorePortugueseLocale(brazilian);
-        if (GameLanguageIds[Math.Max(0, gameLanguageBox.SelectedIndex)] != PtPtLanguageId) return;
-
-        var portuguese = Path.Combine(folder, "locale_ptpt.big");
-        if (!File.Exists(portuguese))
-            throw new IOException("Português (Portugal): locale_ptpt.big is missing for this game profile.");
-
-        var staged = brazilian + ".switcher-stage";
-        File.Copy(portuguese, staged, true);
-        File.Replace(staged, brazilian, brazilian + ".switcher-original");
-        temporaryLocale = brazilian;
-    }
-
-    private static void RestorePortugueseLocale(string brazilian)
-    {
-        var original = brazilian + ".switcher-original";
-        if (File.Exists(original)) File.Move(original, brazilian, true);
     }
 
     private void ApplyGameLanguage(ProcessStartInfo startInfo)

@@ -32,11 +32,18 @@ internal sealed partial class Launcher
             }
             gameRunning = true;
         }
+        FileStream? playLock = null;
+        string? temporaryLocale = null;
         try
         {
-            using var playLock = managed ? RecompSetup.LockData() : null;
+            playLock = managed ? RecompSetup.LockData() : null;
             ProcessStartInfo startInfo;
-            lock (sync) startInfo = BuildStartInfo();
+            lock (sync)
+            {
+                startInfo = BuildStartInfo(out string selectedGame);
+                temporaryLocale = ThunderstoreLocalization.PreparePortugueseLocale(selectedGame,
+                    GameLanguageIds[Math.Max(0, fields["language"].Index)] == PtPtLanguageId);
+            }
             SetStatus("Starting ReStreet...", true);
             using var process = Process.Start(startInfo);
             if (process == null)
@@ -49,23 +56,29 @@ internal sealed partial class Launcher
             await process.WaitForExitAsync();
             SetStatus(process.ExitCode == 0 ? ReadyText() : $"Proton exited with code {process.ExitCode}.", process.ExitCode == 0);
         }
-        catch (Exception ex) when (ex is InvalidOperationException or IOException or UnauthorizedAccessException or System.ComponentModel.Win32Exception)
+        catch (Exception ex) when (ex is InvalidOperationException or IOException or InvalidDataException or UnauthorizedAccessException or System.ComponentModel.Win32Exception)
         {
             SetStatus("Launch failed: " + ex.Message, false);
         }
         finally
         {
+            if (temporaryLocale != null)
+            {
+                try { ThunderstoreLocalization.RestorePortugueseLocale(temporaryLocale); }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { SetStatus("Could not restore the Brazilian Portuguese locale: " + ex.Message, false); }
+            }
+            playLock?.Dispose();
             gameProcess = null;
             gameRunning = false;
             PushState(true);
         }
     }
 
-    private ProcessStartInfo BuildStartInfo()
+    private ProcessStartInfo BuildStartInfo(out string selectedGame)
     {
         string exe = Path.Combine(binaries, "fifastreet.exe");
         if (!File.Exists(exe)) throw new InvalidOperationException("fifastreet.exe was not found.");
-        string selectedGame = gameRoot;
+        selectedGame = gameRoot;
         if (UseMod)
         {
             if (ActiveModPath is not { } path || !IsSeparateMod(path))
@@ -231,8 +244,8 @@ internal sealed partial class Launcher
     private void ApplyGameLanguage(IDictionary<string, string?> env)
     {
         int id = GameLanguageIds[Math.Max(0, fields["language"].Index)];
-        env["REX_USER_LANGUAGE"] = (id == PtBrLanguageId ? 1 : id).ToString(CultureInfo.InvariantCulture);
-        if (id == PtBrLanguageId) env["FIFASTREET_GAME_LANGUAGE"] = "pt-BR";
+        env["REX_USER_LANGUAGE"] = (id is PtBrLanguageId or PtPtLanguageId ? 1 : id).ToString(CultureInfo.InvariantCulture);
+        if (id is PtBrLanguageId or PtPtLanguageId) env["FIFASTREET_GAME_LANGUAGE"] = "pt-BR";
         else env.Remove("FIFASTREET_GAME_LANGUAGE");
     }
 

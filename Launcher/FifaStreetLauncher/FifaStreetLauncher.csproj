@@ -6,7 +6,7 @@
     <Nullable>enable</Nullable>
     <UseWindowsForms>true</UseWindowsForms>
     <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
-    <Version>0.3.4</Version>
+    <Version>0.3.5</Version>
     <ApplicationIcon>switcher.ico</ApplicationIcon>
     <Product>ReStreet Mod Switcher</Product>
     <Description>ReStreet Mod Switcher</Description>
@@ -15,6 +15,7 @@
   <ItemGroup>
     <EmbeddedResource Include="cover.jpg" LogicalName="cover.jpg" />
     <EmbeddedResource Include="switcher.ico" LogicalName="switcher.ico" />
+    <EmbeddedResource Include="PortugalLocaleOverrides.json" LogicalName="PortugalLocaleOverrides.json" />
     <Compile Include="..\..\Installer\FifaStreetSetupTool\ThemeKit.cs" Link="ThemeKit.cs" />
     <Compile Include="..\..\Installer\ReStreetBaseSetup.cs" Link="ReStreetBaseSetup.cs" />
     <Compile Include="..\..\Installer\FifaStreetSetupTool\ThirdParty\LzxDecoder.cs" Link="ThirdParty\LzxDecoder.cs" />

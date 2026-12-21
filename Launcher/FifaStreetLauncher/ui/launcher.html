@@ -906,9 +906,12 @@ let saveRows = [], savePick = null;
 const saveWhen = s => { if (!s) return '-'; const t = new Date(s); return t.toLocaleDateString() + ' ' + t.toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'}); };
 function renderSaves(d) {
   saveRows = d.saves || [];
-  $('sTable').querySelector('tbody').innerHTML = saveRows.length ? saveRows.map((r, i) => '<tr><td>' + esc(saveWhen(r.Saved)) + '</td><td>' +
-    (r.Kind === 'current' ? '<b>In use</b>' : esc(saveWhen(r.Deleted))) + '</td><td>' + (r.Size / 1048576).toFixed(1) + ' MB</td><td>' +
-    (r.Kind === 'current' ? '' : '<button type="button" class="btn" data-save="' + i + '">Restore</button>') + '</td></tr>').join('')
+  $('sTable').querySelector('tbody').innerHTML = saveRows.length ? saveRows.map((r, i) => {
+    const multiple = saveRows.some((other, j) => j !== i && other.Kind === 'current' && other.Profile === r.Profile);
+    return '<tr><td>' + esc(saveWhen(r.Saved)) + '</td><td>' +
+      (r.Kind === 'current' ? (multiple ? '<b>Available</b>' : '<b>In use</b>') : esc(saveWhen(r.Deleted))) + '</td><td>' + (r.Size / 1048576).toFixed(1) + ' MB</td><td>' +
+      (r.Kind === 'current' && !multiple ? '' : '<button type="button" class="btn" data-save="' + i + '">Restore</button>') + '</td></tr>';
+  }).join('')
     : '<tr><td colspan="4">No World Tour saves found on this PC.</td></tr>';
   $('sNote').textContent = d.note || '';
   $('sNote').style.color = d.note ? (d.ok ? 'var(--green, #3fb950)' : 'var(--red)') : '';

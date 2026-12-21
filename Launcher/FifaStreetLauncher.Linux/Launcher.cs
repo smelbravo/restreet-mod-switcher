@@ -35,7 +35,8 @@ internal sealed partial class Launcher : IPageHost
     private static readonly string[] ProfileNames = { "Balanced (default)", "Quality (strong PCs)", "Performance (weak PCs)", "Custom" };
     private static readonly string[] ReadbackResolveModes = { "full", "some", "fast", "none" };
     private const int PtBrLanguageId = 1001;
-    private static readonly int[] GameLanguageIds = { 1, 5, 4, 3, 6, PtBrLanguageId };
+    private const int PtPtLanguageId = 1002;
+    private static readonly int[] GameLanguageIds = { 1, 5, 4, 3, 6, PtBrLanguageId, PtPtLanguageId };
 
     // (label, present_effect, modo_fsr): as DeckLaunch.cs.
     private static readonly (string Label, string Effect, string Mode)[] DeckScaling =
@@ -94,7 +95,7 @@ internal sealed partial class Launcher : IPageHost
 
         var (sizes, rates, monitors) = Displays.Detect();
         Add("profile", ProfileNames, 0);
-        Add("language", new[] { "English", "Español", "Français", "Deutsch", "Italiano", "Português (Brasil)" }, 0);
+        Add("language", new[] { "English", "Español", "Français", "Deutsch", "Italiano", "Português (Brasil)", "Português (Portugal)" }, 0);
         Add("resolution", sizes, 0);
         Add("refresh", rates, 0);
         Add("displayMode", new[] { "Fullscreen", "Windowed" }, 0);
@@ -456,6 +457,16 @@ internal sealed partial class Launcher : IPageHost
                         f.Index = index;
                         if (id == "profile") ApplyProfile();
                         else if (id is "post" or "internal" or "readback") fields["profile"].Index = ProfileNames.Length - 1;
+                    }
+                }
+                break;
+            case "selectPortuguesePortugal":
+                lock (sync)
+                {
+                    if (!gameRunning)
+                    {
+                        fields["language"].Index = Array.IndexOf(GameLanguageIds, PtPtLanguageId);
+                        SaveSettings();
                     }
                 }
                 break;

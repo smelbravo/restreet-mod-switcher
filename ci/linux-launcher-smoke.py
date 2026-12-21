@@ -1,6 +1,7 @@
 import json
 import os
 from pathlib import Path
+import struct
 import subprocess
 import sys
 import tempfile
@@ -53,6 +54,34 @@ def wine_path(path):
     return "Z:" + str(path).replace("/", "\\")
 
 
+def locale_fixture(path):
+    # One synthetic English-slot row with an identity Huffman tree, using no game assets.
+    key, text = b"TestTranslation", b"elenco"
+    tree = bytearray()
+    for node in range(255):
+        for branch in (1, 2):
+            child = node * 2 + branch
+            tree.extend((child, 0) if child < 255 else (0, child - 255))
+    pool = tree + bytes([len(key)]) + key + struct.pack(">H", len(text)) + text
+    table, records = 36, 120
+    database = bytearray(records + 16) + pool
+    database[:2] = b"DB"
+    struct.pack_into(">I", database, 16, 1)
+    struct.pack_into(">I", database, table + 4, 16)
+    struct.pack_into(">IHH", database, table + 12, len(pool), 1, 1)
+    database[table + 24] = 3
+    struct.pack_into(">III", database, records, len(tree), len(tree) + 1 + len(key), 0)
+    archive = bytearray(64)
+    archive[:4] = b"BIG4"
+    struct.pack_into("<I", archive, 4, len(archive) + len(database))
+    struct.pack_into(">IIII", archive, 8, 1, 64, 64, len(database))
+    entry = b"data/loc/eng_us.db\x00"
+    archive[24:24 + len(entry)] = entry
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(archive + database)
+    return path.read_bytes()
+
+
 def smoke(launcher, temp):
     home = temp / "home"
     xdg = home / "xdg"
@@ -65,6 +94,7 @@ def smoke(launcher, temp):
     write(proton, """#!/bin/sh
 printf '%s\\n' "$@" > "$SWITCHER_ARGS"
 printf '%s\\n' "${FIFASTREET_SERVER:-}" "$STEAM_COMPAT_CLIENT_INSTALL_PATH" "${RESTREET_ACHIEVEMENTS_CASUAL:-}" > "$SWITCHER_ENV"
+if [ -n "${SWITCHER_LOCALE:-}" ]; then cp "$SWITCHER_LOCALE" "$SWITCHER_LOCALE_CAPTURE"; fi
 """, executable=True)
     url_file = temp / "url"
     write(temp / "bin/xdg-open", '#!/bin/sh\nprintf "%s\\n" "$1" > "$SWITCHER_URL"\n', executable=True)
@@ -114,6 +144,7 @@ printf '%s\\n' "${FIFASTREET_SERVER:-}" "$STEAM_COMPAT_CLIENT_INSTALL_PATH" "${R
     assert f"--game_data_root={wine_path(mod)}" in args, args
     assert f"--user_data_root={wine_path(saves)}" in args and saves.is_dir(), args
     assert environment.read_text().splitlines() == ["", str(flatpak), "1"]
+
     assert json.loads((root / "linux-settings.json").read_text())["AchievementsCasual"] is True
     write(saves / "fixture")
 
@@ -168,6 +199,25 @@ printf '%s\\n' "${FIFASTREET_SERVER:-}" "$STEAM_COMPAT_CLIENT_INSTALL_PATH" "${R
     assert f"--game_data_root={wine_path(managed_mod)}" in args, args
     assert f"--user_data_root={wine_path(data / 'saves/ModProfiles/FifaStreetClassic')}" in args, args
     assert environment.read_text().splitlines() == ["", str(flatpak), "1"]
+
+    # The first PT-PT launch of a fresh mod profile generates its own translation,
+    # exposes it to the game, and restores the original Brazilian archive afterwards.
+    brazilian = managed_mod / "data/loc/locale_ptbr.big"
+    original = locale_fixture(brazilian)
+    captured_locale = temp / "locale-at-launch.big"
+    managed["SWITCHER_LOCALE"] = str(brazilian)
+    managed["SWITCHER_LOCALE_CAPTURE"] = str(captured_locale)
+
+    def select_portugal(address):
+        send(address, cmd="selectPortuguesePortugal")
+        state(address, lambda value: value.get("fields", {}).get("language", {}).get("index") == 6)
+
+    run_browser(launcher, managed, url_file, select_portugal)
+    subprocess.run([launcher, "--play"], env=managed, check=True, timeout=30)
+    portugal = brazilian.with_name("locale_ptpt.big")
+    assert b"plantel" in portugal.read_bytes()
+    assert captured_locale.read_bytes() == portugal.read_bytes()
+    assert brazilian.read_bytes() == original
 
 
 with tempfile.TemporaryDirectory(prefix="switcher-linux-") as work:

@@ -90,20 +90,24 @@ public partial class LauncherForm
         foreach (string dir in Directory.GetDirectories(from)) CopyFolder(dir, Path.Combine(to, Path.GetFileName(dir)));
     }
 
-    // Puts a deleted save back. Returns null when done, else the reason (shown to the player).
+    // Puts a deleted or imported current save back as the sole active save for its profile.
+    // Returns null when done, else the reason (shown to the player).
     internal static string? RestoreSave(string root, string id, DateTime now)
     {
         string entry = Path.GetFullPath(Path.Combine(root, id));
-        string trash = Path.GetDirectoryName(entry)!;
-        string title = Path.GetDirectoryName(trash)!;
-        // Only a folder directly inside some profile's _apagados, under this root.
+        string parent = Path.GetDirectoryName(entry)!;
+        string title = Path.GetDirectoryName(parent)!;
+        bool fromCurrent = Path.GetFileName(parent) == SaveType;
+        // Only a folder directly inside some profile's active or deleted saves, under this root.
         if (!entry.StartsWith(Path.GetFullPath(root) + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase) ||
-            Path.GetFileName(trash) != TrashDir || !SaveTitleFolders(root).Any(t => Path.GetFullPath(t) == title))
-            return "That save is not in the deleted saves folder";
+            (!fromCurrent && Path.GetFileName(parent) != TrashDir) || !SaveTitleFolders(root).Any(t => Path.GetFullPath(t) == title))
+            return "That save is not in the current or deleted saves folder";
+        string trash = Path.Combine(title, TrashDir);
         string folder = Path.GetFileName(entry);
         int dash = folder.IndexOf('-');
-        string name = dash > 0 ? folder[(dash + 1)..] : "";
-        string data = Path.Combine(entry, "dados"), header = Path.Combine(entry, name + ".header");
+        string name = fromCurrent ? folder : dash > 0 ? folder[(dash + 1)..] : "";
+        string data = fromCurrent ? entry : Path.Combine(entry, "dados");
+        string header = fromCurrent ? Path.Combine(title, HeadersDir, SaveType, name + ".header") : Path.Combine(entry, name + ".header");
         if (name.Length == 0 || !Directory.Exists(data) || !File.Exists(header) || FolderSize(data) == 0)
             return "That save is incomplete and cannot be restored";
 
@@ -117,6 +121,13 @@ public partial class LauncherForm
             try { Directory.Delete(Path.Combine(root, BackupsDir, stamp), true); }
             catch (Exception cleanup) when (cleanup is IOException or UnauthorizedAccessException) { }  // the error below matters
             return "Could not make the backup (" + ex.Message + "): nothing was changed";
+        }
+        // A selected current save is moved along with the other active saves below.
+        // Restore it from the full backup so the original files remain recoverable.
+        if (fromCurrent)
+        {
+            data = Path.Combine(backup, SaveType, name);
+            header = Path.Combine(backup, HeadersDir, SaveType, name + ".header");
         }
 
         // 2. The current saves go to _apagados the way the game moves a deleted save (their copies in _copia after 3).

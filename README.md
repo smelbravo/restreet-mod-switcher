@@ -19,7 +19,7 @@ ReStreet Mod Switcher is a launcher fork of [SamuelitoDaVila’s ReStreet](https
 
 ### Play with RecompLauncher
 
-Use the **Windows x64 portable ZIP** or the **Linux x64 AppImage or tarball** from v0.3.4. In RecompLauncher, add the extracted folder with **Developer tools → Add a build**, then choose your FIFA Street (2012) Xbox 360 ISO in Easy Setup. Enable the verified ReStreet base download and allow room for both the extracted game and a local ISO copy for future rebuilds. **Play** opens ReStreet Mod Switcher, where you can install or select mods and start the game. For a managed install, saves are in `recompdata/saves` and mods are in `recompdata/Mods`. Recomp Achievements supports 26 offline FIFA Street achievements through the existing game runtime; mod profiles are marked Casual.
+Use the **Windows x64 portable ZIP** or the **Linux x64 AppImage or tarball** from v0.3.5. In RecompLauncher, add the extracted folder with **Developer tools → Add a build**, then choose your FIFA Street (2012) Xbox 360 ISO in Easy Setup. Enable the verified ReStreet base download and allow room for both the extracted game and a local ISO copy for future rebuilds. **Play** opens ReStreet Mod Switcher, where you can install or select mods and start the game. For a managed install, saves are in `recompdata/saves` and mods are in `recompdata/Mods`. Recomp Achievements supports 26 offline FIFA Street achievements through the existing game runtime; mod profiles are marked Casual.
 
 ### Install from GitHub Releases
 
@@ -57,7 +57,7 @@ Mod authors can follow the [Thunderstore packaging guide](docs/THUNDERSTORE-PACK
 
 Use **Mods → Installed mods → Uninstall** to remove a mod. The launcher sends managed game folders to the Recycle Bin and keeps World Tour saves. For external folders, it removes the profile and leaves the files in place.
 
-The launcher includes a European Portuguese UI. The in-game PT-PT option also needs a separate `locale_ptpt.big` in the chosen profile’s `Game\data\loc`. This source checkout does not include those game archives.
+The launcher includes a European Portuguese UI. When PT-PT is first selected for a game profile, the Switcher generates `locale_ptpt.big` from that profile’s installed PT-BR translation, including the project’s European Portuguese edits. The original PT-BR archive is restored after play. If importing a World Tour save into RecompLauncher, copy its profile folder and headers into `recompdata/saves`. If an existing save is already present, select the desired save in **Advanced → World Tour saves** on Windows to restore it with a backup.
 
 ### Private matches in Vanilla
 
@@ -69,7 +69,7 @@ O ReStreet Mod Switcher é um fork do [ReStreet de SamuelitoDaVila](https://gith
 
 ### Jogar com o RecompLauncher
 
-Usa o **ZIP portátil para Windows x64** ou a **AppImage ou o tarball Linux x64** da v0.3.4. No RecompLauncher, adiciona a pasta extraída em **Developer tools → Add a build** e seleciona o ISO de FIFA Street (2012) para Xbox 360 no Easy Setup. Autoriza a transferência verificada da base ReStreet e reserva espaço para o jogo extraído e uma cópia local do ISO para futuras atualizações. O botão **Jogar** abre o ReStreet Mod Switcher, onde podes instalar ou selecionar mods e iniciar o jogo. Os saves ficam em `recompdata/saves` e os mods em `recompdata/Mods`. O Recomp Achievements suporta 26 conquistas offline de FIFA Street através do runtime atual; os perfis com mods são assinalados como Casual.
+Usa o **ZIP portátil para Windows x64** ou a **AppImage ou o tarball Linux x64** da v0.3.5. No RecompLauncher, adiciona a pasta extraída em **Developer tools → Add a build** e seleciona o ISO de FIFA Street (2012) para Xbox 360 no Easy Setup. Autoriza a transferência verificada da base ReStreet e reserva espaço para o jogo extraído e uma cópia local do ISO para futuras atualizações. O botão **Jogar** abre o ReStreet Mod Switcher, onde podes instalar ou selecionar mods e iniciar o jogo. Os saves ficam em `recompdata/saves` e os mods em `recompdata/Mods`. O Recomp Achievements suporta 26 conquistas offline de FIFA Street através do runtime atual; os perfis com mods são assinalados como Casual.
 
 ### Instalar a partir das Releases do GitHub
 
@@ -107,7 +107,7 @@ Os autores de mods podem seguir o [tutorial de publicação no Thunderstore](doc
 
 Usa **Mods → Mods instalados → Desinstalar** para remover um mod. O launcher envia as pastas de jogo que gere para a Reciclagem e mantém os dados do Tour Mundial. Para pastas externas, remove o perfil e conserva os ficheiros no local.
 
-O launcher inclui uma interface em português de Portugal. A opção PT-PT dentro do jogo também precisa de um ficheiro `locale_ptpt.big` na pasta `Game\data\loc` do perfil escolhido. Estes ficheiros de jogo são externos ao repositório.
+O launcher inclui uma interface em português de Portugal. Ao selecionar PT-PT pela primeira vez num perfil, o Switcher gera `locale_ptpt.big` a partir da tradução PT-BR instalada nesse perfil, incluindo as alterações do projeto. O ficheiro PT-BR original é reposto depois de jogar. Para importar um save do World Tour para o RecompLauncher, copia a pasta do perfil e os headers para `recompdata/saves`. Se já existir um save, seleciona o pretendido em **Avançado → Saves do World Tour** no Windows para o restaurar com uma cópia de segurança.
 
 ### Partidas privadas em Vanilla
 
@@ -119,7 +119,7 @@ ReStreet Mod Switcher es un fork del launcher de ReStreet, la adaptación de FIF
 
 ### Jugar con RecompLauncher
 
-Usa el **ZIP portátil para Windows x64** o la **AppImage o el paquete tar de Linux x64** de la v0.3.4. En RecompLauncher, añade la carpeta extraída con **Developer tools → Add a build** y elige tu ISO de FIFA Street (2012) para Xbox 360 en Easy Setup. Autoriza la descarga verificada de la base de ReStreet y reserva espacio para el juego extraído y una copia local de la ISO para futuras actualizaciones. **Jugar** abre ReStreet Mod Switcher, donde puedes instalar o seleccionar mods e iniciar el juego. Las partidas se guardan en `recompdata/saves` y los mods en `recompdata/Mods`. Recomp Achievements admite 26 logros offline de FIFA Street mediante el runtime actual; los perfiles con mods se marcan como Casual.
+Usa el **ZIP portátil para Windows x64** o la **AppImage o el paquete tar de Linux x64** de la v0.3.5. En RecompLauncher, añade la carpeta extraída con **Developer tools → Add a build** y elige tu ISO de FIFA Street (2012) para Xbox 360 en Easy Setup. Autoriza la descarga verificada de la base de ReStreet y reserva espacio para el juego extraído y una copia local de la ISO para futuras actualizaciones. **Jugar** abre ReStreet Mod Switcher, donde puedes instalar o seleccionar mods e iniciar el juego. Las partidas se guardan en `recompdata/saves` y los mods en `recompdata/Mods`. Recomp Achievements admite 26 logros offline de FIFA Street mediante el runtime actual; los perfiles con mods se marcan como Casual.
 
 ### Instalar desde GitHub Releases
 
@@ -157,7 +157,7 @@ Los autores de mods pueden seguir la [guía de publicación en Thunderstore](doc
 
 Usa **Mods → Mods instalados → Desinstalar** para quitar un mod. El launcher envía las carpetas de juego que gestiona a la papelera y conserva las partidas de World Tour. Para carpetas externas, quita el perfil y deja los archivos en su sitio.
 
-El launcher también incluye una interfaz en portugués de Portugal. La opción PT-PT dentro del juego necesita el archivo `locale_ptpt.big` en `Game\data\loc` del perfil elegido. Estos archivos del juego son externos al repositorio.
+El launcher también incluye una interfaz en portugués de Portugal. Al seleccionar PT-PT por primera vez en un perfil, el Switcher genera `locale_ptpt.big` a partir de la traducción PT-BR instalada en ese perfil, con los cambios del proyecto. El archivo PT-BR original se restaura al terminar de jugar. Para importar una partida World Tour a RecompLauncher, copia la carpeta del perfil y las cabeceras a `recompdata/saves`. Si ya hay una partida, selecciona la que quieras en **Avanzado → Partidas World Tour** en Windows para restaurarla con una copia de seguridad.
 
 ### Partidas privadas en Vanilla
 

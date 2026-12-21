@@ -1,6 +1,8 @@
 using System.Buffers.Binary;
+using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 
 namespace FifaStreetLauncher;
 
@@ -14,6 +16,104 @@ internal static class ThunderstoreLocalization
     }
     private sealed record TextEntry(int Hash, string Key, string? Text);
     private sealed record TextDatabase(int Table, int Records, List<TextEntry> Entries);
+    private sealed record PortugalEdit(int Offset, int Length, string Replacement);
+    private sealed record PortugalOverride(string Hash, PortugalEdit[] Edits);
+
+    // The existing PT-PT adaptation is derived from the player's installed Brazilian Portuguese text.
+    private static readonly Dictionary<string, string> PortugalTerms =
+        ("elenco=plantel;times=equipas;time=equipa;equipes=equipas;equipe=equipa;goleiros=guarda-redes;goleiro=guarda-redes;" +
+         "gols=golos;gol=golo;gramado=relvado;chutes=remates;chute=remate;telas=ecrãs;tela=ecrã;arquivos=ficheiros;arquivo=ficheiro;" +
+         "usuário=utilizador;usuários=utilizadores;salvar=guardar;baixar=descarregar;controles=comandos;controle=comando;" +
+         "treinamento=treino;você pode=podes;selecione=seleciona;pressione=prime;aperte=prime;uniformes=equipamentos;uniforme=equipamento;" +
+         "escalação=alinhamento;atacantes=avançados;atacante=avançado;zagueiros=defesas;zagueiro=defesa;conectado=ligado;" +
+         "desconectado=desligado;conexão=ligação;configurações=definições;dicas=sugestões")
+        .Split(';').Select(pair => pair.Split('=')).ToDictionary(pair => pair[0], pair => pair[1], StringComparer.OrdinalIgnoreCase);
+    private static readonly Regex PortugalWords = new(@"(?<![\p{L}\p{N}_])(?:" +
+        string.Join("|", PortugalTerms.Keys.OrderByDescending(word => word.Length).Select(Regex.Escape)) + @")(?![\p{L}\p{N}_])",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+
+    private static Dictionary<string, PortugalOverride> LoadPortugalOverrides()
+    {
+        using var resource = typeof(ThunderstoreLocalization).Assembly.GetManifestResourceStream("PortugalLocaleOverrides.json")
+            ?? throw new InvalidDataException("The Portuguese locale adaptation is missing.");
+        return JsonSerializer.Deserialize<Dictionary<string, PortugalOverride>>(resource)
+            ?? throw new InvalidDataException("Invalid Portuguese locale adaptation.");
+    }
+
+    internal static void EnsurePortuguesePortugal(string game)
+    {
+        string folder = Path.Combine(game, "data", "loc");
+        string target = Path.Combine(folder, "locale_ptpt.big");
+        if (File.Exists(target)) return;
+        var source = new FileInfo(Path.Combine(folder, "locale_ptbr.big"));
+        if (!source.Exists) throw new IOException("Português (Portugal): locale_ptbr.big is missing for this game profile.");
+
+        byte[] archive = ReadArchive(source);
+        var entries = ReadArchiveDirectory(archive, out int firstEntry);
+        var replacements = new Dictionary<ArchiveEntry, byte[]>();
+        var databases = entries.Where(entry => GameLocaleStrings.LanguageOf(source.Name, entry.Name) == "pt-BR").ToArray();
+        if (databases.Length == 0) throw new InvalidDataException("The Brazilian Portuguese locale has no English-slot database.");
+        var overrides = LoadPortugalOverrides();
+        foreach (var entry in databases)
+        {
+            var database = archive.AsSpan(entry.Offset, entry.Length);
+            var updates = new Dictionary<string, string>();
+            foreach (var row in ReadDatabase(database).Entries)
+            {
+                if (row.Text == null) continue;
+                string translation = PortugalWords.Replace(row.Text, match =>
+                {
+                    string value = PortugalTerms[match.Value];
+                    if (match.Value == match.Value.ToUpperInvariant()) return value.ToUpperInvariant();
+                    return char.IsUpper(match.Value[0]) ? char.ToUpperInvariant(value[0]) + value[1..] : value;
+                });
+                // Preserve the hand-edited PT-PT text only when the source matches;
+                // a mod can have different dialogue or names for the same key.
+                if (overrides.TryGetValue(row.Key, out var custom) &&
+                    Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(translation))) == custom.Hash)
+                {
+                    var edited = new StringBuilder(translation);
+                    foreach (var edit in custom.Edits.Reverse())
+                        edited.Remove(edit.Offset, edit.Length).Insert(edit.Offset, edit.Replacement);
+                    translation = edited.ToString();
+                }
+                if (translation != row.Text) updates[row.Key] = translation;
+            }
+            if (updates.Count > 0) replacements.Add(entry, UpdateDatabase(database, updates));
+        }
+        string staged = target + "." + Guid.NewGuid().ToString("N") + ".tmp";
+        try
+        {
+            File.WriteAllBytes(staged, replacements.Count == 0 ? archive : UpdateArchive(archive, entries, firstEntry, replacements, CancellationToken.None));
+            File.Move(staged, target, overwrite: false);
+        }
+        catch (IOException) when (File.Exists(target)) { /* Another launcher created the archive. */ }
+        finally { if (File.Exists(staged)) File.Delete(staged); }
+    }
+
+    internal static string? PreparePortugueseLocale(string game, bool portugal)
+    {
+        string folder = Path.Combine(game, "data", "loc");
+        string brazilian = Path.Combine(folder, "locale_ptbr.big");
+        RestorePortugueseLocale(brazilian);
+        if (!portugal) return null;
+
+        EnsurePortuguesePortugal(game);
+        string staged = brazilian + ".switcher-stage";
+        try
+        {
+            File.Copy(Path.Combine(folder, "locale_ptpt.big"), staged, true);
+            File.Replace(staged, brazilian, brazilian + ".switcher-original");
+            return brazilian;
+        }
+        finally { if (File.Exists(staged)) File.Delete(staged); }
+    }
+
+    internal static void RestorePortugueseLocale(string brazilian)
+    {
+        string original = brazilian + ".switcher-original";
+        if (File.Exists(original)) File.Move(original, brazilian, true);
+    }
 
     internal static void Apply(Stream input, long size, string game, CancellationToken cancellation)
     {
@@ -37,6 +137,9 @@ internal static class ThunderstoreLocalization
         else common = ReadUpdates(root);
         if (common.Count == 0 && localizations.Values.All(strings => strings.Count == 0))
             throw new InvalidDataException("The localization package contains no strings.");
+
+        if (localizations.ContainsKey("pt-PT") && File.Exists(Path.Combine(game, "data", "loc", "locale_ptbr.big")))
+            EnsurePortuguesePortugal(game);
 
         string folder = Path.Combine(game, "data", "loc");
         bool applied = false;

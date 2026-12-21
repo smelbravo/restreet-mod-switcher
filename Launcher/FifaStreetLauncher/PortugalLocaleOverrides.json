@@ -1,0 +1,2652 @@
+{
+  "ArenaReplayOverlayPart1": {
+    "Hash": "DD8444850764B8740DE73E71453B36697DC0C8BFA173EC1F3CECE323FFFF98E0",
+    "Edits": [
+      {
+        "Offset": 2,
+        "Length": 0,
+        "Replacement": "ess"
+      },
+      {
+        "Offset": 3,
+        "Length": 2,
+        "Replacement": "ona"
+      }
+    ]
+  },
+  "ArenaVideoUploadPrompt": {
+    "Hash": "1D0FABE59AB5ECDC6ED883FB68DECE22E70216703E5A640D3B747D0174BBFB04",
+    "Edits": [
+      {
+        "Offset": 0,
+        "Length": 1,
+        "Replacement": "Ca"
+      },
+      {
+        "Offset": 2,
+        "Length": 1,
+        "Replacement": "rega e"
+      },
+      {
+        "Offset": 4,
+        "Length": 1,
+        "Replacement": ""
+      }
+    ]
+  },
+  "BeAProInfo_CallDefenderText": {
+    "Hash": "C77E6C9A4D91A103444131EA9706C03A0912E6B9040B6B2D2E095D1AF706231C",
+    "Edits": [
+      {
+        "Offset": 41,
+        "Length": 1,
+        "Replacement": "ca"
+      },
+      {
+        "Offset": 43,
+        "Length": 1,
+        "Replacement": "rega e"
+      },
+      {
+        "Offset": 45,
+        "Length": 1,
+        "Replacement": ""
+      }
+    ]
+  },
+  "BeAProInfo_CallPassText": {
+    "Hash": "5BC56B07E9F96056E6B41CA1E5540B99695E08DDDC68D9BDF859F1B08D9CB540",
+    "Edits": [
+      {
+        "Offset": 0,
+        "Length": 1,
+        "Replacement": "Ca"
+      },
+      {
+        "Offset": 2,
+        "Length": 1,
+        "Replacement": "rega e"
+      },
+      {
+        "Offset": 4,
+        "Length": 1,
+        "Replacement": ""
+      }
+    ]
+  },
+  "BeAProInfo_CallShotText": {
+    "Hash": "6CE094B534F2BB771EA0B149526E7BAB3E74C51F4D67092E217899BABB524CB0",
+    "Edits": [
+      {
+        "Offset": 0,
+        "Length": 1,
+        "Replacement": "Ca"
+      },
+      {
+        "Offset": 2,
+        "Length": 1,
+        "Replacement": "rega e"
+      },
+      {
+        "Offset": 4,
+        "Length": 1,
+        "Replacement": ""
+      }
+    ]
+  },
+  "BeAProInfo_CallThroughPassText": {
+    "Hash": "5B49279EB849172DF2DEF978A371D23EF955B874BD07452F5A51310F8160AB0E",
+    "Edits": [
+      {
+        "Offset": 0,
+        "Length": 1,
+        "Replacement": "Ca"
+      },
+      {
+        "Offset": 2,
+        "Length": 1,
+        "Replacement": "rega e"
+      },
+      {
+        "Offset": 4,
+        "Length": 1,
+        "Replacement": ""
+      }
+    ]
+  },
+  "DEMO_EASST_8": {
+    "Hash": "BF8975D098C43C96C244A2C08F91F544805DC2386CF2EDADB51C4653AAB82EE1",
+    "Edits": [
+      {
+        "Offset": 42,
+        "Length": 1,
+        "Replacement": "ca"
+      },
+      {
+        "Offset": 44,
+        "Length": 1,
+        "Replacement": "rega e"
+      },
+      {
+        "Offset": 46,
+        "Length": 1,
+        "Replacement": ""
+      }
+    ]
+  },
+  "EaSportsExtras": {
+    "Hash": "43EB6C6495746E8E18281B17F76E3D8C39D8BBE0512A3CCA80F2A2BA444E4B20",
+    "Edits": [
+      {
+        "Offset": 0,
+        "Length": 7,
+        "Replacement": ""
+      },
+      {
+        "Offset": 8,
+        "Length": 5,
+        "Replacement": "xtras"
+      }
+    ]
+  },
+  "Hold": {
+    "Hash": "6A49BDBB8322CE6FCD2C092C1EC25A6FBCD73FA527DBF4BD4FB62C4F39AB9918",
+    "Edits": [
+      {
+        "Offset": 0,
+        "Length": 4,
+        "Replacement": "Mantém p"
+      },
+      {
+        "Offset": 6,
+        "Length": 0,
+        "Replacement": "mido"
+      }
+    ]
+  },
+  "HoldWBrackets": {
+    "Hash": "04E0872B03036CC18DCEA4D4A13CB3D1DCF46BC55DFBC23A71AC159F3F7B0C7D",
+    "Edits": [
+      {
+        "Offset": 1,
+        "Length": 1,
+        "Replacement": "Ca"
+      },
+      {
+        "Offset": 3,
+        "Length": 1,
+        "Replacement": "rega e"
+      },
+      {
+        "Offset": 5,
+        "Length": 1,
+        "Replacement": ""
+      }
+    ]
+  },
+  "InstantReplay": {
+    "Hash": "4FF1C2A503842497472984E5FA95CA516A2E7865ED365E138EFFC29A0EEC7B24",
+    "Edits": [
+      {
+        "Offset": 1,
+        "Length": 5,
+        "Replacement": "epetição"
+      },
+      {
+        "Offset": 8,
+        "Length": 10,
+        "Replacement": "nstantânea"
+      }
+    ]
+  },
+  "KickOff": {
+    "Hash": "8223223827C422AA4A8CD2290CCEC0C19A86CB8DC92794D953BBD4738B9B4B59",
+    "Edits": [
+      {
+        "Offset": 1,
+        "Length": 4,
+        "Replacement": "ogar"
+      },
+      {
+        "Offset": 6,
+        "Length": 2,
+        "Replacement": "na"
+      },
+      {
+        "Offset": 10,
+        "Length": 2,
+        "Replacement": "ua"
+      }
+    ]
+  },
+  "LoadingCompleteMessage": {
+    "Hash": "82386473EAE9C501A3F180D31B70C8A07CF49099E5D8225CD988669A7D9D31D4",
+    "Edits": [
+      {
+        "Offset": 2,
+        "Length": 0,
+        "Replacement": "ess"
+      },
+      {
+        "Offset": 3,
+        "Length": 2,
+        "Replacement": "ona"
+      },
+      {
+        "Offset": 7,
+        "Length": 4,
+        "Replacement": "tart"
+      }
+    ]
+  },
+  "ONL_SELECT_TEAM": {
+    "Hash": "409E62C977FA450822380F8215C3DFF60395B9530750AC38CB0535A3090770D4",
+    "Edits": [
+      {
+        "Offset": 1,
+        "Length": 9,
+        "Replacement": "elecionar"
+      },
+      {
+        "Offset": 12,
+        "Length": 5,
+        "Replacement": "quipa"
+      }
+    ]
+  },
+  "OSDK_ACCEPTTEAM": {
+    "Hash": "FCB50F35A30449F9CE0ACEC4C1F520E71262199024E69C6DA8DC66E5BC3CDD1F",
+    "Edits": [
+      {
+        "Offset": 1,
+        "Length": 9,
+        "Replacement": "elecionar"
+      },
+      {
+        "Offset": 12,
+        "Length": 6,
+        "Replacement": "quipa"
+      }
+    ]
+  },
+  "OSDK_CLUBS_ENTER_ROOM_HELP": {
+    "Hash": "8948DB06C6A4C08BF2B0337FBB990A23CC3B541F010CAA4501DD2F453A10F14C",
+    "Edits": [
+      {
+        "Offset": 0,
+        "Length": 1,
+        "Replacement": "Ca"
+      },
+      {
+        "Offset": 2,
+        "Length": 1,
+        "Replacement": "rega e"
+      },
+      {
+        "Offset": 4,
+        "Length": 1,
+        "Replacement": ""
+      }
+    ]
+  },
+  "OSDK_CLUBS_PRESS_X_TO_FIND_CLUB": {
+    "Hash": "8FB3DEAFFFFDE20B7E19DEBBF8CB1C6901A1E236D4846505736C65096DE66998",
+    "Edits": [
+      {
+        "Offset": 0,
+        "Length": 1,
+        "Replacement": "Ca"
+      },
+      {
+        "Offset": 2,
+        "Length": 1,
+        "Replacement": "rega e"
+      },
+      {
+        "Offset": 4,
+        "Length": 1,
+        "Replacement": ""
+      }
+    ]
+  },
+  "OSDK_IL_TEAM_SELECTOR": {
+    "Hash": "1096D4526FA71E13A575F3E475ECFF9AE024B657F30CFF7E2C58BE8073B2BC74",
+    "Edits": [
+      {
+        "Offset": 9,
+        "Length": 0,
+        "Replacement": "r"
+      },
+      {
+        "Offset": 10,
+        "Length": 3,
+        "Replacement": "E"
+      }
+    ]
+  },
+  "OSDK_LOBBY_CHAT_MSG": {
+    "Hash": "ED1C6542CB5DCBAEEBCC4E6111A20D7DB4CE102407D563FC2552242FCB30E250",
+    "Edits": [
+      {
+        "Offset": 0,
+        "Length": 1,
+        "Replacement": "Ca"
+      },
+      {
+        "Offset": 2,
+        "Length": 1,
+        "Replacement": "rega e"
+      },
+      {
+        "Offset": 4,
+        "Length": 1,
+        "Replacement": ""
+      }
+    ]
+  },
+  "OSDK_OL_COL_SKILL": {
+    "Hash": "1D28145C262B0863979BCEA94FDA8EE26858AC85D9AC05E372804CC24B5B586B",
+    "Edits": [
+      {
+        "Offset": 0,
+        "Length": 1,
+        "Replacement": "Técnic"
+      },
+      {
+        "Offset": 2,
+        "Length": 8,
+        "Replacement": ""
+      }
+    ]
+  },
+  "OSDK_OL_SELECT_TEAM": {
+    "Hash": "1096D4526FA71E13A575F3E475ECFF9AE024B657F30CFF7E2C58BE8073B2BC74",
+    "Edits": [
+      {
+        "Offset": 9,
+        "Length": 0,
+        "Replacement": "r"
+      },
+      {
+        "Offset": 10,
+        "Length": 3,
+        "Replacement": "E"
+      }
+    ]
+  },
+  "OSDK_RETRY": {
+    "Hash": "B9E10688BE012D8BC2ADC6EC05146367B389F70D59AC274DFE32361BA63956A5",
+    "Edits": [
+      {
+        "Offset": 7,
+        "Length": 0,
+        "Replacement": "de "
+      },
+      {
+        "Offset": 10,
+        "Length": 6,
+        "Replacement": "o"
+      }
+    ]
+  },
+  "OSDK_WAITING_FOR_SESSIONS": {
+    "Hash": "674DBCF7765F2BC774374A9D3A467A38BD7E751484703EF08DD28C5131EBC8CC",
+    "Edits": [
+      {
+        "Offset": 51,
+        "Length": 1,
+        "Replacement": "Ca"
+      },
+      {
+        "Offset": 53,
+        "Length": 1,
+        "Replacement": "rega e"
+      },
+      {
+        "Offset": 55,
+        "Length": 1,
+        "Replacement": ""
+      }
+    ]
+  },
+  "OTP_APOP_CPT": {
+    "Hash": "5972E12AD1E838D53C0393F7E17CCEC01FBB75113662B803691980F238527EF5",
+    "Edits": [
+      {
+        "Offset": 43,
+        "Length": 1,
+        "Replacement": "ca"
+      },
+      {
+        "Offset": 45,
+        "Length": 1,
+        "Replacement": "rega e"
+      },
+      {
+        "Offset": 47,
+        "Length": 1,
+        "Replacement": ""
+      }
+    ]
+  },
+  "OTP_APOP_CPT_PS3": {
+    "Hash": "ABE142A87AE7E4AD09B8150B633755FFA9FDAE9EAD53A13313C2B4EAA794A6DB",
+    "Edits": [
+      {
+        "Offset": 43,
+        "Length": 1,
+        "Replacement": "ca"
+      },
+      {
+        "Offset": 45,
+        "Length": 1,
+        "Replacement": "rega e"
+      },
+      {
+        "Offset": 47,
+        "Length": 1,
+        "Replacement": ""
+      }
+    ]
+  },
+  "OTP_SELECTSIDES": {
+    "Hash": "DF16C0E5D782C0CFF2C69476FF6346F3481C854C520A6FD64251226675AD092D",
+    "Edits": [
+      {
+        "Offset": 0,
+        "Length": 1,
+        "Replacement": ""
+      },
+      {
+        "Offset": 2,
+        "Length": 10,
+        "Replacement": "scolher"
+      },
+      {
+        "Offset": 14,
+        "Length": 4,
+        "Replacement": "ados"
+      }
+    ]
+  },
+  "OTP_SELECTTEAM": {
+    "Hash": "409E62C977FA450822380F8215C3DFF60395B9530750AC38CB0535A3090770D4",
+    "Edits": [
+      {
+        "Offset": 1,
+        "Length": 9,
+        "Replacement": "elecionar"
+      },
+      {
+        "Offset": 12,
+        "Length": 5,
+        "Replacement": "quipa"
+      }
+    ]
+  },
+  "OnlineOverlayResume1": {
+    "Hash": "492FB52677EB1E6F41EEC80BEA8447F2536BFD0DB20CF46757A7AD09CFF57252",
+    "Edits": [
+      {
+        "Offset": 8,
+        "Length": 1,
+        "Replacement": "J"
+      }
+    ]
+  },
+  "PANNA_TYPE": {
+    "Hash": "2DD784BCB87165E78B0BC162E2FFB07B47D42F2AE7DFF76E3DDAEEDC3DF98828",
+    "Edits": [
+      {
+        "Offset": 1,
+        "Length": 6,
+        "Replacement": "esafio"
+      },
+      {
+        "Offset": 8,
+        "Length": 2,
+        "Replacement": "de"
+      },
+      {
+        "Offset": 12,
+        "Length": 6,
+        "Replacement": "uecas"
+      }
+    ]
+  },
+  "PracticeModeMenu": {
+    "Hash": "E15CEB65C9C2ADEE7A61CBB2112CD1836C311F6870DD20243041409146482F1F",
+    "Edits": [
+      {
+        "Offset": 4,
+        "Length": 0,
+        "Replacement": " da"
+      },
+      {
+        "Offset": 14,
+        "Length": 1,
+        "Replacement": "T"
+      },
+      {
+        "Offset": 16,
+        "Length": 2,
+        "Replacement": "e"
+      },
+      {
+        "Offset": 19,
+        "Length": 2,
+        "Replacement": "no"
+      }
+    ]
+  },
+  "Practice_Arena": {
+    "Hash": "B0FADB3BE1575B1C1C01941D264242AD45C740A2BF83CDE3A0A08D50E130E35A",
+    "Edits": [
+      {
+        "Offset": 9,
+        "Length": 1,
+        "Replacement": "T"
+      },
+      {
+        "Offset": 11,
+        "Length": 2,
+        "Replacement": "e"
+      },
+      {
+        "Offset": 14,
+        "Length": 2,
+        "Replacement": "no"
+      }
+    ]
+  },
+  "PressAAdvance": {
+    "Hash": "06602AC79FFD900EE09B631C5CE119D8890CF929863FF38D922159CAABFB195F",
+    "Edits": [
+      {
+        "Offset": 0,
+        "Length": 1,
+        "Replacement": "Ca"
+      },
+      {
+        "Offset": 2,
+        "Length": 1,
+        "Replacement": "rega e"
+      },
+      {
+        "Offset": 4,
+        "Length": 1,
+        "Replacement": ""
+      }
+    ]
+  },
+  "PressBackForPracticeMode": {
+    "Hash": "3FCB38C5C7AC90457A661E219DCE80A6A5DF2880AAC0B07B57135AC5A6C26BAF",
+    "Edits": [
+      {
+        "Offset": 0,
+        "Length": 1,
+        "Replacement": "Ca"
+      },
+      {
+        "Offset": 2,
+        "Length": 1,
+        "Replacement": "rega e"
+      },
+      {
+        "Offset": 4,
+        "Length": 1,
+        "Replacement": ""
+      }
+    ]
+  },
+  "PressStart": {
+    "Hash": "2E0D28380813C460B16BBC87148944AA241109D084EE469445012A92C972041C",
+    "Edits": [
+      {
+        "Offset": 1,
+        "Length": 4,
+        "Replacement": "ressiona"
+      },
+      {
+        "Offset": 7,
+        "Length": 4,
+        "Replacement": "tart"
+      }
+    ]
+  },
+  "PressStartForMenu": {
+    "Hash": "09E9F5E7E57907FEBE03E42A38BECFDEA9691786FDFCC554F0B3BAEAE347606E",
+    "Edits": [
+      {
+        "Offset": 0,
+        "Length": 1,
+        "Replacement": "Ca"
+      },
+      {
+        "Offset": 2,
+        "Length": 1,
+        "Replacement": "rega e"
+      },
+      {
+        "Offset": 4,
+        "Length": 1,
+        "Replacement": ""
+      }
+    ]
+  },
+  "PressStartToJoin": {
+    "Hash": "5059956DCBC159245731541224BEC3349E3AB768E93AFD778056491DC788410A",
+    "Edits": [
+      {
+        "Offset": 2,
+        "Length": 0,
+        "Replacement": "ess"
+      },
+      {
+        "Offset": 3,
+        "Length": 2,
+        "Replacement": "ona"
+      },
+      {
+        "Offset": 7,
+        "Length": 4,
+        "Replacement": "tart"
+      }
+    ]
+  },
+  "PressStartToPlay": {
+    "Hash": "82386473EAE9C501A3F180D31B70C8A07CF49099E5D8225CD988669A7D9D31D4",
+    "Edits": [
+      {
+        "Offset": 2,
+        "Length": 0,
+        "Replacement": "ess"
+      },
+      {
+        "Offset": 3,
+        "Length": 2,
+        "Replacement": "ona"
+      },
+      {
+        "Offset": 7,
+        "Length": 4,
+        "Replacement": "tart"
+      }
+    ]
+  },
+  "ReplayTypePanna": {
+    "Hash": "E06F85C2727D4D47208744F1358DBB3DFB7A7D10D0D76458824170E1C5ADD9DE",
+    "Edits": [
+      {
+        "Offset": 1,
+        "Length": 0,
+        "Replacement": "uec"
+      },
+      {
+        "Offset": 2,
+        "Length": 4,
+        "Replacement": ""
+      }
+    ]
+  },
+  "SaveType_Settings": {
+    "Hash": "8C1E82DDABBCF60D080F7293686E1533D6E3F0D6FF761679D322890C4513948E",
+    "Edits": [
+      {
+        "Offset": 0,
+        "Length": 8,
+        "Replacement": ""
+      },
+      {
+        "Offset": 16,
+        "Length": 0,
+        "Replacement": " de gravação"
+      }
+    ]
+  },
+  "SelectSides": {
+    "Hash": "DF16C0E5D782C0CFF2C69476FF6346F3481C854C520A6FD64251226675AD092D",
+    "Edits": [
+      {
+        "Offset": 0,
+        "Length": 1,
+        "Replacement": ""
+      },
+      {
+        "Offset": 2,
+        "Length": 10,
+        "Replacement": "scolher"
+      },
+      {
+        "Offset": 14,
+        "Length": 4,
+        "Replacement": "ados"
+      }
+    ]
+  },
+  "SelectTeam": {
+    "Hash": "409E62C977FA450822380F8215C3DFF60395B9530750AC38CB0535A3090770D4",
+    "Edits": [
+      {
+        "Offset": 1,
+        "Length": 9,
+        "Replacement": "elecionar"
+      },
+      {
+        "Offset": 12,
+        "Length": 5,
+        "Replacement": "quipa"
+      }
+    ]
+  },
+  "SelectTeam_mixedcase": {
+    "Hash": "1096D4526FA71E13A575F3E475ECFF9AE024B657F30CFF7E2C58BE8073B2BC74",
+    "Edits": [
+      {
+        "Offset": 9,
+        "Length": 0,
+        "Replacement": "r"
+      },
+      {
+        "Offset": 10,
+        "Length": 3,
+        "Replacement": "E"
+      }
+    ]
+  },
+  "Shot_Success_Desc": {
+    "Hash": "E1C7E6C6235564211647BE3A1A0B02DD73731D08A6903B7C0CEF57230BA5F98B",
+    "Edits": [
+      {
+        "Offset": 0,
+        "Length": 1,
+        "Replacement": "R"
+      },
+      {
+        "Offset": 8,
+        "Length": 2,
+        "Replacement": "à"
+      },
+      {
+        "Offset": 11,
+        "Length": 0,
+        "Replacement": "B"
+      },
+      {
+        "Offset": 13,
+        "Length": 2,
+        "Replacement": "iza"
+      }
+    ]
+  },
+  "ShotsOnTarget": {
+    "Hash": "E1C7E6C6235564211647BE3A1A0B02DD73731D08A6903B7C0CEF57230BA5F98B",
+    "Edits": [
+      {
+        "Offset": 0,
+        "Length": 1,
+        "Replacement": "R"
+      },
+      {
+        "Offset": 8,
+        "Length": 2,
+        "Replacement": "à"
+      },
+      {
+        "Offset": 11,
+        "Length": 0,
+        "Replacement": "B"
+      },
+      {
+        "Offset": 13,
+        "Length": 2,
+        "Replacement": "iza"
+      }
+    ]
+  },
+  "Skill": {
+    "Hash": "1D28145C262B0863979BCEA94FDA8EE26858AC85D9AC05E372804CC24B5B586B",
+    "Edits": [
+      {
+        "Offset": 0,
+        "Length": 1,
+        "Replacement": "Técnic"
+      },
+      {
+        "Offset": 2,
+        "Length": 8,
+        "Replacement": ""
+      }
+    ]
+  },
+  "Skill_upper": {
+    "Hash": "1491BE69CACEC2949475F1A781D53E57767445E4F65C108AAC2C61CF228F4030",
+    "Edits": [
+      {
+        "Offset": 0,
+        "Length": 10,
+        "Replacement": "Técnica"
+      }
+    ]
+  },
+  "TXT_BONUS_PANNA": {
+    "Hash": "FE5C713C7740490653B36F08A8F3A9EB0CAA7093F4C3A939AA0A11CED56A6B9A",
+    "Edits": [
+      {
+        "Offset": 1,
+        "Length": 5,
+        "Replacement": "ueca"
+      }
+    ]
+  },
+  "TXT_CHANGE_CAMERA": {
+    "Hash": "D302098AFDAE104B8FA36EF25E85E673C14A38C4B2C0D4E61C8CCCF4FED18426",
+    "Edits": [
+      {
+        "Offset": 0,
+        "Length": 6,
+        "Replacement": "Mudar de"
+      },
+      {
+        "Offset": 8,
+        "Length": 5,
+        "Replacement": "âmara"
+      }
+    ]
+  },
+  "TXT_CMO_MATCH_TYPE_PANNA_RULES": {
+    "Hash": "2DD784BCB87165E78B0BC162E2FFB07B47D42F2AE7DFF76E3DDAEEDC3DF98828",
+    "Edits": [
+      {
+        "Offset": 1,
+        "Length": 6,
+        "Replacement": "esafio"
+      },
+      {
+        "Offset": 8,
+        "Length": 2,
+        "Replacement": "de"
+      },
+      {
+        "Offset": 12,
+        "Length": 6,
+        "Replacement": "uecas"
+      }
+    ]
+  },
+  "TXT_CMO_MATCH_TYPE_TIMED": {
+    "Hash": "3CDB1F34398924D109D4392DF835D91FA18EB81E15442444EBF9093BC19BB521",
+    "Edits": [
+      {
+        "Offset": 0,
+        "Length": 7,
+        "Replacement": "Jogo"
+      },
+      {
+        "Offset": 8,
+        "Length": 3,
+        "Replacement": "por"
+      },
+      {
+        "Offset": 13,
+        "Length": 4,
+        "Replacement": "empo"
+      }
+    ]
+  },
+  "TXT_HIT_THE_PITCH": {
+    "Hash": "8223223827C422AA4A8CD2290CCEC0C19A86CB8DC92794D953BBD4738B9B4B59",
+    "Edits": [
+      {
+        "Offset": 1,
+        "Length": 4,
+        "Replacement": "ogar"
+      },
+      {
+        "Offset": 6,
+        "Length": 2,
+        "Replacement": "na"
+      },
+      {
+        "Offset": 10,
+        "Length": 2,
+        "Replacement": "ua"
+      }
+    ]
+  },
+  "TXT_HOLD": {
+    "Hash": "6A49BDBB8322CE6FCD2C092C1EC25A6FBCD73FA527DBF4BD4FB62C4F39AB9918",
+    "Edits": [
+      {
+        "Offset": 0,
+        "Length": 4,
+        "Replacement": "Mantém p"
+      },
+      {
+        "Offset": 6,
+        "Length": 0,
+        "Replacement": "mido"
+      }
+    ]
+  },
+  "TXT_HTP_DESC": {
+    "Hash": "D6EB5EB98280D0035D2AAEE8800019F7BD774DA7134855DBAF3D794B21840DEF",
+    "Edits": [
+      {
+        "Offset": 702,
+        "Length": 1,
+        "Replacement": "ca"
+      },
+      {
+        "Offset": 704,
+        "Length": 1,
+        "Replacement": "rega e"
+      },
+      {
+        "Offset": 706,
+        "Length": 1,
+        "Replacement": ""
+      }
+    ]
+  },
+  "TXT_HUD_PANNA": {
+    "Hash": "023F3DCAA8A4CA991526B22DE0ED32792A658FC16F4BF5E93C5A291E3B78E904",
+    "Edits": [
+      {
+        "Offset": 1,
+        "Length": 5,
+        "Replacement": "ueca"
+      }
+    ]
+  },
+  "TXT_MATCH_TYPE_HEADER_0": {
+    "Hash": "3CDB1F34398924D109D4392DF835D91FA18EB81E15442444EBF9093BC19BB521",
+    "Edits": [
+      {
+        "Offset": 0,
+        "Length": 7,
+        "Replacement": "Jogo"
+      },
+      {
+        "Offset": 8,
+        "Length": 3,
+        "Replacement": "por"
+      },
+      {
+        "Offset": 13,
+        "Length": 4,
+        "Replacement": "empo"
+      }
+    ]
+  },
+  "TXT_MATCH_TYPE_HEADER_3": {
+    "Hash": "2DD784BCB87165E78B0BC162E2FFB07B47D42F2AE7DFF76E3DDAEEDC3DF98828",
+    "Edits": [
+      {
+        "Offset": 1,
+        "Length": 6,
+        "Replacement": "esafio"
+      },
+      {
+        "Offset": 8,
+        "Length": 2,
+        "Replacement": "de"
+      },
+      {
+        "Offset": 12,
+        "Length": 6,
+        "Replacement": "uecas"
+      }
+    ]
+  },
+  "TXT_MY_SQUAD": {
+    "Hash": "243B6E328F3D061FE2CA1398A81ECFDBF29DD6BC994DA88B56C6F74B3157557E",
+    "Edits": [
+      {
+        "Offset": 0,
+        "Length": 0,
+        "Replacement": "O "
+      },
+      {
+        "Offset": 1,
+        "Length": 2,
+        "Replacement": "eu"
+      },
+      {
+        "Offset": 5,
+        "Length": 6,
+        "Replacement": "lantel"
+      }
+    ]
+  },
+  "TXT_MY_SQUAD_LIST": {
+    "Hash": "493DC550661B4EA20B5C4C56657AEFCBCA62EF4AA20FD99A4A3E2DE97EBBDF64",
+    "Edits": [
+      {
+        "Offset": 0,
+        "Length": 0,
+        "Replacement": "Lista do "
+      },
+      {
+        "Offset": 1,
+        "Length": 4,
+        "Replacement": "eu"
+      },
+      {
+        "Offset": 6,
+        "Length": 18,
+        "Replacement": "Plantel"
+      }
+    ]
+  },
+  "TXT_ONL_ONLINE_MATCH_TYPE": {
+    "Hash": "BAD9884270EEDA6AC0AB243D1B66B1E282549071C77D5B61C1B7FABE7E62D147",
+    "Edits": [
+      {
+        "Offset": 1,
+        "Length": 8,
+        "Replacement": "elecionar"
+      },
+      {
+        "Offset": 10,
+        "Length": 1,
+        "Replacement": "o"
+      },
+      {
+        "Offset": 13,
+        "Length": 3,
+        "Replacement": "ipo"
+      },
+      {
+        "Offset": 17,
+        "Length": 2,
+        "Replacement": "de"
+      },
+      {
+        "Offset": 20,
+        "Length": 7,
+        "Replacement": "Jogo"
+      }
+    ]
+  },
+  "TXT_ONL_SN_DISCONNECT": {
+    "Hash": "4C55B3191AC3DFB059C0CFBC1F249602CE915C94D39B8B9B08E29510374D1D14",
+    "Edits": [
+      {
+        "Offset": 0,
+        "Length": 3,
+        "Replacement": "Sem"
+      },
+      {
+        "Offset": 4,
+        "Length": 6,
+        "Replacement": "ligação"
+      },
+      {
+        "Offset": 11,
+        "Length": 1,
+        "Replacement": "aos"
+      },
+      {
+        "Offset": 13,
+        "Length": 10,
+        "Replacement": "servidores da"
+      }
+    ]
+  },
+  "TXT_PANNA": {
+    "Hash": "FE5C713C7740490653B36F08A8F3A9EB0CAA7093F4C3A939AA0A11CED56A6B9A",
+    "Edits": [
+      {
+        "Offset": 1,
+        "Length": 5,
+        "Replacement": "ueca"
+      }
+    ]
+  },
+  "TXT_PANNA_RULES": {
+    "Hash": "2DD784BCB87165E78B0BC162E2FFB07B47D42F2AE7DFF76E3DDAEEDC3DF98828",
+    "Edits": [
+      {
+        "Offset": 1,
+        "Length": 6,
+        "Replacement": "esafio"
+      },
+      {
+        "Offset": 8,
+        "Length": 2,
+        "Replacement": "de"
+      },
+      {
+        "Offset": 12,
+        "Length": 6,
+        "Replacement": "uecas"
+      }
+    ]
+  },
+  "TXT_PANNA_RULES_DESC": {
+    "Hash": "3733A96990030D4BF59B31CD3BF6539F16A9A0CFC26538A18CCE334B03DF9ECB",
+    "Edits": [
+      {
+        "Offset": 6,
+        "Length": 2,
+        "Replacement": "u"
+      },
+      {
+        "Offset": 9,
+        "Length": 1,
+        "Replacement": "c"
+      },
+      {
+        "Offset": 53,
+        "Length": 2,
+        "Replacement": "f"
+      },
+      {
+        "Offset": 56,
+        "Length": 3,
+        "Replacement": "nta"
+      },
+      {
+        "Offset": 78,
+        "Length": 6,
+        "Replacement": ""
+      },
+      {
+        "Offset": 91,
+        "Length": 2,
+        "Replacement": "m-"
+      },
+      {
+        "Offset": 94,
+        "Length": 0,
+        "Replacement": "e"
+      },
+      {
+        "Offset": 98,
+        "Length": 5,
+        "Replacement": ""
+      },
+      {
+        "Offset": 110,
+        "Length": 0,
+        "Replacement": "es"
+      },
+      {
+        "Offset": 123,
+        "Length": 1,
+        "Replacement": "a"
+      },
+      {
+        "Offset": 129,
+        "Length": 1,
+        "Replacement": "a"
+      },
+      {
+        "Offset": 145,
+        "Length": 3,
+        "Replacement": "prim"
+      },
+      {
+        "Offset": 149,
+        "Length": 1,
+        "Replacement": "iro"
+      },
+      {
+        "Offset": 151,
+        "Length": 5,
+        "Replacement": ""
+      },
+      {
+        "Offset": 162,
+        "Length": 0,
+        "Replacement": "s"
+      }
+    ]
+  },
+  "TXT_PLAYER_STATS": {
+    "Hash": "C1E82CB5F6857A36F2F3AF7BE64097178435632DB9021A01778289D1A2EDE09B",
+    "Edits": [
+      {
+        "Offset": 0,
+        "Length": 0,
+        "Replacement": "Pts. de "
+      },
+      {
+        "Offset": 1,
+        "Length": 10,
+        "Replacement": "stilo"
+      }
+    ]
+  },
+  "TXT_PLAYNOW_GAMETYPE_DESCRIPTION_PLAYNOW_PANNA": {
+    "Hash": "3733A96990030D4BF59B31CD3BF6539F16A9A0CFC26538A18CCE334B03DF9ECB",
+    "Edits": [
+      {
+        "Offset": 6,
+        "Length": 2,
+        "Replacement": "u"
+      },
+      {
+        "Offset": 9,
+        "Length": 1,
+        "Replacement": "c"
+      },
+      {
+        "Offset": 53,
+        "Length": 2,
+        "Replacement": "f"
+      },
+      {
+        "Offset": 56,
+        "Length": 3,
+        "Replacement": "nta"
+      },
+      {
+        "Offset": 78,
+        "Length": 6,
+        "Replacement": ""
+      },
+      {
+        "Offset": 91,
+        "Length": 2,
+        "Replacement": "m-"
+      },
+      {
+        "Offset": 94,
+        "Length": 0,
+        "Replacement": "e"
+      },
+      {
+        "Offset": 98,
+        "Length": 5,
+        "Replacement": ""
+      },
+      {
+        "Offset": 110,
+        "Length": 0,
+        "Replacement": "es"
+      },
+      {
+        "Offset": 123,
+        "Length": 1,
+        "Replacement": "a"
+      },
+      {
+        "Offset": 129,
+        "Length": 1,
+        "Replacement": "a"
+      },
+      {
+        "Offset": 145,
+        "Length": 3,
+        "Replacement": "prim"
+      },
+      {
+        "Offset": 149,
+        "Length": 1,
+        "Replacement": "iro"
+      },
+      {
+        "Offset": 151,
+        "Length": 5,
+        "Replacement": ""
+      },
+      {
+        "Offset": 162,
+        "Length": 0,
+        "Replacement": "s"
+      }
+    ]
+  },
+  "TXT_PLAYNOW_GAMETYPE_NAME_PLAYNOW_PANNA_0": {
+    "Hash": "6014119EFEA3DFE439913ADC098D26944150288D79962C178FF59936849C7B8C",
+    "Edits": [
+      {
+        "Offset": 0,
+        "Length": 10,
+        "Replacement": "Cueca"
+      }
+    ]
+  },
+  "TXT_PLAYNOW_GAMETYPE_NAME_PLAYNOW_PANNA_1": {
+    "Hash": "04D887D0E9CBD9532A799050777412F56F17E46F9EC7C614FA11013746630960",
+    "Edits": [
+      {
+        "Offset": 0,
+        "Length": 0,
+        "Replacement": "Desafio de "
+      },
+      {
+        "Offset": 1,
+        "Length": 6,
+        "Replacement": "uecas"
+      }
+    ]
+  },
+  "TXT_PRESS": {
+    "Hash": "DD8444850764B8740DE73E71453B36697DC0C8BFA173EC1F3CECE323FFFF98E0",
+    "Edits": [
+      {
+        "Offset": 2,
+        "Length": 0,
+        "Replacement": "ess"
+      },
+      {
+        "Offset": 3,
+        "Length": 2,
+        "Replacement": "ona"
+      }
+    ]
+  },
+  "TXT_RETRY": {
+    "Hash": "AFD65886ED07D6292E5F7D0A7EEA250AAA4DC6FA9A9254E0FD21B4623427D515",
+    "Edits": [
+      {
+        "Offset": 1,
+        "Length": 5,
+        "Replacement": "entar"
+      },
+      {
+        "Offset": 7,
+        "Length": 9,
+        "Replacement": "de novo"
+      }
+    ]
+  },
+  "TXT_SBC_DESC2": {
+    "Hash": "DAB32A42C72665703A8B794AEE19C8AF33BE66AF7D7F855DD9BAABDE41262A2A",
+    "Edits": [
+      {
+        "Offset": 279,
+        "Length": 1,
+        "Replacement": "ca"
+      },
+      {
+        "Offset": 281,
+        "Length": 1,
+        "Replacement": "rega e"
+      },
+      {
+        "Offset": 283,
+        "Length": 1,
+        "Replacement": ""
+      },
+      {
+        "Offset": 494,
+        "Length": 1,
+        "Replacement": "Ca"
+      },
+      {
+        "Offset": 496,
+        "Length": 1,
+        "Replacement": "rega e"
+      },
+      {
+        "Offset": 498,
+        "Length": 1,
+        "Replacement": ""
+      }
+    ]
+  },
+  "TXT_STN_PROFILE_PANNAS": {
+    "Hash": "04D887D0E9CBD9532A799050777412F56F17E46F9EC7C614FA11013746630960",
+    "Edits": [
+      {
+        "Offset": 1,
+        "Length": 6,
+        "Replacement": "uecas"
+      }
+    ]
+  },
+  "TXT_STYLE_HANDS_AND_KNEES_HEADER_DESC": {
+    "Hash": "A709CBE76283D32A1B6AED7AFDCD312F6894FF88E079D9CBD1A7D10108A8C59E",
+    "Edits": [
+      {
+        "Offset": 25,
+        "Length": 1,
+        "Replacement": "ca"
+      },
+      {
+        "Offset": 27,
+        "Length": 1,
+        "Replacement": "rega e"
+      },
+      {
+        "Offset": 29,
+        "Length": 1,
+        "Replacement": ""
+      }
+    ]
+  },
+  "TXT_STYLE_HIGH_BICYCLE_DESC": {
+    "Hash": "21BA58DF4DA1A8D4F20C6D82619E7376BD0F3FF602C3EC36867A129B324E10CD",
+    "Edits": [
+      {
+        "Offset": 0,
+        "Length": 1,
+        "Replacement": "Ca"
+      },
+      {
+        "Offset": 2,
+        "Length": 1,
+        "Replacement": "rega e"
+      },
+      {
+        "Offset": 4,
+        "Length": 1,
+        "Replacement": ""
+      }
+    ]
+  },
+  "TXT_STYLE_RABONA_PASS_DESC": {
+    "Hash": "1712F2B7256787B7676E4D571EBD63B3E46C705D1029D4936285015AD2778BF7",
+    "Edits": [
+      {
+        "Offset": 14,
+        "Length": 1,
+        "Replacement": "ca"
+      },
+      {
+        "Offset": 16,
+        "Length": 1,
+        "Replacement": "rega e"
+      },
+      {
+        "Offset": 18,
+        "Length": 1,
+        "Replacement": ""
+      }
+    ]
+  },
+  "TXT_STYLE_ROULETTE_SHOT_DESC": {
+    "Hash": "65ECA5C010447B121027B069564DFC21F69EFF328BFE09879DE04BF712AC9166",
+    "Edits": [
+      {
+        "Offset": 14,
+        "Length": 1,
+        "Replacement": "ca"
+      },
+      {
+        "Offset": 16,
+        "Length": 1,
+        "Replacement": "rega e"
+      },
+      {
+        "Offset": 18,
+        "Length": 1,
+        "Replacement": ""
+      }
+    ]
+  },
+  "TXT_STYLE_SCOOP_LOB_PASS_DESC": {
+    "Hash": "B67F78CA76992F66680CCABEFB2CE320FD07669555EC566AC26B3C510FF51426",
+    "Edits": [
+      {
+        "Offset": 14,
+        "Length": 1,
+        "Replacement": "ca"
+      },
+      {
+        "Offset": 16,
+        "Length": 1,
+        "Replacement": "rega e"
+      },
+      {
+        "Offset": 18,
+        "Length": 1,
+        "Replacement": ""
+      }
+    ]
+  },
+  "TXT_TIMED_MATCH": {
+    "Hash": "3CDB1F34398924D109D4392DF835D91FA18EB81E15442444EBF9093BC19BB521",
+    "Edits": [
+      {
+        "Offset": 0,
+        "Length": 7,
+        "Replacement": "Jogo"
+      },
+      {
+        "Offset": 8,
+        "Length": 3,
+        "Replacement": "por"
+      },
+      {
+        "Offset": 13,
+        "Length": 4,
+        "Replacement": "empo"
+      }
+    ]
+  },
+  "TXT_TIP_FAKE_SHOT_DESC": {
+    "Hash": "7593BC03E5EB33E367E4FB5EE90DD27EB0AFE7AD238FEBFBD941514E0C8E0A36",
+    "Edits": [
+      {
+        "Offset": 0,
+        "Length": 1,
+        "Replacement": "Ca"
+      },
+      {
+        "Offset": 2,
+        "Length": 1,
+        "Replacement": "rega e"
+      },
+      {
+        "Offset": 4,
+        "Length": 1,
+        "Replacement": ""
+      }
+    ]
+  },
+  "TXT_TIP_FLICK_VOLLEYS_DESC": {
+    "Hash": "DB3EEB4FBB2ECE07F66250DEEAE46E476EDA260EA745585883807D1672189173",
+    "Edits": [
+      {
+        "Offset": 0,
+        "Length": 1,
+        "Replacement": "Ca"
+      },
+      {
+        "Offset": 2,
+        "Length": 1,
+        "Replacement": "rega e"
+      },
+      {
+        "Offset": 4,
+        "Length": 1,
+        "Replacement": ""
+      }
+    ]
+  },
+  "TXT_TIP_HEAD_STALL_DESC": {
+    "Hash": "369AC83F17C02C6D3EF28E15D7E62AC98B6896EF57909920235EEC3402666D0F",
+    "Edits": [
+      {
+        "Offset": 0,
+        "Length": 1,
+        "Replacement": "Ca"
+      },
+      {
+        "Offset": 2,
+        "Length": 1,
+        "Replacement": "rega e"
+      },
+      {
+        "Offset": 4,
+        "Length": 1,
+        "Replacement": ""
+      }
+    ]
+  },
+  "TXT_TIP_MANUAL_PASS_DESC": {
+    "Hash": "6EAA138D79097CC744514E301A6E55AFAC6D4EC162828038FBCB49B0DAF3FB46",
+    "Edits": [
+      {
+        "Offset": 0,
+        "Length": 1,
+        "Replacement": "Ca"
+      },
+      {
+        "Offset": 2,
+        "Length": 1,
+        "Replacement": "rega e"
+      },
+      {
+        "Offset": 4,
+        "Length": 1,
+        "Replacement": ""
+      }
+    ]
+  },
+  "TXT_TIP_PANNA": {
+    "Hash": "FE5C713C7740490653B36F08A8F3A9EB0CAA7093F4C3A939AA0A11CED56A6B9A",
+    "Edits": [
+      {
+        "Offset": 1,
+        "Length": 5,
+        "Replacement": "ueca"
+      }
+    ]
+  },
+  "TXT_TIP_STANDING_STREET_BALL_CONTROL": {
+    "Hash": "1D856A697AA6B392AFD40F40B8D7B169FA497D5A0E3816166E30B3D4019A7288",
+    "Edits": [
+      {
+        "Offset": 0,
+        "Length": 13,
+        "Replacement": "Toques"
+      }
+    ]
+  },
+  "TXT_TIP_STAND_ON_BALL_DESC": {
+    "Hash": "F386A1B13EB1918533B22081574C5EACE2BCA3A0B61008D93AA495436E627F42",
+    "Edits": [
+      {
+        "Offset": 0,
+        "Length": 1,
+        "Replacement": "Ca"
+      },
+      {
+        "Offset": 2,
+        "Length": 1,
+        "Replacement": "rega e"
+      },
+      {
+        "Offset": 4,
+        "Length": 1,
+        "Replacement": ""
+      }
+    ]
+  },
+  "TXT_TRICK_FUND_BALL_ROLL_DEF": {
+    "Hash": "5BBAAA8A5D5D9BCA94CB6AC7E1DAB19C5A258A5EE0BD3E3F8AB0D86145A0AF35",
+    "Edits": [
+      {
+        "Offset": 0,
+        "Length": 1,
+        "Replacement": "Arrastar a B"
+      },
+      {
+        "Offset": 4,
+        "Length": 10,
+        "Replacement": ""
+      }
+    ]
+  },
+  "TXT_TRICK_FUND_JUGGLE_DEF": {
+    "Hash": "635C47FD69176D65AF9FF32B8891625035CF5D79E95F1162FD509276F56B225C",
+    "Edits": [
+      {
+        "Offset": 0,
+        "Length": 12,
+        "Replacement": "Toque"
+      }
+    ]
+  },
+  "TXT_TUT_VID_JUGGLE_2": {
+    "Hash": "B652F72C85BD02AB6F3521D6E07BCE11FEB0852930CE1E2D8CD0AEF679CC0FC2",
+    "Edits": [
+      {
+        "Offset": 22,
+        "Length": 1,
+        "Replacement": "ca"
+      },
+      {
+        "Offset": 24,
+        "Length": 1,
+        "Replacement": "rega e"
+      },
+      {
+        "Offset": 26,
+        "Length": 1,
+        "Replacement": ""
+      }
+    ]
+  },
+  "TXT_TUT_VID_JUGGLE_5": {
+    "Hash": "C1D610A7E4B8EAD7EDFEF2499499DA5038EE8CCDF36A6DAE488EFA4941876F0A",
+    "Edits": [
+      {
+        "Offset": 22,
+        "Length": 1,
+        "Replacement": "ca"
+      },
+      {
+        "Offset": 24,
+        "Length": 1,
+        "Replacement": "rega e"
+      },
+      {
+        "Offset": 26,
+        "Length": 1,
+        "Replacement": ""
+      },
+      {
+        "Offset": 80,
+        "Length": 1,
+        "Replacement": "Ca"
+      },
+      {
+        "Offset": 82,
+        "Length": 1,
+        "Replacement": "rega e"
+      },
+      {
+        "Offset": 84,
+        "Length": 1,
+        "Replacement": ""
+      }
+    ]
+  },
+  "TXT_TUT_VID_PANNA_7": {
+    "Hash": "DE4CA31FFA3C917CAB16CBF4CBC495803DAD385901AA562B10B89B7BE18DD328",
+    "Edits": [
+      {
+        "Offset": 10,
+        "Length": 1,
+        "Replacement": "ca"
+      },
+      {
+        "Offset": 12,
+        "Length": 1,
+        "Replacement": "rega e"
+      },
+      {
+        "Offset": 14,
+        "Length": 1,
+        "Replacement": ""
+      }
+    ]
+  },
+  "TXT_TUT_VID_SBC_6": {
+    "Hash": "2C53CCD4460F71209378DB0585A366273A3DA9CE31F700C7DD9A3346EAE5CD92",
+    "Edits": [
+      {
+        "Offset": 34,
+        "Length": 1,
+        "Replacement": "ca"
+      },
+      {
+        "Offset": 36,
+        "Length": 1,
+        "Replacement": "rega e"
+      },
+      {
+        "Offset": 38,
+        "Length": 1,
+        "Replacement": ""
+      }
+    ]
+  },
+  "TXT_TUT_VID_TRICKS_15": {
+    "Hash": "459DCD111A2D12C0DC71C12F9D458A0F6741ED10D5DBE9DB15C45E4AEAC14834",
+    "Edits": [
+      {
+        "Offset": 27,
+        "Length": 1,
+        "Replacement": "ca"
+      },
+      {
+        "Offset": 29,
+        "Length": 1,
+        "Replacement": "rega e"
+      },
+      {
+        "Offset": 31,
+        "Length": 1,
+        "Replacement": ""
+      }
+    ]
+  },
+  "TXT_VIDEO_JUGGLE": {
+    "Hash": "635C47FD69176D65AF9FF32B8891625035CF5D79E95F1162FD509276F56B225C",
+    "Edits": [
+      {
+        "Offset": 0,
+        "Length": 12,
+        "Replacement": "Toque"
+      }
+    ]
+  },
+  "TXT_WORLD_TOUR_HEADER": {
+    "Hash": "D3643D08563FAFA70EE44EF62463EA9943A6AB341C665E516A5D96BE0146627A",
+    "Edits": [
+      {
+        "Offset": 1,
+        "Length": 4,
+        "Replacement": "our"
+      },
+      {
+        "Offset": 7,
+        "Length": 6,
+        "Replacement": "undial"
+      }
+    ]
+  },
+  "WT_Eur_Challenge_3_desc": {
+    "Hash": "3733A96990030D4BF59B31CD3BF6539F16A9A0CFC26538A18CCE334B03DF9ECB",
+    "Edits": [
+      {
+        "Offset": 6,
+        "Length": 2,
+        "Replacement": "u"
+      },
+      {
+        "Offset": 9,
+        "Length": 1,
+        "Replacement": "c"
+      },
+      {
+        "Offset": 53,
+        "Length": 2,
+        "Replacement": "f"
+      },
+      {
+        "Offset": 56,
+        "Length": 3,
+        "Replacement": "nta"
+      },
+      {
+        "Offset": 78,
+        "Length": 6,
+        "Replacement": ""
+      },
+      {
+        "Offset": 91,
+        "Length": 2,
+        "Replacement": "m-"
+      },
+      {
+        "Offset": 94,
+        "Length": 0,
+        "Replacement": "e"
+      },
+      {
+        "Offset": 98,
+        "Length": 5,
+        "Replacement": ""
+      },
+      {
+        "Offset": 110,
+        "Length": 0,
+        "Replacement": "es"
+      },
+      {
+        "Offset": 123,
+        "Length": 1,
+        "Replacement": "a"
+      },
+      {
+        "Offset": 129,
+        "Length": 1,
+        "Replacement": "a"
+      },
+      {
+        "Offset": 145,
+        "Length": 3,
+        "Replacement": "prim"
+      },
+      {
+        "Offset": 149,
+        "Length": 1,
+        "Replacement": "iro"
+      },
+      {
+        "Offset": 151,
+        "Length": 5,
+        "Replacement": ""
+      },
+      {
+        "Offset": 162,
+        "Length": 0,
+        "Replacement": "s"
+      }
+    ]
+  },
+  "WT_Nat_Challenge_1_desc": {
+    "Hash": "3733A96990030D4BF59B31CD3BF6539F16A9A0CFC26538A18CCE334B03DF9ECB",
+    "Edits": [
+      {
+        "Offset": 6,
+        "Length": 2,
+        "Replacement": "u"
+      },
+      {
+        "Offset": 9,
+        "Length": 1,
+        "Replacement": "c"
+      },
+      {
+        "Offset": 53,
+        "Length": 2,
+        "Replacement": "f"
+      },
+      {
+        "Offset": 56,
+        "Length": 3,
+        "Replacement": "nta"
+      },
+      {
+        "Offset": 78,
+        "Length": 6,
+        "Replacement": ""
+      },
+      {
+        "Offset": 91,
+        "Length": 2,
+        "Replacement": "m-"
+      },
+      {
+        "Offset": 94,
+        "Length": 0,
+        "Replacement": "e"
+      },
+      {
+        "Offset": 98,
+        "Length": 5,
+        "Replacement": ""
+      },
+      {
+        "Offset": 110,
+        "Length": 0,
+        "Replacement": "es"
+      },
+      {
+        "Offset": 123,
+        "Length": 1,
+        "Replacement": "a"
+      },
+      {
+        "Offset": 129,
+        "Length": 1,
+        "Replacement": "a"
+      },
+      {
+        "Offset": 145,
+        "Length": 3,
+        "Replacement": "prim"
+      },
+      {
+        "Offset": 149,
+        "Length": 1,
+        "Replacement": "iro"
+      },
+      {
+        "Offset": 151,
+        "Length": 5,
+        "Replacement": ""
+      },
+      {
+        "Offset": 162,
+        "Length": 0,
+        "Replacement": "s"
+      }
+    ]
+  },
+  "WT_Reg_Challenge_2_desc": {
+    "Hash": "3733A96990030D4BF59B31CD3BF6539F16A9A0CFC26538A18CCE334B03DF9ECB",
+    "Edits": [
+      {
+        "Offset": 6,
+        "Length": 2,
+        "Replacement": "u"
+      },
+      {
+        "Offset": 9,
+        "Length": 1,
+        "Replacement": "c"
+      },
+      {
+        "Offset": 53,
+        "Length": 2,
+        "Replacement": "f"
+      },
+      {
+        "Offset": 56,
+        "Length": 3,
+        "Replacement": "nta"
+      },
+      {
+        "Offset": 78,
+        "Length": 6,
+        "Replacement": ""
+      },
+      {
+        "Offset": 91,
+        "Length": 2,
+        "Replacement": "m-"
+      },
+      {
+        "Offset": 94,
+        "Length": 0,
+        "Replacement": "e"
+      },
+      {
+        "Offset": 98,
+        "Length": 5,
+        "Replacement": ""
+      },
+      {
+        "Offset": 110,
+        "Length": 0,
+        "Replacement": "es"
+      },
+      {
+        "Offset": 123,
+        "Length": 1,
+        "Replacement": "a"
+      },
+      {
+        "Offset": 129,
+        "Length": 1,
+        "Replacement": "a"
+      },
+      {
+        "Offset": 145,
+        "Length": 3,
+        "Replacement": "prim"
+      },
+      {
+        "Offset": 149,
+        "Length": 1,
+        "Replacement": "iro"
+      },
+      {
+        "Offset": 151,
+        "Length": 5,
+        "Replacement": ""
+      },
+      {
+        "Offset": 162,
+        "Length": 0,
+        "Replacement": "s"
+      }
+    ]
+  },
+  "WT_World_Challenge_1_desc": {
+    "Hash": "3733A96990030D4BF59B31CD3BF6539F16A9A0CFC26538A18CCE334B03DF9ECB",
+    "Edits": [
+      {
+        "Offset": 6,
+        "Length": 2,
+        "Replacement": "u"
+      },
+      {
+        "Offset": 9,
+        "Length": 1,
+        "Replacement": "c"
+      },
+      {
+        "Offset": 53,
+        "Length": 2,
+        "Replacement": "f"
+      },
+      {
+        "Offset": 56,
+        "Length": 3,
+        "Replacement": "nta"
+      },
+      {
+        "Offset": 78,
+        "Length": 6,
+        "Replacement": ""
+      },
+      {
+        "Offset": 91,
+        "Length": 2,
+        "Replacement": "m-"
+      },
+      {
+        "Offset": 94,
+        "Length": 0,
+        "Replacement": "e"
+      },
+      {
+        "Offset": 98,
+        "Length": 5,
+        "Replacement": ""
+      },
+      {
+        "Offset": 110,
+        "Length": 0,
+        "Replacement": "es"
+      },
+      {
+        "Offset": 123,
+        "Length": 1,
+        "Replacement": "a"
+      },
+      {
+        "Offset": 129,
+        "Length": 1,
+        "Replacement": "a"
+      },
+      {
+        "Offset": 145,
+        "Length": 3,
+        "Replacement": "prim"
+      },
+      {
+        "Offset": 149,
+        "Length": 1,
+        "Replacement": "iro"
+      },
+      {
+        "Offset": 151,
+        "Length": 5,
+        "Replacement": ""
+      },
+      {
+        "Offset": 162,
+        "Length": 0,
+        "Replacement": "s"
+      }
+    ]
+  },
+  "WT_World_Challenge_4_desc": {
+    "Hash": "3733A96990030D4BF59B31CD3BF6539F16A9A0CFC26538A18CCE334B03DF9ECB",
+    "Edits": [
+      {
+        "Offset": 6,
+        "Length": 2,
+        "Replacement": "u"
+      },
+      {
+        "Offset": 9,
+        "Length": 1,
+        "Replacement": "c"
+      },
+      {
+        "Offset": 53,
+        "Length": 2,
+        "Replacement": "f"
+      },
+      {
+        "Offset": 56,
+        "Length": 3,
+        "Replacement": "nta"
+      },
+      {
+        "Offset": 78,
+        "Length": 6,
+        "Replacement": ""
+      },
+      {
+        "Offset": 91,
+        "Length": 2,
+        "Replacement": "m-"
+      },
+      {
+        "Offset": 94,
+        "Length": 0,
+        "Replacement": "e"
+      },
+      {
+        "Offset": 98,
+        "Length": 5,
+        "Replacement": ""
+      },
+      {
+        "Offset": 110,
+        "Length": 0,
+        "Replacement": "es"
+      },
+      {
+        "Offset": 123,
+        "Length": 1,
+        "Replacement": "a"
+      },
+      {
+        "Offset": 129,
+        "Length": 1,
+        "Replacement": "a"
+      },
+      {
+        "Offset": 145,
+        "Length": 3,
+        "Replacement": "prim"
+      },
+      {
+        "Offset": 149,
+        "Length": 1,
+        "Replacement": "iro"
+      },
+      {
+        "Offset": 151,
+        "Length": 5,
+        "Replacement": ""
+      },
+      {
+        "Offset": 162,
+        "Length": 0,
+        "Replacement": "s"
+      }
+    ]
+  },
+  "WT_World_Tournament_1_desc": {
+    "Hash": "3733A96990030D4BF59B31CD3BF6539F16A9A0CFC26538A18CCE334B03DF9ECB",
+    "Edits": [
+      {
+        "Offset": 6,
+        "Length": 2,
+        "Replacement": "u"
+      },
+      {
+        "Offset": 9,
+        "Length": 1,
+        "Replacement": "c"
+      },
+      {
+        "Offset": 53,
+        "Length": 2,
+        "Replacement": "f"
+      },
+      {
+        "Offset": 56,
+        "Length": 3,
+        "Replacement": "nta"
+      },
+      {
+        "Offset": 78,
+        "Length": 6,
+        "Replacement": ""
+      },
+      {
+        "Offset": 91,
+        "Length": 2,
+        "Replacement": "m-"
+      },
+      {
+        "Offset": 94,
+        "Length": 0,
+        "Replacement": "e"
+      },
+      {
+        "Offset": 98,
+        "Length": 5,
+        "Replacement": ""
+      },
+      {
+        "Offset": 110,
+        "Length": 0,
+        "Replacement": "es"
+      },
+      {
+        "Offset": 123,
+        "Length": 1,
+        "Replacement": "a"
+      },
+      {
+        "Offset": 129,
+        "Length": 1,
+        "Replacement": "a"
+      },
+      {
+        "Offset": 145,
+        "Length": 3,
+        "Replacement": "prim"
+      },
+      {
+        "Offset": 149,
+        "Length": 1,
+        "Replacement": "iro"
+      },
+      {
+        "Offset": 151,
+        "Length": 5,
+        "Replacement": ""
+      },
+      {
+        "Offset": 162,
+        "Length": 0,
+        "Replacement": "s"
+      }
+    ]
+  },
+  "XlastPresenceFreeRoamArena": {
+    "Hash": "B0FADB3BE1575B1C1C01941D264242AD45C740A2BF83CDE3A0A08D50E130E35A",
+    "Edits": [
+      {
+        "Offset": 9,
+        "Length": 1,
+        "Replacement": "T"
+      },
+      {
+        "Offset": 11,
+        "Length": 2,
+        "Replacement": "e"
+      },
+      {
+        "Offset": 14,
+        "Length": 2,
+        "Replacement": "no"
+      }
+    ]
+  },
+  "card_shots_on_target": {
+    "Hash": "E1C7E6C6235564211647BE3A1A0B02DD73731D08A6903B7C0CEF57230BA5F98B",
+    "Edits": [
+      {
+        "Offset": 0,
+        "Length": 1,
+        "Replacement": "R"
+      },
+      {
+        "Offset": 8,
+        "Length": 2,
+        "Replacement": "à"
+      },
+      {
+        "Offset": 11,
+        "Length": 0,
+        "Replacement": "B"
+      },
+      {
+        "Offset": 13,
+        "Length": 2,
+        "Replacement": "iza"
+      }
+    ]
+  },
+  "ht_skl": {
+    "Hash": "1491BE69CACEC2949475F1A781D53E57767445E4F65C108AAC2C61CF228F4030",
+    "Edits": [
+      {
+        "Offset": 0,
+        "Length": 10,
+        "Replacement": "Técnica"
+      }
+    ]
+  },
+  "idleplayersoverlay1": {
+    "Hash": "9D43C5C77C337DB877DD4028E38052E98E56CE54C0263401302A182AA1CE66F5",
+    "Edits": [
+      {
+        "Offset": 87,
+        "Length": 1,
+        "Replacement": "Ca"
+      },
+      {
+        "Offset": 89,
+        "Length": 1,
+        "Replacement": "rega e"
+      },
+      {
+        "Offset": 91,
+        "Length": 1,
+        "Replacement": ""
+      }
+    ]
+  },
+  "idleplayersoverlay2": {
+    "Hash": "95073C6730B79D3A5AB9F81D1F6AF39DEB489FDB07BDE6ACC00FF9FABD5DEC0A",
+    "Edits": [
+      {
+        "Offset": 102,
+        "Length": 1,
+        "Replacement": "Ca"
+      },
+      {
+        "Offset": 104,
+        "Length": 1,
+        "Replacement": "rega e"
+      },
+      {
+        "Offset": 106,
+        "Length": 1,
+        "Replacement": ""
+      }
+    ]
+  },
+  "mls_warningpop-up": {
+    "Hash": "F9CE2BB69F27B691AC749FE0C5D85677573E5BCBC332B4A3929A01026F5AEC93",
+    "Edits": [
+      {
+        "Offset": 30,
+        "Length": 1,
+        "Replacement": "ca"
+      },
+      {
+        "Offset": 32,
+        "Length": 1,
+        "Replacement": "rega e"
+      },
+      {
+        "Offset": 34,
+        "Length": 1,
+        "Replacement": ""
+      }
+    ]
+  },
+  "mm_manual": {
+    "Hash": "6E46C99BCC817BD4130F3B4D2C7328A8A3CBBB052672167BF8B607DE128DAFB2",
+    "Edits": [
+      {
+        "Offset": 1,
+        "Length": 5,
+        "Replacement": "anual"
+      },
+      {
+        "Offset": 7,
+        "Length": 2,
+        "Replacement": "do"
+      },
+      {
+        "Offset": 11,
+        "Length": 3,
+        "Replacement": "ogo"
+      }
+    ]
+  },
+  "pn_kickof": {
+    "Hash": "8223223827C422AA4A8CD2290CCEC0C19A86CB8DC92794D953BBD4738B9B4B59",
+    "Edits": [
+      {
+        "Offset": 1,
+        "Length": 4,
+        "Replacement": "ogar"
+      },
+      {
+        "Offset": 6,
+        "Length": 2,
+        "Replacement": "na"
+      },
+      {
+        "Offset": 10,
+        "Length": 2,
+        "Replacement": "ua"
+      }
+    ]
+  },
+  "selectsides_mixedcase": {
+    "Hash": "0D9B98D84E7A2CD497C77159F0CE6634F00B9A008CE518ABFC5536ABFC1F3A10",
+    "Edits": [
+      {
+        "Offset": 0,
+        "Length": 1,
+        "Replacement": "Escolh"
+      },
+      {
+        "Offset": 2,
+        "Length": 7,
+        "Replacement": "r"
+      },
+      {
+        "Offset": 10,
+        "Length": 4,
+        "Replacement": "L"
+      }
+    ]
+  },
+  "st_matchtype": {
+    "Hash": "BAD9884270EEDA6AC0AB243D1B66B1E282549071C77D5B61C1B7FABE7E62D147",
+    "Edits": [
+      {
+        "Offset": 1,
+        "Length": 8,
+        "Replacement": "elecionar"
+      },
+      {
+        "Offset": 10,
+        "Length": 1,
+        "Replacement": "o"
+      },
+      {
+        "Offset": 13,
+        "Length": 3,
+        "Replacement": "ipo"
+      },
+      {
+        "Offset": 17,
+        "Length": 2,
+        "Replacement": "de"
+      },
+      {
+        "Offset": 20,
+        "Length": 7,
+        "Replacement": "Jogo"
+      }
+    ]
+  },
+  "st_selectteam": {
+    "Hash": "409E62C977FA450822380F8215C3DFF60395B9530750AC38CB0535A3090770D4",
+    "Edits": [
+      {
+        "Offset": 1,
+        "Length": 9,
+        "Replacement": "elecionar"
+      },
+      {
+        "Offset": 12,
+        "Length": 5,
+        "Replacement": "quipa"
+      }
+    ]
+  },
+  "st_worldtour": {
+    "Hash": "D3643D08563FAFA70EE44EF62463EA9943A6AB341C665E516A5D96BE0146627A",
+    "Edits": [
+      {
+        "Offset": 1,
+        "Length": 4,
+        "Replacement": "our"
+      },
+      {
+        "Offset": 7,
+        "Length": 6,
+        "Replacement": "undial"
+      }
+    ]
+  },
+  "tm_InGameTacticsInfo": {
+    "Hash": "150F2393023BF78E5A22B5D4C67C82AE7603BABBDDE6571BDF7D7D2174EFEB91",
+    "Edits": [
+      {
+        "Offset": 229,
+        "Length": 1,
+        "Replacement": "ca"
+      },
+      {
+        "Offset": 231,
+        "Length": 1,
+        "Replacement": "rega e"
+      },
+      {
+        "Offset": 233,
+        "Length": 1,
+        "Replacement": ""
+      }
+    ]
+  },
+  "txt_gamemode": {
+    "Hash": "D3643D08563FAFA70EE44EF62463EA9943A6AB341C665E516A5D96BE0146627A",
+    "Edits": [
+      {
+        "Offset": 1,
+        "Length": 4,
+        "Replacement": "our"
+      },
+      {
+        "Offset": 7,
+        "Length": 6,
+        "Replacement": "undial"
+      }
+    ]
+  },
+  "txt_pannas": {
+    "Hash": "04D887D0E9CBD9532A799050777412F56F17E46F9EC7C614FA11013746630960",
+    "Edits": [
+      {
+        "Offset": 1,
+        "Length": 6,
+        "Replacement": "uecas"
+      }
+    ]
+  },
+  "txt_shots_on_target": {
+    "Hash": "C4A014D0A23D437CEBC41BAAC2A72EBF47842E01F3FD10708AF188244124A826",
+    "Edits": [
+      {
+        "Offset": 1,
+        "Length": 6,
+        "Replacement": "emates"
+      },
+      {
+        "Offset": 8,
+        "Length": 2,
+        "Replacement": "à"
+      },
+      {
+        "Offset": 11,
+        "Length": 4,
+        "Replacement": "Baliza"
+      }
+    ]
+  },
+  "ucc_holdlower": {
+    "Hash": "76205A29764D111D854E764B8CD543BC0B3A9EA210F45A14D6FC8348C331E28C",
+    "Edits": [
+      {
+        "Offset": 0,
+        "Length": 4,
+        "Replacement": "Mantém p"
+      },
+      {
+        "Offset": 6,
+        "Length": 0,
+        "Replacement": "mido"
+      }
+    ]
+  },
+  "ucc_holdupper": {
+    "Hash": "6A49BDBB8322CE6FCD2C092C1EC25A6FBCD73FA527DBF4BD4FB62C4F39AB9918",
+    "Edits": [
+      {
+        "Offset": 0,
+        "Length": 4,
+        "Replacement": "Mantém p"
+      },
+      {
+        "Offset": 6,
+        "Length": 0,
+        "Replacement": "mido"
+      }
+    ]
+  },
+  "ucc_presslower": {
+    "Hash": "DCCC5D01DABCD1C0B9FA89C91E7F4BDE603121EE0172B4FF394E6BB30D295E41",
+    "Edits": [
+      {
+        "Offset": 0,
+        "Length": 1,
+        "Replacement": "P"
+      },
+      {
+        "Offset": 2,
+        "Length": 0,
+        "Replacement": "ess"
+      },
+      {
+        "Offset": 3,
+        "Length": 2,
+        "Replacement": "ona"
+      }
+    ]
+  },
+  "ucc_pressupper": {
+    "Hash": "DD8444850764B8740DE73E71453B36697DC0C8BFA173EC1F3CECE323FFFF98E0",
+    "Edits": [
+      {
+        "Offset": 2,
+        "Length": 0,
+        "Replacement": "ess"
+      },
+      {
+        "Offset": 3,
+        "Length": 2,
+        "Replacement": "ona"
+      }
+    ]
+  }
+}

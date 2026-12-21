@@ -653,6 +653,7 @@
     "REPLACED": ["SUBSTITUÍDO", "SUSTITUIDA", "REMPLACÉE", "ERSETZT", "SOSTITUITO"],
     "SIZE": ["TAMANHO", "TAMAÑO", "TAILLE", "GRÖSSE", "DIMENSIONE"],
     "In use": ["Em uso", "En uso", "Utilisée", "In Benutzung", "In uso"],
+    "Available": ["Disponível", "Disponible", "Disponible", "Verfügbar", "Disponibile"],
     "Restore": ["Restaurar", "Restaurar", "Restaurer", "Wiederherstellen", "Ripristina"],
     "Restore this save?": ["Restaurar este save?", "¿Restaurar esta partida?", "Restaurer cette sauvegarde ?", "Diesen Spielstand wiederherstellen?", "Ripristinare questo salvataggio?"],
     "No World Tour saves found on this PC.": ["Nenhum save do World Tour encontrado neste PC.", "No se encontraron partidas del World Tour en este PC.", "Aucune sauvegarde World Tour sur ce PC.", "Keine World-Tour-Spielstände auf diesem PC.", "Nessun salvataggio World Tour su questo PC."],
