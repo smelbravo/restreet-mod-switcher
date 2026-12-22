@@ -48,7 +48,8 @@ public partial class LauncherForm
     // Sets pendingUpdate when GitHub has a newer release with a patch; true when it did.
     private async Task<bool> FindUpdateAsync(CancellationToken cancel = default)
     {
-        if (RecompSetup.Managed || Environment.GetEnvironmentVariable("RESTREET_NO_UPDATE") == "1") return false;
+        if (RecompSetup.Managed || Environment.GetEnvironmentVariable("RESTREET_NO_UPDATE") == "1" ||
+            File.Exists(Path.Combine(AppContext.BaseDirectory, ".private-p2p-preview"))) return false;
         try
         {
             using var doc = JsonDocument.Parse(await UpdateHttp.GetStringAsync(ReleasesApi, cancel));

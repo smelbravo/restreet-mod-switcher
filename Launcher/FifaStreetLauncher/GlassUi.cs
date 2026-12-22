@@ -320,6 +320,15 @@ public partial class LauncherForm
             case "room":
                 _ = SocialAsync(cmd, m.Clone());
                 return;
+            case "p2pClubCrest":
+                _ = SendP2pClubCrestAsync(m.Clone());
+                return;
+            case "p2pDirect":
+                _ = P2pDirectAsync(m.Clone());
+                return;
+            case "p2pRoom":
+                _ = P2pRoomsAsync(m.Clone());
+                return;
             case "comp":
                 _ = CompAsync(m.Clone());
                 return;
@@ -448,7 +457,7 @@ public partial class LauncherForm
                 })
             },
             api = graphicsApiBox.SelectedItem?.ToString(), profile = profileBox.SelectedItem?.ToString(),
-            version = $"V{SwitcherVersion} · ReStreet {LauncherVersion}",
+            version = $"V{SwitcherVersion} · ReStreet {LauncherVersion}" + (PrivateP2pPreview.Enabled ? " · P2P TEST" : ""),
         });
         if (!force && json == lastState) return;
         lastState = json;

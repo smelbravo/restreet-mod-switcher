@@ -131,7 +131,8 @@ body.deck .old-only,body:not(.deck) .deck-only{display:none!important}
 
 /* Matches page: the ticket printer */
 #games{display:flex;flex-direction:column;gap:6px}
-#p-matches.mod-active #gPrint,#p-matches.mod-active #gInviting,#p-matches.mod-active #gMatchIntro{display:none}
+#p-matches.mod-active:not(.p2p-active) #gPrint,#p-matches.mod-active:not(.p2p-active) #gInviting,#p-matches.mod-active:not(.p2p-active) #gMatchIntro{display:none}
+#p-matches.p2p-active #gInviting,#p-matches.p2p-active #gMatchIntro,#p-matches.p2p-active #gModNotice,#p-matches.p2p-active .official-seek{display:none}
 .print{border:1px solid var(--seam);border-radius:12px;background:var(--panel);overflow:hidden}
 .post{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,.8fr) minmax(0,1.2fr) minmax(0,.9fr) auto;gap:12px;align-items:end;padding:14px 16px 12px}
 .post label{display:block;font:700 11px Archivo;letter-spacing:1.9px;color:var(--muted);margin-bottom:6px;text-transform:uppercase}
@@ -141,6 +142,25 @@ body.deck .old-only,body:not(.deck) .deck-only{display:none!important}
 .post input:focus,.post select:focus{border-color:var(--brand)}
 .post .go{height:44px;border:0;border-radius:8px;padding:0 22px;background:var(--brand);color:#111;font:800 19px var(--display);letter-spacing:1.5px;text-transform:uppercase;cursor:pointer;white-space:nowrap}
 .post .go:hover{background:#ffd84f}
+#p2pDirect{margin:12px 0 16px;padding:16px;display:grid;gap:12px}
+#p2pDirect[hidden]{display:none}
+#p2pDirect h3{margin:0;font:800 21px var(--display);letter-spacing:.5px;text-transform:uppercase}
+#p2pDirect details{color:var(--muted);font-size:13px;border:1px solid var(--seam);border-radius:8px;padding:10px 12px}
+#p2pDirect summary{cursor:pointer;color:var(--brand);font-weight:700}
+#p2pDirect ol{margin:9px 0 0;padding-left:22px;line-height:1.55}
+#p2pDirect .post{padding:0;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) 92px auto}
+#p2pDirect .p2p-invite-row{grid-template-columns:minmax(0,1fr) auto}
+#p2pDirect .p2p-match-row{grid-template-columns:minmax(0,1.3fr) minmax(0,.8fr) minmax(0,1.3fr) auto}
+#p2pDirect .spics{padding:0 0 7px}
+#p2pPics .spic{padding:0;color:#fff;text-align:left}
+#p2pDirect .p2p-stadium-label{color:var(--muted);font:700 11px Archivo;letter-spacing:1.9px;text-transform:uppercase}
+#p2pDirect .p2p-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+#p2pDirect .p2p-world{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:13px}
+#p2pDirect .p2p-world input{accent-color:var(--brand)}
+#p2pDirect input[readonly]{color:var(--muted)}
+#p2pDirect button:disabled{opacity:.5;cursor:default}
+#p2pDirect .sub{margin:0}
+@media (max-width:900px){#p2pDirect .post{grid-template-columns:1fr 1fr}#p2pDirect .p2p-invite-row{grid-template-columns:minmax(0,1fr) auto}}
 .teambtn{display:flex;align-items:center;gap:9px;width:100%;height:44px;padding:0 12px 0 7px;border-radius:8px;cursor:pointer;color:#fff;background:var(--night);border:1px solid var(--seam-2);text-align:left;min-width:0}
 .teambtn:hover{border-color:var(--brand)}.teambtn .tn{display:flex;flex-direction:column;line-height:1.1;min-width:0}
 .teambtn .tn small{display:none}.teambtn .tn span{font:800 17px var(--display);letter-spacing:.4px;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -158,7 +178,7 @@ body.deck .old-only,body:not(.deck) .deck-only{display:none!important}
 .spic.on .splay{display:inline-flex}.spic.on img{filter:brightness(.7)}
 .inviting{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:10px;padding:12px 16px;border-radius:10px;background:var(--stock);color:var(--stock-ink)}
 .inviting[hidden]{display:none}.inviting b{font:800 19px var(--display);letter-spacing:.4px;text-transform:uppercase}.inviting .linkbtn{margin-left:auto}
-.gnote{margin:10px 0 0;color:#ff8a98;font:700 14px Archivo}.gnote:empty{display:none}
+.gnote{margin:10px 0 0;color:#ff8a98;font:700 14px Archivo}.gnote:empty{display:none}.gnote.match-info{color:var(--muted)}
 .seek{font-size:13px;color:var(--muted);line-height:1.6}.seek b{color:var(--brand);font-family:var(--mono)}
 
 /* Forms, dropdowns, switches */
@@ -224,9 +244,9 @@ body.deck .old-only,body:not(.deck) .deck-only{display:none!important}
 #p-social.on{grid-template-columns:300px minmax(0,1fr);position:relative}
 .people,.chat{display:flex;flex-direction:column;min-height:0;padding:18px}
 .people{border-right:1px solid var(--seam)}
-.ptabs,.ctabs{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap}
-.ptab,.ctab{padding:7px 12px;border-radius:99px;font:700 12.5px Archivo;color:var(--muted);cursor:pointer;background:var(--panel);border:1px solid var(--seam);display:flex;align-items:center;gap:7px}
-.ptab.on,.ctab.on{color:#111;background:var(--ink);border-color:var(--ink)}
+.ptabs,.ctabs,.match-tabs{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap}
+.ptab,.ctab,.match-tab{padding:7px 12px;border-radius:99px;font:700 12.5px Archivo;color:var(--muted);cursor:pointer;background:var(--panel);border:1px solid var(--seam);display:flex;align-items:center;gap:7px}
+.ptab.on,.ctab.on,.match-tab[aria-pressed=true]{color:#111;background:var(--ink);border-color:var(--ink)}
 .ptab .badge,.ctab .badge{margin-left:0}
 .search{width:100%;font:500 14px Archivo;color:#fff;padding:10px 12px;border-radius:9px;border:1px solid var(--seam-2);background:var(--panel);margin-bottom:10px}
 .search:focus{border-color:var(--brand)}
@@ -281,13 +301,22 @@ body.deck .old-only,body:not(.deck) .deck-only{display:none!important}
 .btns{display:flex;gap:10px}.btns button{flex:1;border:0;border-radius:9px;padding:12px;font:800 14px Archivo;cursor:pointer}
 .go{background:var(--brand);color:#111}.go:hover{background:#ffd84f}.later{background:var(--panel-2);color:#fff;box-shadow:inset 0 0 0 1px var(--seam-2)}.later:hover{box-shadow:inset 0 0 0 1px #4a5063}
 .upbar{height:8px;border-radius:8px;background:var(--seam);overflow:hidden;margin:4px 0 18px;display:none}.upbar i{display:block;height:100%;width:0;background:var(--brand);transition:width .3s}
-/* room ready: the ticket validated */
-#roomReady .toast{background:var(--stock);color:var(--stock-ink);border:0}
-#roomReady .toast p{color:var(--stock-muted)}
-#roomReady .toast{padding-top:30px;position:relative;overflow:hidden}
-.vstamp{position:absolute;right:18px;top:16px;font:800 22px var(--display);letter-spacing:2px;text-transform:uppercase;color:var(--red);border:3px solid var(--red);border-radius:6px;padding:0 9px;transform:rotate(8deg);opacity:.9}
-#roomReady:not(.gone) .vstamp{animation:stamp .45s .2s cubic-bezier(.16,1,.3,1) both}
-@keyframes stamp{from{opacity:0;transform:rotate(8deg) scale(1.6)}}
+#roomReady .loading-ticket{width:min(648px,calc(100% - 32px));padding:0;border:0}
+.loading-ticket{display:grid;grid-template-columns:minmax(0,1fr) min(29%,174px);overflow:hidden;background:var(--stock);color:var(--stock-ink);border-radius:14px}
+.loading-body{min-width:0;padding:24px;text-align:left}
+.loading-body h3{margin:0 0 6px;font:800 2rem/1 var(--display);text-transform:uppercase;overflow-wrap:anywhere}
+.loading-body p{margin:0 0 12px;color:var(--stock-muted)}
+.loading-stub{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:7px;min-width:0;padding:14px 6px;border-left:1px dashed var(--stock-muted);background:#d6c9a83b;text-align:center}
+
+.loading-stub span{font:800 clamp(23px,3.8vw,40px)/.88 var(--display);letter-spacing:-.02em}
+.loading-stub small{display:block;margin-top:8px;color:#795700;font:800 clamp(7px,1.1vw,11px) Archivo;letter-spacing:.12em}
+.loading-progress{height:5px;border-radius:4px;background:#d6c9a8;overflow:hidden;margin:12px 0}
+.loading-progress::after{content:'';display:block;width:32%;height:100%;border-radius:inherit;background:#f2b600;animation:loading-ticket-slide 1.1s ease-in-out infinite alternate}
+@keyframes loading-ticket-slide{from{transform:translateX(-20%)}to{transform:translateX(235%)}}
+@media (prefers-reduced-motion:reduce){.loading-progress::after{animation:none}}
+#gLocalLoading{width:min(648px,100%);margin:14px 0 18px}
+#gLocalLoading[hidden]{display:none}
+#roomReady .loading-body p{color:var(--stock-muted)}
 .rrvs{display:flex;align-items:center;justify-content:center;gap:14px;margin:4px 0 16px;font:800 13px Archivo}
 .rrvs>div{display:flex;flex-direction:column;align-items:center;gap:5px;width:140px}.rrvs .crest{width:56px;height:56px}
 .rrvs span{font:800 18px var(--display);text-transform:uppercase;letter-spacing:.5px}.rrvs i{font:800 20px var(--display);font-style:normal;color:var(--red)}
@@ -469,8 +498,7 @@ body.deck .old-only,body:not(.deck) .deck-only{display:none!important}
     </div>
     <div class="grp">PLAY</div>
     <button type="button" class="nav on" data-p="p-home" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-8 9 8v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg><span class="lb">Home</span></button>
-    <button type="button" class="nav" data-p="p-matches"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7h18v3.5a2 2 0 0 0 0 4V18H3v-3.5a2 2 0 0 0 0-4z"/><path d="M15 7v11" stroke-dasharray="2 2"/></svg><span class="lb">Matches</span><span class="badge" id="matchBadge" style="display:none"></span></button>
-    <button type="button" class="nav" data-p="p-comp"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4M12 14v4M8 21h8"/></svg><span class="lb">Competitive</span><span class="badge" id="compBadge" style="display:none">!</span></button>
+    <button type="button" class="nav" data-p="p-matches"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7h18v3.5a2 2 0 0 0 0 4V18H3v-3.5a2 2 0 0 0 0-4z"/><path d="M15 7v11" stroke-dasharray="2 2"/></svg><span class="lb">Matches</span><span class="badge" id="matchBadge" style="display:none"></span><span class="badge" id="compNavBadge" style="display:none" aria-hidden="true">!</span></button>
     <button type="button" class="nav" data-p="p-social"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a3 3 0 0 1-3 3H8l-5 4V6a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3z"/></svg><span class="lb">Social</span><span class="badge" id="navBadge" style="display:none"></span></button>
     <button type="button" class="nav" id="modsTab" hidden data-p="p-mods"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 8h15m-5-5 5 5-5 5M20 16H5m5-5-5 5 5 5"/></svg><span class="lb">Mods</span></button>
     <div class="grp">SETTINGS</div>
@@ -537,7 +565,55 @@ body.deck .old-only,body:not(.deck) .deck-only{display:none!important}
     <div class="menu" id="pmenu"><div data-a="dm">Send message</div><div data-a="add">Add friend</div><div data-a="remove" class="bad">Remove friend</div><div data-a="block" class="bad">Block</div></div>
   </section>
   <section class="page" id="p-matches"><div class="panel">
-    <h2>Matches</h2><p class="sub" id="gMatchIntro">Post a match or join one. Keep the game closed: when someone joins, ReStreet opens for both of you straight into the match lobby.</p>
+    <h2>Matches</h2>
+    <div class="match-tabs" role="group" aria-label="Match service">
+      <button type="button" class="match-tab" id="gOfficialTab" aria-controls="gRoomsPane" aria-pressed="true">Official</button>
+      <button type="button" class="match-tab" id="gP2pTab" aria-controls="gRoomsPane" aria-pressed="false">P2P</button>
+      <button type="button" class="match-tab" id="gCompTab" aria-controls="p-comp" aria-pressed="false">Competitive <span class="badge" id="compBadge" style="display:none" aria-hidden="true">!</span></button>
+    </div>
+    <div id="gRoomsPane">
+    <p class="sub" id="gP2pProfile" hidden></p>
+    <div class="print" id="p2pDirect" hidden>
+      <h3>Private match · Radmin VPN</h3>
+      <details open><summary>How to play with a friend</summary><ol>
+        <li>Both players install and open Radmin VPN. One creates a network; the other joins the same network with its name and password.</li>
+        <li>Close ReStreet. Select the same profile and mod version below. Each player chooses their own team. The host selects the mode, stadium and Radmin VPN IPv4 interface and creates an invite.</li>
+        <li>Send the complete invite privately. Your friend pastes it below and joins. When both games open Match Setup, confirm Kick-Off.</li>
+      </ol></details>
+      <div class="post p2p-match-row">
+        <div><label for="p2pProfileSelect">Profile</label><select id="p2pProfileSelect"></select></div>
+        <div><label for="p2pMode">Mode (host)</label><select id="p2pMode"><option value="fives">5-a-side</option><option value="sixes">6-a-side</option><option value="futsal">Futsal</option></select></div>
+        <div><label>Your team</label><button type="button" class="teambtn" id="p2pTeamButton"></button></div>
+        <button type="button" class="btn" id="p2pViewTeams">View teams</button>
+      </div>
+      <p class="sub" id="p2pMatchup"></p>
+      <label class="p2p-world"><input type="checkbox" id="p2pWorldTour"> <span>World Tour vs World Tour (your own saved teams)</span></label>
+      <div class="p2p-stadium-label">Stadium (host)</div>
+      <div class="spics" id="p2pPics" role="radiogroup" aria-label="Stadium"></div>
+      <div class="post">
+        <div><label for="p2pBind">Radmin VPN / LAN interface</label><select id="p2pBind"></select></div>
+        <div><label for="p2pAdvertise">Announced IP (optional)</label><input id="p2pAdvertise" placeholder="Leave empty for Radmin" autocomplete="off"></div>
+        <div><label for="p2pPort">Port</label><input id="p2pPort" type="number" value="29817" min="1" max="65535"></div>
+        <button type="button" class="go" id="p2pHost">Create invite</button>
+      </div>
+      <div class="post p2p-invite-row">
+        <div><label for="p2pHostInvite">Your invite</label><input id="p2pHostInvite" readonly autocomplete="off"></div>
+        <button type="button" class="btn" id="p2pCopy" disabled>Copy invite</button>
+      </div>
+      <div class="post p2p-invite-row">
+        <div><label for="p2pGuestInvite">Friend's invite</label><input id="p2pGuestInvite" autocomplete="off" spellcheck="false" placeholder="Paste the complete invite"></div>
+        <button type="button" class="go" id="p2pJoin">Join match</button>
+      </div>
+      <p class="gnote match-info" id="p2pDirectStatus" role="status"></p>
+      <div class="p2p-actions">
+        <button type="button" class="btn" id="p2pTestLog" disabled>Open teste.log</button>
+        <button type="button" class="btn" id="p2pGameLog" disabled>Open game.log</button>
+        <button type="button" class="btn" id="p2pLogFolder" disabled>Open log folder</button>
+        <button type="button" class="btn" id="p2pStop" disabled>End session</button>
+      </div>
+      <p class="sub" id="p2pLogPath" translate="no" hidden></p>
+    </div>
+    <p class="sub" id="gMatchIntro">Post a match or join one. Keep the game closed: when someone joins, ReStreet opens for both of you straight into the match lobby.</p>
     <div id="gModTeams" hidden><button type="button" class="btn" id="browseMatchModTeams">View teams</button></div>
     <p class="sub" id="gModNotice" hidden>Official matches use Vanilla teams and crests. Select Vanilla in Mods to create or join a match.</p>
     <div id="games">
@@ -548,21 +624,25 @@ body.deck .old-only,body:not(.deck) .deck-only{display:none!important}
           <div><label for="gTitle">Title</label><input id="gTitle" maxlength="32" placeholder="Title (optional), e.g. Chill 5-a-side, no skills spam" autocomplete="off"></div>
           <div><label for="gMode">Mode</label><select id="gMode"><option value="fives">5-a-side</option><option value="sixes">6-a-side</option><option value="futsal">Futsal</option></select></div>
           <div><label>Your team</label><button type="button" class="teambtn" id="gTeamBtn" aria-label="Your team"></button><input type="hidden" id="gTeam" value="0"></div>
-          <div><label for="gPass">Password</label><input id="gPass" maxlength="16" placeholder="Optional: private match" autocomplete="off"></div>
+          <div><label for="gPass">Password</label><input type="password" id="gPass" maxlength="16" placeholder="Optional: private match" autocomplete="off"></div>
           <button type="button" class="go" id="gPostBtn">Post match</button>
           <input type="hidden" id="gStadium">
         </div>
         <div class="spics" id="gPics" role="radiogroup" aria-label="Stadium"></div>
       </div>
+      <div class="loading-ticket" id="gLocalLoading" hidden>
+        <div class="loading-body"><h3>Loading game</h3><div class="loading-progress" aria-hidden="true"></div></div>
+        <div class="loading-stub"><span translate="no">ReStreet<small>MOD SWITCHER</small></span></div>
+      </div>
       <p class="gnote" id="gNote" role="alert"></p>
       <div class="sec">OPEN MATCHES</div>
       <div class="tix" id="gList"></div>
-      <div class="sec">LOOKING FOR A MATCH IN THE GAME</div>
-      <div class="seek" id="seek"></div>
+      <div class="sec official-seek">LOOKING FOR A MATCH IN THE GAME</div>
+      <div class="seek official-seek" id="seek"></div>
     </div>
-  </div></section>
-  <section class="page" id="p-comp"><div class="panel">
-    <h2>Competitive</h2><p class="sub">Ranked matches and tournaments against players on your server. Every result comes from the game's own match report.</p>
+    </div>
+    <section id="p-comp" aria-labelledby="gCompTab" hidden>
+    <p class="sub">Ranked matches and tournaments against players on your server. Every result comes from the game's own match report.</p>
     <div class="ticket rank">
       <div class="body">
         <span class="lbl"><span id="cSeason">SEASON</span> &middot; <span id="cEnds"></span></span>
@@ -586,6 +666,7 @@ body.deck .old-only,body:not(.deck) .deck-only{display:none!important}
     <div class="ctable" id="cTable"><div class="empty">Nobody has finished the placement games yet. Play 5 ranked matches to get a rank.</div></div>
     <div class="sec">PAST SEASONS</div>
     <div class="hist" id="cHist"><div class="empty">Your final rank of every season shows here.</div></div>
+    </section>
   </div></section>
   <section class="page" id="p-online"><div class="panel">
     <h2>Online</h2><p class="sub">Your online name and the server you play on. Each server has its own players, seasons and friends.</p>
@@ -845,10 +926,11 @@ body.deck .old-only,body:not(.deck) .deck-only{display:none!important}
   <div class="tpchips" id="tpChips"></div>
   <div class="tpgrid" id="tpGrid" role="listbox" aria-label="Teams"></div>
   <div class="btns"><button class="later" id="tpCancel">Cancel</button><button class="later" id="tpRoster" hidden>View squad</button><button class="go" id="tpOk">Use this team</button></div></div></div>
-<div class="veil gone" id="roomReady"><div class="toast"><span class="vstamp">Game ready</span><b id="rrTitle">Game ready!</b>
+<div class="veil gone" id="roomReady"><div class="toast loading-ticket"><div class="loading-body">
+  <h3 id="rrTitle">Loading game</h3><div class="loading-progress" aria-hidden="true"></div>
   <div class="rrvs" id="rrVs"></div>
   <p id="rrText">Both players are in. Press PLAY: the game opens and takes you to the match by itself. Don't touch anything until the match set-up appears.</p>
-  <div class="btns"><button class="later" id="rrLeave">Leave game</button><button class="go" id="rrPlay">PLAY</button></div></div></div>
+  <div class="btns"><button class="later" id="rrLeave">Leave game</button><button class="go" id="rrPlay">PLAY</button></div></div><div class="loading-stub"><span translate="no">ReStreet<small>MOD SWITCHER</small></span></div></div></div>
 <script>
 // In WebView2 the launcher is chrome.webview; in a browser (Wine/Proton, no WebView2) the same page talks to the
 // launcher over 127.0.0.1: POST msg, long-poll events (see BrowserUi.cs).
@@ -1262,6 +1344,7 @@ function requestVisibleModCrests() {
   send({cmd: 'modTeamCrests', id: modCrestsId, assets: requestedModCrests});
 }
 
+let pickModMatchTeam = null;
 function renderModTeams() {
   const search = $('modTeamsSearch').value.trim().toLocaleLowerCase();
   const filtered = modTeamsData.filter(team =>
@@ -1277,7 +1360,13 @@ function renderModTeams() {
     const card = document.createElement('button');
     card.type = 'button';
     card.className = 'tpt';
-    card.onclick = () => openTeamRoster(team.id, team.name, false);
+    card.onclick = () => {
+      if (!pickModMatchTeam) { openTeamRoster(team.id, team.name, false); return; }
+      const pick = pickModMatchTeam;
+      pickModMatchTeam = null;
+      $('modTeamsDialog').close();
+      pick(team);
+    };
     const badge = document.createElement('span');
     badge.className = team.id === 0 ? 'crest wt' : 'crest ph';
     badge.dataset.asset = team.asset;
@@ -1357,7 +1446,8 @@ function renderModCatalog(message) {
   renderModTeams();
 }
 
-function openModTeams() {
+function openModTeams(pick) {
+  pickModMatchTeam = typeof pick === 'function' ? pick : null;
   modTeamsOpenId = String(++modTeamsRequest);
   modTeamsData = [];
   modTeamImages.clear();
@@ -1374,6 +1464,7 @@ $('browseModTeams').onclick = openModTeams;
 $('browseMatchModTeams').onclick = openModTeams;
 $('browseVanillaTeams').onclick = openModTeams;
 $('modTeamsDialog').addEventListener('close', () => {
+  pickModMatchTeam = null;
   modCrestObserver.disconnect();
   visibleModBadges.clear();
   modCrestsId = '';
@@ -1822,6 +1913,21 @@ function render(s) {
     $('tpRoster').hidden = !teamBrowser;
     $('p-matches').classList.toggle('mod-active', modded);
     $('gModNotice').hidden = !modded;
+    if (p2pProfileId !== s.modProfiles.selected || p2pProfilePath !== profile ||
+        p2pProfileVersion !== (selectedMod?.version || '')) {
+      p2pProfileId = s.modProfiles.selected;
+      p2pProfilePath = profile;
+      p2pProfileVersion = selectedMod?.version || '';
+      p2pTeam = worldTourMatchTeam;
+      directTeam = null;
+      p2pState = {};
+      p2pAvailable = null;
+      p2pError = '';
+      if (p2pSelected) { closePassword(); renderP2pMatches(); pollP2p(); }
+    }
+    $('gP2pProfile').textContent = p2pProfileVersion ? profileName + ' · ' + p2pProfileVersion : profileName;
+    updateDirectProfiles(installedMods, s.modProfiles.selected);
+    renderDirectMatchup();
     modCards.forEach(card => {
       const selected = card === selectedCard;
       card.closest('.mod-tile').hidden = card.dataset.mod !== 'vanilla' && !installedMods.some(mod => mod.id === card.dataset.mod);
@@ -1893,11 +1999,14 @@ const COL = ['#e0663a', '#5b6bd6', '#b0457a', '#3a9e7a', '#c58a2a', '#6d5bd0', '
 const avatar = (n, st) => '<div class="pav ' + (st || '') + '" style="background:' + COL[[...n].reduce((a, c) => a + c.charCodeAt(0), 0) % COL.length] + '">' + esc((n || '?')[0].toUpperCase()) + '</div>';
 const socialOpen = () => ['p-social', 'p-matches', 'p-home'].some(id => $(id).classList.contains('on'));
 function pollSocial() { send({cmd: 'social', channel, since: lastId[channel] || 0}); }
-setInterval(() => { if (socialOpen()) pollSocial(); else send({cmd: 'social', channel: '', since: 0}); }, socialOpen() ? 3000 : 3000);
+setInterval(() => {
+  if (socialOpen()) pollSocial(); else send({cmd: 'social', channel: '', since: 0});
+  pollP2p();
+}, 3000);
 // Messages that arrived while the page was hidden could not scroll it: open Social at the newest one.
 document.querySelector('[data-p=p-social]').addEventListener('click', () => { $('msgs').scrollTop = $('msgs').scrollHeight; setTimeout(pollSocial, 50); });
-document.querySelector('[data-p=p-matches]').addEventListener('click', () => { setTimeout(pollSocial, 50);
-  requestAnimationFrame(() => { const t = document.querySelector('.spic.on'); if (t) $('gPics').scrollLeft = t.offsetLeft - $('gPics').offsetLeft - 16; }); });
+document.querySelector('[data-p=p-matches]').addEventListener('click', () => { setTimeout(pollSocial, 50); setTimeout(pollP2p, 50);
+  requestAnimationFrame(() => { const t = $('gPics').querySelector('.spic.on'); if (t) $('gPics').scrollLeft = t.offsetLeft - $('gPics').offsetLeft - 16; }); });
 document.querySelectorAll('.ptab').forEach(t => t.onclick = () => { document.querySelectorAll('.ptab').forEach(x => x.classList.toggle('on', x === t));
   document.querySelectorAll('.plist').forEach(l => l.style.display = l.id === t.dataset.t ? 'flex' : 'none'); });
 // Online / Away, picked in the profile card: kept on this PC and sent again when the server shows otherwise (a
@@ -1992,7 +2101,10 @@ $('teamPick').onkeydown = e => {
   else if (e.key === 'Enter' && e.target.closest('.tpt,#tpSearch')) { e.preventDefault(); closeTeamPicker(true); }
 };
 $('teamPick').onclick = e => { if (e.target === $('teamPick')) closeTeamPicker(false); };
-$('gTeamBtn').onclick = () => openTeamPicker({join: false, run: () => {}}, 'Pick your team', 'Choose the team you will play your next match with.');
+$('gTeamBtn').onclick = () => {
+  if (p2pSelected) { pickP2pTeam(team => { p2pTeam = team; showP2pTeam(); }); return; }
+  openTeamPicker({join: false, run: () => {}}, 'Pick your team', 'Choose the team you will play your next match with.');
+};
 $('donate').onclick = () => send({cmd: 'donate'});
 $('donateSwitcher').onclick = () => send({cmd: 'donateSwitcher'});
 // Stadium strip: photos made from the player's own game files on the first PLAY (a tile without one shows the name).
@@ -2002,11 +2114,18 @@ let inviteTarget = null;
 const hasActiveMod = () => $('p-matches').classList.contains('mod-active');
 function startInvite(name) {
   if (hasActiveMod()) { goPage('p-matches'); return; }
+  if (matchSection !== 'official') selectMatchSection('official');
   inviteTarget = name; goPage('p-matches');
   $('gInvText').textContent = 'Inviting ' + name + ': pick the mode, stadium and team'; $('gInviting').hidden = false; $('gPostBtn').textContent = 'Create and invite';
 }
 function endInvite() { inviteTarget = null; $('gInviting').hidden = true; $('gPostBtn').textContent = 'Post match'; }
 const postMatch = () => {
+  if (p2pSelected) {
+    if (!p2pAvailable || p2pBusy) return;
+    sendP2pAction('create', {title: $('gTitle').value, mode: $('gMode').value,
+      stadium: Number($('gStadium').value), team: p2pTeam.id, teamName: p2pTeam.name, password: $('gPass').value.trim()});
+    return;
+  }
   if (hasActiveMod()) return;
   const typed = $('gPass').value.trim();
   if (inviteTarget) { pendingInvite = inviteTarget; invited.add(inviteTarget); }
@@ -2015,12 +2134,12 @@ const postMatch = () => {
   $('gTitle').value = ''; $('gPass').value = ''; endInvite();
 };
 $('gInvCancel').onclick = endInvite;
-const pickStadium = id => { $('gStadium').value = id; document.querySelectorAll('.spic').forEach(t => { const on = t.dataset.id === String(id); t.classList.toggle('on', on); t.setAttribute('aria-checked', on); t.tabIndex = on ? 0 : -1; }); };
+const pickStadium = id => { $('gStadium').value = id; $('gPics').querySelectorAll('.spic').forEach(t => { const on = t.dataset.id === String(id); t.classList.toggle('on', on); t.setAttribute('aria-checked', on); t.tabIndex = on ? 0 : -1; }); };
 $('gPostBtn').onclick = () => postMatch();
 $('gPics').innerHTML = Object.entries(STADIUMS).map(([id, n]) => '<div class="spic" role="radio" data-id="' + id + '" title="' + esc(n) + '"><img alt="" decoding="async" src="https://restreet.thumbs/' + id + '.png" onerror="if(this.dataset.r)this.remove();else{this.dataset.r=1;setTimeout(()=>this.src=this.src+\'?r\',15000)}"><span>' + esc(n) + '</span><button type="button" class="splay">' + ICO.play + '<span>Post match</span></button></div>').join('');
 $('gPics').onclick = e => { if (e.target.closest('.splay')) return postMatch(); const t = e.target.closest('.spic'); if (t) pickStadium(t.dataset.id); };
 $('gPics').onkeydown = e => {
-  const tiles = [...document.querySelectorAll('.spic')], i = tiles.findIndex(t => t.classList.contains('on'));
+  const tiles = [...$('gPics').querySelectorAll('.spic')], i = tiles.findIndex(t => t.classList.contains('on'));
   const step = {ArrowRight: 1, ArrowLeft: -1}[e.key];
   if (step) { e.preventDefault(); const t = tiles[Math.max(0, Math.min(tiles.length - 1, i + step))]; pickStadium(t.dataset.id); t.focus(); t.scrollIntoView({block: 'nearest', inline: 'nearest'}); }
   else if ((e.key === 'Enter' || e.key === ' ') && e.target.classList.contains('spic')) { e.preventDefault(); postMatch(); }
@@ -2038,16 +2157,17 @@ loadNames(true);
 // One click handler on the panel: the list below is rebuilt by the 3 s refresh, the panel itself never is.
 // Private match: the password first, in its own window, then the team.
 // The server checks the password first (action 'check'), so a wrong one never reaches the team picker.
-let paNext = null, paRoom = 0, paWait = null;
-function askPassword(host, room, next) {
-  paNext = next; paRoom = room; paWait = null; $('paGo').disabled = false;
+let paNext = null, paRoom = 0, paWait = null, paP2p = false;
+function askPassword(host, room, next, p2p = false) {
+  paP2p = p2p; paNext = next; paRoom = room; paWait = null; $('paGo').disabled = false;
   $('paText').textContent = 'Enter the password for ' + host + "'s match."; $('paText').classList.remove('bad'); $('paInput').value = '';
   $('passAsk').classList.remove('gone'); setTimeout(() => $('paInput').focus(), 30);
 }
 const closePassword = () => { $('passAsk').classList.add('gone'); paNext = null; paWait = null; };
 $('paForm').onsubmit = e => { e.preventDefault(); const v = $('paInput').value.trim(); if (!v || paWait) return $('paInput').focus();
   paWait = {room: paRoom, v}; $('paGo').disabled = true; $('paText').textContent = 'Checking…'; $('paText').classList.remove('bad');
-  send({cmd: 'room', action: 'check', room: paRoom, password: v, channel}); };
+  if (paP2p) sendP2pAction('check', {room: paRoom, password: v});
+  else send({cmd: 'room', action: 'check', room: paRoom, password: v, channel}); };
 $('paCancel').onclick = closePassword;
 $('passAsk').onkeydown = e => { if (e.key === 'Escape') { e.preventDefault(); closePassword(); } };
 $('passAsk').onclick = e => { if (e.target === $('passAsk')) closePassword(); };
@@ -2076,28 +2196,32 @@ function roomSteps(room, me) {
   return (gameIsRunning ? 'Your game is restarting so it can open the match by itself. ' : '') +
     'ReStreet is opening straight into your ' + (MODE[room.mode] || room.mode) + ' match lobby.';
 }
+function matchTicket(r, stub, head, p2p = false) {
+    const t = r.teams || {}, others = r.players.filter(p => p !== r.host), full = r.players.length >= r.seats;
+    const label = name => p2p ? r.teamNames[name] : teamLabel(t[name]);
+    const badge = name => p2p && r.profile.id !== 'vanilla'
+      ? matchTeamBadge(t[name], label(name)) : crest(t[name] || 0);
+    const profile = p2p ? ' · ' + esc(r.profile.name + (r.profile.id === 'vanilla' ? '' : ' ' + r.profile.version)) : '';
+    return '<div class="tk' + (full && !head ? ' full' : '') + (head ? ' mine' : '') + '"><div class="ph" style="background-image:url(https://restreet.thumbs/' + Number(r.stadium) + '.png)"><span>' + esc(r.stadium_name || STADIUMS[r.stadium] || '') + '</span></div>' +
+      '<div class="bd">' + (head ? '<span class="hd">' + head + '</span>' : '') + '<span class="nm">' + esc(r.name) + '</span>' + (head ? '' : '<span class="hd">' + (r.private ? '<span class="lock">' + ICO.lock + 'Private</span> · ' : '') + esc(MODE[r.mode] || r.mode) + ' · ' + esc(r.host) + profile + '</span>') +
+      '<div class="vs">' + badge(r.host) + '<span>' + esc(label(r.host)) + '</span><i>vs</i>' +
+      (others.length ? badge(others[0]) + '<span>' + esc(label(others[0])) + '</span>' : '<span class="q">?</span>') + '</div></div>' +
+      '<div class="st"><span class="lbl">SEATS</span><span class="n">' + r.players.length + '/' + r.seats + '</span>' + stub + '</div>' + (full && !head ? '<span class="stamp">FULL</span>' : '') + '</div>';
+}
 function renderGames(d) {
   const me = (d.me || '').toLowerCase(), mine = d.myRoom;
   const rooms = (d.rooms || []).filter(r => !mine || r.id !== mine.id);
   myRoomNow = mine || null;
   canInvite = !mine ? [] : mine.players.length < mine.seats ? mine.players.map(p => p.toLowerCase()) : null;
   if (mine && pendingInvite) { send({cmd: 'room', action: 'invite', other: pendingInvite, channel}); pendingInvite = null; }
-  const ticket = (r, stub, head) => {
-    const t = r.teams || {}, others = r.players.filter(p => p !== r.host), full = r.players.length >= r.seats;
-    return '<div class="tk' + (full && !head ? ' full' : '') + (head ? ' mine' : '') + '"><div class="ph" style="background-image:url(https://restreet.thumbs/' + Number(r.stadium) + '.png)"><span>' + esc(r.stadium_name) + '</span></div>' +
-      '<div class="bd">' + (head ? '<span class="hd">' + head + '</span>' : '') + '<span class="nm">' + esc(r.name) + '</span>' + (head ? '' : '<span class="hd">' + (r.private ? '<span class="lock">' + ICO.lock + 'Private</span> · ' : '') + esc(MODE[r.mode] || r.mode) + ' · ' + esc(r.host) + '</span>') +
-      '<div class="vs">' + crest(t[r.host] || 0) + '<span>' + esc(teamLabel(t[r.host])) + '</span><i>vs</i>' +
-      (others.length ? crest(t[others[0]] || 0) + '<span>' + esc(teamLabel(t[others[0]])) + '</span>' : '<span class="q">?</span>') + '</div></div>' +
-      '<div class="st"><span class="lbl">SEATS</span><span class="n">' + r.players.length + '/' + r.seats + '</span>' + stub + '</div>' + (full && !head ? '<span class="stamp">FULL</span>' : '') + '</div>';
-  };
   const joinBtn = r => r.players.length < r.seats && !mine ? '<button type="button" class="tbtn" data-join="' + r.id + '"' + (r.private ? ' data-private="1"' : '') + ' data-host="' + esc(r.host) + '" data-hostteam="' + esc(teamLabel((r.teams || {})[r.host])) + '">Join</button>'
     : '<button type="button" class="tbtn" disabled>' + (r.players.length >= r.seats ? 'Full' : 'Join') + '</button>';
-  const listHtml = rooms.map(r => ticket(r, joinBtn(r))).join('') ||
+  const listHtml = rooms.map(r => matchTicket(r, joinBtn(r))).join('') ||
     '<div class="empty">No open matches right now. Post one and anyone on your server can join.</div>';
-  const mineHtml = mine ? ticket(mine, '<button type="button" class="tbtn out" id="gLeave">Leave</button>',
+  const mineHtml = mine ? matchTicket(mine, '<button type="button" class="tbtn out" id="gLeave">Leave</button>',
       '<b>' + (mine.players.length < mine.seats ? 'Your match · waiting for a player' : 'Game ready') + '</b>') +
     (mine.players.length >= mine.seats ? '<p class="seek">' + esc(roomSteps(mine, me)) + '</p>' : '') : '';
-  const homeHtml = rooms.slice(0, 3).map(r => ticket(r, joinBtn(r))).join('') ||
+  const homeHtml = rooms.slice(0, 3).map(r => matchTicket(r, joinBtn(r))).join('') ||
     '<div class="empty">No open matches right now. Post one and anyone on your server can join.</div>';
   if ($('hList').dataset.html !== homeHtml) { $('hList').dataset.html = homeHtml; $('hList').innerHTML = homeHtml; }
   // The room just filled up: tell both players, once per room, wherever they are in the launcher.
@@ -2110,13 +2234,265 @@ function renderGames(d) {
     $('roomReady').classList.remove('gone');
   }
   if (!mine || mine.players.length < mine.seats || mine.joined) { $('roomReady').classList.add('gone'); if (!mine) readyShown = 0; }
-  if (listHtml + mineHtml !== gamesHtml) { gamesHtml = listHtml + mineHtml; $('gList').innerHTML = listHtml; $('gMine').innerHTML = mineHtml; }
-  $('gPrint').style.display = mine ? 'none' : '';
+  if (!p2pSelected) {
+    if (listHtml + mineHtml !== gamesHtml) { gamesHtml = listHtml + mineHtml; $('gList').innerHTML = listHtml; $('gMine').innerHTML = mineHtml; }
+    $('gPrint').style.display = mine ? 'none' : '';
+  }
   const open = rooms.filter(r => r.players.length < r.seats).length;
   $('matchBadge').style.display = open && !mine ? '' : 'none'; $('matchBadge').textContent = open;
   const sm = Object.entries(d.searchingModes || {});
   $('seek').innerHTML = sm.length ? sm.map(([m, n]) => '<b>' + n + '</b> ' + esc(m)).join(' · ') + '<br>Search the same mode in the game (Xbox LIVE) to be paired with them.' : 'Nobody is searching in the game right now.';
 }
+
+const worldTourMatchTeam = {id: 0, name: 'My World Tour team'};
+let matchSection = 'official';
+let p2pSelected = false, p2pAvailable = null, p2pBusy = false;
+let p2pProfileId = 'vanilla', p2pProfilePath = '', p2pProfileVersion = '';
+let p2pTeam = worldTourMatchTeam, p2pState = {}, p2pError = '';
+
+function matchTeamBadge(id, name) {
+  if (!id) return crest(0);
+  const initials = String(name || '?').trim().split(/\s+/).slice(0, 2).map(part => part[0] || '').join('').toUpperCase();
+  return '<span class="crest ph" aria-hidden="true">' + esc(initials) + '</span>';
+}
+
+function showP2pTeam() {
+  $('gTeamBtn').innerHTML = (hasActiveMod() ? matchTeamBadge(p2pTeam.id, p2pTeam.name) : crest(p2pTeam.id)) +
+    '<span class="tn"><small>YOUR TEAM</small><span>' + esc(p2pTeam.name) + '</span></span><span class="chg">Change</span>';
+}
+
+function pickP2pTeam(pick, join = false) {
+  if (hasActiveMod()) { openModTeams(pick); return; }
+  openTeamPicker({join, pick: p2pTeam.id, store: () => {}, run: id => pick({id, name: id ? TEAM_NAME[id] : worldTourMatchTeam.name})},
+    'Pick your team', 'Choose the team you will play with.');
+}
+
+function selectMatchSection(section) {
+  if (section === matchSection) return;
+  closePassword();
+  endInvite();
+  matchSection = section;
+  const p2p = p2pSelected = section === 'p2p', competitive = section === 'competitive';
+  $('p-matches').classList.toggle('p2p-active', p2p);
+  $('gOfficialTab').setAttribute('aria-pressed', String(section === 'official'));
+  $('gP2pTab').setAttribute('aria-pressed', String(p2p));
+  $('gCompTab').setAttribute('aria-pressed', String(competitive));
+  $('gRoomsPane').hidden = competitive;
+  $('p-comp').hidden = !competitive;
+  $('gP2pProfile').hidden = !p2p;
+  $('p2pDirect').hidden = !p2p;
+  $('gLocalLoading').hidden = true;
+  $('gTitle').value = ''; $('gPass').value = '';
+  $('gPostBtn').disabled = false;
+  $('gNote').textContent = '';
+  $('gNote').classList.remove('match-info');
+  gamesHtml = '';
+  delete $('gMine').dataset.p2pMarkup; delete $('gList').dataset.p2pMarkup;
+  if (competitive) {
+    refreshCompetitivePanel();
+  } else if (p2p) {
+    showP2pTeam();
+    renderDirectMatchup();
+    requestAnimationFrame(() => { const card = $('p2pPics').querySelector('.spic.on'); if (card) $('p2pPics').scrollLeft = card.offsetLeft - $('p2pPics').offsetLeft; });
+    send({cmd: 'p2pDirect', action: 'info'});
+    renderP2pMatches();
+    pollP2p();
+  } else {
+    showMyTeam();
+    renderGames(social);
+    pollSocial();
+  }
+}
+
+function pollP2p() {
+  if (p2pBusy || !p2pState.myRoom && !(p2pSelected && $('p-matches').classList.contains('on'))) return;
+  send({cmd: 'p2pRoom', action: 'list'});
+}
+
+function sendP2pAction(action, values = {}) {
+  if (p2pBusy) return;
+  p2pBusy = true;
+  p2pError = '';
+  if (p2pSelected) renderP2pMatches();
+  send({cmd: 'p2pRoom', action, ...values});
+}
+
+function renderP2pMatches() {
+  const mine = p2pState.myRoom;
+  $('gPrint').style.display = p2pAvailable && !mine ? '' : 'none';
+  $('gPostBtn').disabled = p2pBusy;
+  const full = mine && mine.players.length >= mine.seats;
+  const local = mine?.localGame;
+  const disabled = p2pBusy ? ' disabled' : '';
+  const play = local?.canStart ? '<button type="button" class="tbtn" data-p2p-start' + disabled + '>Play locally</button>' : '';
+  const leave = '<button type="button" class="tbtn out" data-p2p-leave' + disabled + '>Leave</button>';
+  const heading = !full ? 'Your P2P match · waiting for a player' :
+    local ? 'Local playtest room' : 'Room full · game connection pending';
+  const localNote = {
+    starting: 'Starting both test clients on this PC.',
+    running: 'Choose Kick-Off in each game.',
+    stopping: 'Closing the local test.',
+    closed: 'The local test is closed.',
+    failed: 'The local test could not complete. Check the room service log.',
+  }[local?.status];
+  $('gLocalLoading').hidden = local?.status !== 'starting';
+  setP2pMarkup('gMine', mine ? matchTicket(mine, play + leave, heading, true) : '');
+  $('gNote').classList.toggle('match-info', !p2pError && !!localNote);
+  $('gNote').textContent = p2pError || localNote || (full && !local
+    ? 'Launching games from P2P rooms is still in development.' : '');
+  const list = (p2pState.rooms || []).filter(r => r.players.length < r.seats);
+  setP2pMarkup('gList', list.map(room => matchTicket(room, '<button type="button" class="tbtn" data-p2p-join="' +
+    Number(room.id) + '"' + (mine || p2pBusy ? ' disabled' : '') + '>Join</button>', '', true)).join('') ||
+    '<div class="empty">' + (p2pAvailable ? 'No open P2P matches for this profile.' :
+      p2pAvailable === null ? 'Loading P2P rooms…' : 'P2P matches are unavailable.') + '</div>');
+}
+
+function setP2pMarkup(id, value) {
+  const panel = $(id);
+  if (panel.dataset.p2pMarkup === value) return;
+  panel.dataset.p2pMarkup = value;
+  panel.innerHTML = value;
+}
+
+function receiveP2pRooms(message) {
+  if (message.action !== 'list') p2pBusy = false;
+  if (message.profile?.Id && message.profile.Id !== p2pProfileId) return;
+  p2pAvailable = message.available;
+  if (message.data) p2pState = message.data;
+  if (!p2pAvailable) p2pState = {};
+  if (message.error || message.action !== 'list') p2pError = message.error || '';
+  if (message.action === 'list' && message.data && !p2pBusy && p2pError === 'P2P room service not reachable.') p2pError = '';
+  if (paP2p && paWait && message.action === 'check') {
+    if (message.error) {
+      paWait = null; $('paGo').disabled = false; $('paText').textContent = message.error;
+      $('paText').classList.add('bad'); $('paInput').select();
+    } else {
+      const next = paNext, password = paWait.v;
+      closePassword();
+      next(password);
+    }
+  }
+  if (message.action === 'create' && !message.error && p2pSelected) {
+    $('gTitle').value = ''; $('gPass').value = '';
+  }
+  if (p2pSelected) renderP2pMatches();
+}
+
+let directState = {active:false, available:false};
+let directTeam = null, directStadium = 1047, directProfileChanging = false, directCrestRequest = '';
+const directClubCrests={};
+function receiveP2pClubCrest(message){directClubCrests[message.profile+'|'+message.id]=message.png;renderDirectMatchup();}
+function updateDirectProfiles(mods, selected) {
+  const profiles = [{id:'vanilla',name:'Vanilla'}].concat(mods.filter(m => !m.manual && ((m.id.toLowerCase().includes('mod_fifa_street_2026') && m.version === '1.0.2') || (m.id.toLowerCase().includes('fifa_street_classic') && m.version === '0.1.0'))).map(m => ({id:m.id,name:m.name.replaceAll('_',' ')+' · '+m.version})));
+  const select = $('p2pProfileSelect'), key = JSON.stringify(profiles);
+  if (select.dataset.options !== key) {
+    select.dataset.options=key;
+    select.replaceChildren(...profiles.map(p => {const option=document.createElement('option');option.value=p.id;option.textContent=p.name;return option;}));
+  }
+  select.value=selected;
+  directProfileChanging=false;
+}
+function pickDirectStadium(id) {
+  if (directState.active || !STADIUMS[id]) return;
+  directStadium=Number(id);
+  for(const card of $('p2pPics').children) {
+    const selected=Number(card.dataset.id)===directStadium;
+    card.classList.toggle('on',selected);card.setAttribute('aria-checked',String(selected));
+  }
+}
+$('p2pPics').innerHTML=Object.entries(STADIUMS).map(([id,name])=>'<button type="button" class="spic" role="radio" data-id="'+id+'" title="'+esc(name)+'"><img alt="" decoding="async" src="https://restreet.thumbs/'+id+'.png" onerror="if(this.dataset.r)this.remove();else{this.dataset.r=1;setTimeout(()=>this.src=this.src+\'?r\',15000)}"><span>'+esc(name)+'</span></button>').join('');
+$('p2pPics').onclick=e=>{const card=e.target.closest('.spic');if(card)pickDirectStadium(card.dataset.id);};
+$('p2pPics').addEventListener('wheel',e=>{if(Math.abs(e.deltaY)>Math.abs(e.deltaX)){e.preventDefault();$('p2pPics').scrollLeft+=e.deltaY;}},{passive:false});
+pickDirectStadium(1047);
+function renderDirectMatchup() {
+  const id = (p2pProfileId || '').toLowerCase();
+  const defaultTeam = id === 'vanilla' ? {id:1354,name:'Portugal'} :
+    id.includes('mod_fifa_street_2026') && p2pProfileVersion === '1.0.2' ? {id:111144,name:'FC Barcelona 26'} :
+    id.includes('fifa_street_classic') && p2pProfileVersion === '0.1.0' ? {id:1853,name:'FC Porto'} : null;
+  if (!directTeam && defaultTeam) directTeam=defaultTeam;
+  const wt=$('p2pWorldTour').checked;
+  const team=wt ? worldTourMatchTeam : directTeam;
+  const key=p2pProfileId+'|'+(team?.id||0);
+  if(p2pSelected && team?.id && id!=='vanilla' && !Object.hasOwn(directClubCrests,key) && directCrestRequest!==key){directCrestRequest=key;send({cmd:'p2pClubCrest',team:team.id});}
+  const png=directClubCrests[key];
+  $('p2pTeamButton').innerHTML=(team ? (id==='vanilla' ? crest(team.id) : png ? '<span class="crest"><img alt="" src="data:image/png;base64,'+png+'"></span>' : matchTeamBadge(team.id,team.name)) : '')+
+    '<span class="tn"><span>'+esc(team?.name||'Pick your team')+'</span></span><span class="chg">Change</span>';
+  $('p2pMatchup').textContent = defaultTeam ? (wt ? 'World Tour vs World Tour' : 'Each player chooses their own team.') : 'Select a supported profile in Mods.';
+  const ready = directState.available && !directState.active && !directProfileChanging && !!defaultTeam && !!team;
+  $('p2pTeamButton').disabled=directState.active || directProfileChanging || !defaultTeam;
+  $('p2pProfileSelect').disabled=directState.active;
+  $('p2pMode').disabled=directState.active;
+  $('p2pViewTeams').disabled=directState.active || !defaultTeam;
+  for(const card of $('p2pPics').children)card.disabled=directState.active;
+  $('p2pHost').disabled = !ready || !$('p2pBind').value;
+  $('p2pJoin').disabled = !ready || !$('p2pGuestInvite').value.trim();
+}
+function receiveP2pDirect(message) {
+  directState = message;
+  if (message.interfaces) {
+    const previous = $('p2pBind').value;
+    $('p2pBind').replaceChildren();
+    for (const nic of message.interfaces) {
+      const option = document.createElement('option');
+      option.value = nic.ip; option.textContent = nic.name + ' | ' + nic.ip;
+      $('p2pBind').append(option);
+    }
+    if ([...$('p2pBind').options].some(o => o.value === previous)) $('p2pBind').value = previous;
+  }
+  for (const id of ['p2pBind','p2pAdvertise','p2pPort','p2pWorldTour','p2pGuestInvite']) $(id).disabled = message.active;
+  $('p2pHostInvite').value = message.invite || '';
+  $('p2pCopy').disabled = !message.active || !message.invite;
+  $('p2pStop').disabled = !message.active || message.stopping;
+  $('p2pTestLog').disabled = !message.hasTestLog;
+  $('p2pGameLog').disabled = !message.hasGameLog;
+  $('p2pLogFolder').disabled = !message.logs;
+  $('p2pLogPath').hidden = !message.logs;
+  $('p2pLogPath').textContent = message.logs || '';
+  $('p2pDirectStatus').textContent = message.status || (message.available ? '' : 'The private match helper is missing.');
+  $('p2pDirectStatus').classList.toggle('match-info', !message.error);
+  renderDirectMatchup();
+}
+function startP2pDirect(role) {
+  if (directState.active || directProfileChanging || (role==='host' ? $('p2pHost').disabled : $('p2pJoin').disabled)) return;
+  directState.active = true;
+  renderDirectMatchup();
+  send({cmd:'p2pDirect', action:role, worldTour:$('p2pWorldTour').checked, team:directTeam?.id||0, mode:$('p2pMode').value, stadium:directStadium, bind:$('p2pBind').value,
+    advertise:$('p2pAdvertise').value, port:Number($('p2pPort').value), invite:$('p2pGuestInvite').value.trim()});
+}
+$('p2pProfileSelect').onchange=()=>{directProfileChanging=true;renderDirectMatchup();send({cmd:'selectModProfile',value:$('p2pProfileSelect').value});};
+$('p2pTeamButton').onclick=()=>{
+  const pick=team=>{if(!team.id){$('p2pWorldTour').checked=true;}else{directTeam=team;$('p2pWorldTour').checked=false;}renderDirectMatchup();};
+  if(hasActiveMod())openModTeams(pick);
+  else openTeamPicker({pick:directTeam?.id||1354,store:()=>{},run:id=>pick({id,name:id?TEAM_NAME[id]:worldTourMatchTeam.name})},'Pick your team','Choose the team you will play with.');
+};
+$('p2pViewTeams').onclick=()=>openModTeams();
+$('p2pWorldTour').onchange = renderDirectMatchup;
+$('p2pBind').onchange = renderDirectMatchup;
+$('p2pGuestInvite').oninput = renderDirectMatchup;
+$('p2pHost').onclick = () => startP2pDirect('host');
+$('p2pJoin').onclick = () => startP2pDirect('guest');
+for (const [id, action] of [['p2pCopy','copy'],['p2pStop','stop'],['p2pTestLog','testLog'],['p2pGameLog','gameLog'],['p2pLogFolder','logFolder']])
+  $(id).onclick = () => send({cmd:'p2pDirect',action});
+setInterval(() => { if (p2pSelected && directState.active) send({cmd:'p2pDirect',action:'info'}); }, 3000);
+$('gOfficialTab').onclick = () => selectMatchSection('official');
+$('gP2pTab').onclick = () => selectMatchSection('p2p');
+$('gCompTab').onclick = () => selectMatchSection('competitive');
+$('games').addEventListener('click', event => {
+  if (!p2pSelected || p2pBusy) return;
+  if (event.target.closest('[data-p2p-start]')) {
+    if (p2pState.myRoom?.localGame?.canStart) sendP2pAction('start', {room: p2pState.myRoom.id});
+    return;
+  }
+  if (event.target.closest('[data-p2p-leave]')) { sendP2pAction('leave'); return; }
+  const button = event.target.closest('[data-p2p-join]');
+  if (!button) return;
+  const room = (p2pState.rooms || []).find(item => item.id === Number(button.dataset.p2pJoin));
+  if (!room) return;
+  const chooseTeam = password => pickP2pTeam(team =>
+    sendP2pAction('join', {room: room.id, password, team: team.id, teamName: team.name}), true);
+  if (room.private) askPassword(room.host, room.id, chooseTeam, true); else chooseTeam('');
+});
+
 function renderSocial(d) {
   social = Object.assign(social, d);
   if (d.rooms !== undefined || d.myRoom !== undefined) renderGames(d);
@@ -2196,10 +2572,10 @@ function renderSocial(d) {
     seen[channel] = lastId[channel] || 0; localStorage.setItem('rs_seen', JSON.stringify(seen));
   }
   // The answer to a password check: accepted -> the team picker, refused -> say why in the password window and stay there.
-  if (paWait && d.passOk === paWait.room) { const next = paNext, v = paWait.v; closePassword(); next(v); }
-  else if (paWait && d.error) { paWait = null; $('paGo').disabled = false; $('paText').textContent = d.error; $('paText').classList.add('bad'); $('paInput').select(); }
+  if (paWait && !paP2p && d.passOk === paWait.room) { const next = paNext, v = paWait.v; closePassword(); next(v); }
+  else if (paWait && !paP2p && d.error) { paWait = null; $('paGo').disabled = false; $('paText').textContent = d.error; $('paText').classList.add('bad'); $('paInput').select(); }
   // A refused join or post (wrong password, full, closed): say it on the Matches page and give the Join buttons back.
-  if (d.error) { $('gNote').textContent = d.error; gamesHtml = ''; $('hList').dataset.html = ''; clearTimeout(window.gNoteTimer); window.gNoteTimer = setTimeout(() => { $('gNote').textContent = ''; }, 8000); }
+  if (d.error && !p2pSelected) { $('gNote').textContent = d.error; gamesHtml = ''; $('hList').dataset.html = ''; clearTimeout(window.gNoteTimer); window.gNoteTimer = setTimeout(() => { if (!p2pSelected) $('gNote').textContent = ''; }, 8000); }
   if (d.error) { $('chatNote').textContent = d.error; $('chatNote').style.color = '#f87171'; setTimeout(() => { $('chatNote').textContent = 'be nice, chat is moderated'; $('chatNote').style.color = ''; }, 5000); }
   if (d.chatOff) { $('chatNote').textContent = 'Chat is not available on this server yet'; }
   // unread private chats
@@ -2244,7 +2620,7 @@ const TIER = {unranked: 'Unranked', bronze: 'Bronze', silver: 'Silver', gold: 'G
 const ROMAN = ['', 'I', 'II', 'III'];
 let compMe = null, compAt = {table: 0, tournaments: 0};
 const compReady = new Set();
-const compOpen = () => $('p-comp').classList.contains('on');
+const compOpen = () => matchSection === 'competitive' && $('p-matches').classList.contains('on');
 const myName = () => ($('mename').textContent || '').trim();
 const tierText = r => TIER[r.tier] + (r.division ? ' ' + ROMAN[r.division] : '');
 // Rank badges: one SVG per tier (shape grows with the tier), metal gradients defined once in #tierDefs.
@@ -2346,7 +2722,7 @@ function renderRank(d) {
   $('cQueue').textContent = q ? 'Looking for an opponent… ' + Math.floor(q.waiting / 60) + ':' + String(q.waiting % 60).padStart(2, '0') : '';
   if (d.matched) compNote('Opponent found: ' + d.matched.players.find(n => !sameName(n, myName())) + '. ReStreet is opening the match.');
   const tm = d.tournament_match;
-  $('compBadge').style.display = tm ? '' : 'none';
+  $('compBadge').style.display = $('compNavBadge').style.display = tm ? '' : 'none';
   // The launcher's room flow starts the game for a tournament match room: tell the server (no-show rule).
   if (tm && tm.room && myRoomNow && myRoomNow.id === tm.room && !compReady.has(tm.tournament + tm.round)) {
     compReady.add(tm.tournament + tm.round); send({cmd: 'comp', action: 'ready', id: tm.tournament});
@@ -2426,8 +2802,14 @@ setInterval(() => {
     if (now - compAt.table > 30000) { compAt.table = now; send({cmd: 'comp', action: 'table'}); }
   }
 }, 3000);
-document.querySelector('[data-p=p-comp]').addEventListener('click', () => { compAt = {table: 0, tournaments: 0}; send({cmd: 'comp', action: 'me'}); });
-if (host) { host.addEventListener('message', e => !e.data ? 0 : e.data.type === 'social' ? renderSocial(e.data) : e.data.type === 'comp' ? renderComp(e.data) : e.data.type === 'saves' ? renderSaves(e.data) : e.data.type === 'key' ? renderKey(e.data) : e.data.type === 'onlineName' ? renderOnlineName(e.data) : e.data.type === 'perf' ? renderPerf(e.data) : e.data.type === 'perfHistory' ? renderHistory(e.data) : e.data.type === 'teamRoster' ? renderTeamRoster(e.data) : e.data.type === 'modUninstall' || e.data.type === 'modAction' ? renderModUninstall(e.data) : e.data.type === 'modTeams' || e.data.type === 'modTeamCrests' ? renderModCatalog(e.data) : String(e.data.type).startsWith('thunderstore') ? renderThunderstore(e.data) : String(e.data.type).startsWith('update') ? renderUpdate(e.data) : render(e.data)); send({cmd: 'state'}); }
+function refreshCompetitivePanel() {
+  compAt = {table: 0, tournaments: 0};
+  send({cmd: 'comp', action: 'me'});
+}
+document.querySelector('[data-p=p-matches]').addEventListener('click', () => {
+  if (compOpen()) refreshCompetitivePanel();
+});
+if (host) { host.addEventListener('message', e => !e.data ? 0 : e.data.type === 'social' ? renderSocial(e.data) : e.data.type === 'p2pRooms' ? receiveP2pRooms(e.data) : e.data.type === 'p2pDirect' ? receiveP2pDirect(e.data) : e.data.type === 'p2pClubCrest' ? receiveP2pClubCrest(e.data) : e.data.type === 'comp' ? renderComp(e.data) : e.data.type === 'saves' ? renderSaves(e.data) : e.data.type === 'key' ? renderKey(e.data) : e.data.type === 'onlineName' ? renderOnlineName(e.data) : e.data.type === 'perf' ? renderPerf(e.data) : e.data.type === 'perfHistory' ? renderHistory(e.data) : e.data.type === 'teamRoster' ? renderTeamRoster(e.data) : e.data.type === 'modUninstall' || e.data.type === 'modAction' ? renderModUninstall(e.data) : e.data.type === 'modTeams' || e.data.type === 'modTeamCrests' ? renderModCatalog(e.data) : String(e.data.type).startsWith('thunderstore') ? renderThunderstore(e.data) : String(e.data.type).startsWith('update') ? renderUpdate(e.data) : render(e.data)); send({cmd: 'state'}); }
 // Controller (Steam Deck, Xbox pad): D-pad / left stick move the focus to the nearest control on screen, A presses it,
 // B closes a list or dialog (else goes back to Home), LB / RB step through the pages. Only while a pad is connected.
 const PAD = {A: 0, B: 1, LB: 4, RB: 5, UP: 12, DOWN: 13, LEFT: 14, RIGHT: 15};

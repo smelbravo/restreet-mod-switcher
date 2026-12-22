@@ -10,6 +10,7 @@ internal static class Program
     {
         if (RecompSetup.IsPrepare(args)) return RecompSetup.Prepare(args);
         ApplicationConfiguration.Initialize();
+        if (!PrivateP2pPreview.Configure()) return 0;
         // --preview-lobby <png>: the lobby window with sample players and no server.
         if (args.Length >= 2 && args[0] == "--preview-lobby")
         {
