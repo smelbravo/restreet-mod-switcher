@@ -119,7 +119,7 @@ public partial class LauncherForm
 
     private void SelectModProfile(string? id)
     {
-        if (launchingGame || gameRunning || uninstallingMod || updating || AnyGameRunning()) return;
+        if (P2pDirectActive || launchingGame || gameRunning || uninstallingMod || updating || AnyGameRunning()) return;
         string? selected = id == "vanilla" ? id
             : InstalledMods().FirstOrDefault(mod => mod.Id.Equals(id, StringComparison.OrdinalIgnoreCase))?.Id;
         if (selected == null || selected == modProfile) return;

@@ -226,7 +226,7 @@ class WorldTourTests(unittest.TestCase):
         self.assertIn("ModProfiles", tour.profile_saves_root(install, mod).parts)
         self.assertNotEqual(tour.profile_saves_root(install, profile), tour.profile_saves_root(install, mod))
 class SessionTests(unittest.IsolatedAsyncioTestCase):
-    async def direct_exchange(self, local_ip, world_tour=False):
+    async def direct_exchange(self, local_ip, world_tour=False, dynamic=False):
         bind = ip_address(local_ip)
         family = socket.AF_INET6 if bind.version == 6 else socket.AF_INET
         with socket.socket(family) as sock:
@@ -318,6 +318,12 @@ class SessionTests(unittest.IsolatedAsyncioTestCase):
                 run = Path(directory)
                 args = SimpleNamespace(local=False, method="direct", bind=local_ip,
                                        advertise="", port=port)
+                if dynamic:
+                    args.dynamic_match=True
+                    args.team=241
+                    args.allowed_teams={241,243}
+                    args.mode="sixes"
+                    args.stadium=1051
                 if world_tour:
                     args.profile = Profile("vanilla", "", "Vanilla", run, (0, 0), "World Tour vs World Tour")
                 host = asyncio.create_task(tool.run_match("host", args, (), run, build))
@@ -333,12 +339,23 @@ class SessionTests(unittest.IsolatedAsyncioTestCase):
                     for secret, fingerprint, expected in (("bad", build, 401), (parsed.secret, "bad", 409)):
                         with self.assertRaises(InvalidStatus) as caught:
                             async with tool.connect(parsed.endpoint + "/game", ssl=parsed.tls, proxy=None,
-                                                    additional_headers=tool.invite_headers(secret, fingerprint)):
+                                                    additional_headers=tool.invite_headers(secret, fingerprint, tool.MATCH_PROTOCOL if dynamic else tool.PROTOCOL)):
                                 pass
                         self.assertEqual(caught.exception.response.status_code, expected)
-                    guest = tool.run_match("guest", SimpleNamespace(local=False, invite=invite), (), run, build)
+                    if dynamic:
+                        bad_headers=tool.invite_headers(parsed.secret, build, tool.MATCH_PROTOCOL)
+                        bad_headers["X-ReStreet-Team"]="999999"
+                        with self.assertRaises(InvalidStatus) as invalid_team:
+                            async with tool.connect(parsed.endpoint + "/game", ssl=parsed.tls, proxy=None,
+                                                    additional_headers=bad_headers):
+                                pass
+                        self.assertEqual(invalid_team.exception.response.status_code, 422)
+                    guest = tool.run_match("guest", SimpleNamespace(local=False, invite=invite, dynamic_match=dynamic, team=243), (), run, build)
                     await asyncio.wait_for(asyncio.gather(host, guest), 25)
                     self.assertEqual(passed, {0, 1, "TCP", "ping-0", "ping-1"})
+                    if dynamic:
+                        self.assertEqual(seed.call_args.args[0], "sixes")
+                        self.assertEqual(seed.call_args.kwargs, {"stadium":1051,"host_team":241,"guest_team":243})
                     if world_tour:
                         self.assertEqual(seed.call_args.kwargs["host_team"], 0)
                         self.assertEqual(seed.call_args.kwargs["guest_team"], 0)
@@ -353,6 +370,9 @@ class SessionTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_world_tour_direct(self):
         await self.direct_exchange("127.0.0.1", world_tour=True)
+
+    async def test_dynamic_match_selection(self):
+        await self.direct_exchange("127.0.0.1", dynamic=True)
 
     async def test_real_direct_ipv6(self):
         if not socket.has_ipv6:

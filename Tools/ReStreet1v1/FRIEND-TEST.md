@@ -42,3 +42,13 @@ A partir da raiz do repositório, com Python 3.11 ou superior:
 A consola aceita --profile-id vanilla, --profile-id inibagteam/mod_fifa_street_2026 ou --profile-id restreetmodswitcher/fifa_street_classic. Também aceita --method direct --bind IP --port 29817 --advertise IP para alojar com IP anunciado diferente; --method cloudflare --tunnel-timeout 75 --public-timeout 180 para configurar os timeouts. O convidado usa --invite com o convite completo. O cloudflared oficial é verificado pelo SHA-256 antes de ser executado: https://github.com/cloudflare/cloudflared/releases/tag/2026.12.0
 
 A tecnologia e o estado de validação estão descritos em MULTIPLAYER.md.
+
+## Preview integrada no Mod Switcher
+
+Na branch privada, abre Matches → P2P. O painel Radmin VPN permite criar, copiar e aceitar convites dentro do launcher, usar o perfil ativo, marcar World Tour e abrir os registos. A preview usa o protocolo 9. Cada jogador escolhe a própria equipa; o anfitrião escolhe o modo e estádio. O protocolo 8 da mini app continua disponível como teste independente. Os dois jogadores precisam do mesmo perfil, versão e dados, e, no World Tour, dos seus saves locais. Um convite privado funciona diretamente através do Radmin sem depender do serviço de salas públicas. O catálogo de partidas P2P continua dependente da configuração do serviço de salas.
+
+Para preparar a distribuição de teste, compila o launcher normalmente para uma pasta dedicada. Compila também o auxiliar de consola, com as dependências indicadas acima:
+
+    python -m PyInstaller --onedir --console --name restreet-session --distpath <pasta-temporaria> --workpath <pasta-de-build> --specpath <pasta-de-build> Tools/ReStreet1v1/launcher_session.py
+
+Copia a pasta de saída `restreet-session` completa para `P2P` dentro da pasta de saída do launcher, mantendo `restreet-session.exe` e `_internal` juntos. Inclui as licenças de Python, PyInstaller e das dependências. O launcher passa a instalação e perfil resolvidos, envia o pedido por stdin, recebe eventos JSON por stdout e encerra o auxiliar pela mesma ligação. A distribuição pública ainda necessita de incluir esse auxiliar no seu empacotamento e de validar a partida a partir da interface em dois computadores.

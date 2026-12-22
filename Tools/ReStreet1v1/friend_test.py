@@ -47,6 +47,9 @@ PING_PORT = 65520
 PING_KINDS = (b"FP", b"FQ")
 PING_SIZE = PACKET.size + 8
 PROTOCOL = "8"
+MATCH_PROTOCOL = "9"
+MATCH_MODES = ("fives", "sixes", "futsal")
+MATCH_STADIUMS = {1047, 1000, 1001, 1005, 1046, 1048, 1049, 1051, 1054, 1055, 1040, 1034, 1022, 1028, 1010, 1016, 1068}
 READY = "ready/" + PROTOCOL
 MAX_TUNNEL_ATTEMPTS = 3
 DIAGNOSTICS = logging.getLogger("restreet.playtest")
@@ -375,14 +378,14 @@ class NoRedirect(HTTPRedirectHandler):
         return None
 
 
-def health_request(url, secret, fingerprint, tls=None, direct=False):
+def health_request(url, secret, fingerprint, tls=None, direct=False, protocol=PROTOCOL):
     handlers = [NoRedirect()]
     if tls is not None:
         handlers.append(HTTPSHandler(context=tls))
     if direct:
         handlers.append(ProxyHandler({}))
     opener = build_opener(*handlers)
-    request = Request(url + "/health", headers=invite_headers(secret, fingerprint))
+    request = Request(url + "/health", headers=invite_headers(secret, fingerprint, protocol))
     with opener.open(request, timeout=5) as response:
         if response.status != 200 or response.read(64).strip() != b"ReStreet playtest ready":
             raise OSError("Resposta de saúde inválida.")
@@ -426,18 +429,18 @@ async def wait_for_edge(url, secret, fingerprint, timeout=180, process=None):
     raise OSError(f"Relay indisponível após {timeout} s: {last_error}.")
 
 
-async def verify_local(url, secret, fingerprint, tls=None):
+async def verify_local(url, secret, fingerprint, tls=None, protocol=PROTOCOL):
     user_event("A verificar servidor local…")
     try:
-        await asyncio.to_thread(health_request, url, secret, fingerprint, tls, True)
+        await asyncio.to_thread(health_request, url, secret, fingerprint, tls, True, protocol)
     except OSError as error:
         raise OSError(f"O servidor local não respondeu: {health_error(error)}") from None
     user_event("Servidor local disponível.")
 
 
-def invite_headers(secret, fingerprint):
+def invite_headers(secret, fingerprint, protocol=PROTOCOL):
     return {"Authorization": f"Bearer {secret}", "X-ReStreet-Build": fingerprint,
-            "X-ReStreet-Protocol": PROTOCOL}
+            "X-ReStreet-Protocol": protocol}
 
 
 @asynccontextmanager
@@ -495,12 +498,19 @@ async def host(args, stack, install, run, fingerprint):
     connected = asyncio.Event()
     disconnected = asyncio.Event()
     connections = asyncio.Semaphore(12)
+    dynamic = getattr(args, "dynamic_match", False)
+    protocol = MATCH_PROTOCOL if dynamic else PROTOCOL
+    if dynamic:
+        if args.mode not in MATCH_MODES or args.stadium not in MATCH_STADIUMS:
+            raise ValueError("Invalid match mode or stadium.")
+        if args.team not in args.allowed_teams:
+            raise ValueError("Your selected team is unavailable in this profile.")
 
     def authenticate(connection, request):
         auth = request.headers.get_all("Authorization")
         if len(auth) != 1 or not auth[0].isascii() or not secrets.compare_digest(auth[0], f"Bearer {secret}"):
             return connection.respond(HTTPStatus.UNAUTHORIZED, "Convite inválido.")
-        if request.headers.get_all("X-ReStreet-Protocol") != [PROTOCOL]:
+        if request.headers.get_all("X-ReStreet-Protocol") != [protocol]:
             return connection.respond(HTTPStatus.UPGRADE_REQUIRED, "Usem o mesmo ZIP de teste.")
         peer_build = request.headers.get_all("X-ReStreet-Build")
         if peer_build != [fingerprint]:
@@ -510,6 +520,11 @@ async def host(args, stack, install, run, fingerprint):
         name = request.path[1:]
         if name == "health":
             return connection.respond(HTTPStatus.OK, "ReStreet playtest ready")
+        if dynamic and name == "game":
+            selected = request.headers.get_all("X-ReStreet-Team")
+            if (len(selected) != 1 or not re.fullmatch(r"[0-9]{1,10}", selected[0]) or
+                    int(selected[0]) not in args.allowed_teams):
+                return connection.respond(HTTPStatus.UNPROCESSABLE_ENTITY, "Select a valid team in the same profile.")
         if name != "game" and name not in PORTS:
             return connection.respond(HTTPStatus.NOT_FOUND, "Caminho inválido.")
         if name != "game" and (not connected.is_set() or disconnected.is_set()):
@@ -521,9 +536,15 @@ async def host(args, stack, install, run, fingerprint):
             if connected.is_set():
                 await websocket.close(1008, "A sala já tem convidado")
                 return
+            if dynamic:
+                guest_team = int(websocket.request.headers["X-ReStreet-Team"])
+                probe.seed_test_room(args.mode, HOST, stadium=args.stadium,
+                                     host_team=args.team, guest_team=guest_team)
+                DIAGNOSTICS.info("Private match: mode=%s stadium=%s host_team=%s guest_team=%s",
+                                 args.mode, args.stadium, args.team, guest_team)
             connected.set()
             try:
-                await websocket.send(READY)
+                await websocket.send("ready/" + protocol)
                 await relay.exchange(websocket)
             except ConnectionClosed:
                 pass
@@ -545,9 +566,10 @@ async def host(args, stack, install, run, fingerprint):
     user_event("A iniciar servidor local…")
     room = probe.start_room_servers(stack, HOST,
         players_by_ip={HOST: probe.PLAYERS[0], SESSION: probe.PLAYERS[0], GUEST: probe.PLAYERS[1]},
-        fixture="fives", invite_test=True, game_ip=SESSION, guest_endpoint=(GUEST, SESSION, GUEST_PORT))
+        fixture=args.mode if dynamic else "fives", invite_test=True, game_ip=SESSION, guest_endpoint=(GUEST, SESSION, GUEST_PORT))
     teams = args.profile.teams if getattr(args, "profile", None) else VANILLA_TEAMS
-    probe.seed_test_room("fives", HOST, host_team=teams[0], guest_team=teams[1])
+    if not dynamic:
+        probe.seed_test_room("fives", HOST, host_team=teams[0], guest_team=teams[1])
     relay = await open_relay(0, HOST, stack, 1000 if args.local else 0)
     direct = not args.local and getattr(args, "method", "cloudflare") == "direct"
     bind, listen_port, tls, certificate = "127.0.0.1", 0, None, None
@@ -562,7 +584,7 @@ async def host(args, stack, install, run, fingerprint):
         connector_process = None
         if direct:
             local_url = f"https://{authority(local_ip, port)}"
-            await verify_local(local_url, secret, fingerprint, trusted_certificate(certificate))
+            await verify_local(local_url, secret, fingerprint, trusted_certificate(certificate), protocol)
             url = f"restreet://{authority(advertised, port)}"
             fragment = f"{secret}.{certificate}"
             user_event(f"Ligação direta disponível em {authority(advertised, port)}.")
@@ -599,7 +621,10 @@ async def host(args, stack, install, run, fingerprint):
 
 async def guest(args, stack, install, run, fingerprint):
     invitation = parse_invite(args.invite or input("Cola o convite privado: ").strip(), args.local)
-    headers = invite_headers(invitation.secret, fingerprint)
+    protocol = MATCH_PROTOCOL if getattr(args, "dynamic_match", False) else PROTOCOL
+    headers = invite_headers(invitation.secret, fingerprint, protocol)
+    if protocol == MATCH_PROTOCOL:
+        headers["X-ReStreet-Team"] = str(args.team)
     user_event("A ligar por IP direto…" if invitation.direct else "A ligar ao relay…")
 
     def dial(name):
@@ -621,7 +646,7 @@ async def guest(args, stack, install, run, fingerprint):
 
     relay = await open_relay(1, GUEST, stack, 1000 if args.local else 0)
     async with dial("game") as websocket, AsyncExitStack() as listeners:
-        if await asyncio.wait_for(websocket.recv(), 10) != READY:
+        if await asyncio.wait_for(websocket.recv(), 10) != "ready/" + protocol:
             raise ValueError("Peçam um convite criado com a mesma versão do ZIP de teste.")
         for name, port in PORTS.items():
             address, port = (SESSION, GUEST_PORT) if name == "session" else (GUEST, port)
@@ -696,6 +721,10 @@ async def start_session(role, args, folder, install, fingerprint):
             profile = replace(profile, teams=(0, 0), matchup="World Tour vs World Tour")
             DIAGNOSTICS.info("World Tour: save local selecionado (%s); será usada uma cópia.",
                              args.world_tour_save.file.name)
+        if getattr(args, "dynamic_match", False) and not getattr(args, "world_tour", False):
+            # The match configuration is negotiated after authentication. A team's
+            # selection is independent of the installed gameplay fingerprint.
+            profile = replace(profile, teams=(-1, -1), matchup="Selected teams")
         args.profile = profile
         user_event(f"A verificar os ficheiros de {profile.label}…")
         DIAGNOSTICS.info("Versão base: %s", fingerprint[:12])
@@ -707,7 +736,7 @@ async def start_session(role, args, folder, install, fingerprint):
                          profile.label, profile.id, profile.matchup, fingerprint[:12])
         user_event(f"{profile.label} · {profile.matchup}")
         DIAGNOSTICS.info("Ferramenta para 1v1, protocolo %s, papel=%s, jogo=%s",
-                         PROTOCOL, role, fingerprint[:12])
+                         MATCH_PROTOCOL if getattr(args, "dynamic_match", False) else PROTOCOL, role, fingerprint[:12])
         await asyncio.to_thread(probe.prepare_binaries, install[0], run / "Binaries",
                                 "A" if role == "host" else "B", source_bin=install[1])
         await run_match(role, args, install, run, fingerprint)
@@ -724,7 +753,8 @@ def error_message(error):
     if isinstance(error, InvalidHandshake):
         status = getattr(getattr(error, "response", None), "status_code", None)
         reason = {401: "Convite inválido.", 409: "Os dados de jogo são diferentes. Enviem os dois teste.log para comparar.",
-                  426: "Os dois PCs precisam do mesmo ZIP de teste."}
+                  426: "Os dois PCs precisam da mesma versão da ferramenta.",
+                  422: "Seleciona uma equipa válida no mesmo perfil do anfitrião."}
         return reason.get(status, "Não foi possível ligar. Pede um convite novo ao anfitrião.")
     if isinstance(error, ConnectionClosed):
         return "A ligação ao relay fechou. Cria ou pede um novo convite."

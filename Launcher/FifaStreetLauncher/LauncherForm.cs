@@ -1154,7 +1154,7 @@ displayModeBox.SelectedIndexChanged += (_, _) => { UpdateRefreshRates(); UpdateS
 
     private async void LaunchGame()
     {
-        if (launchingGame || gameRunning || OtherGameFromHere() is not null) {
+        if (P2pDirectActive || launchingGame || gameRunning || OtherGameFromHere() is not null) {
             ShowError("ReStreet is already running.");
             if (ManagedDirectPlay) Close();
             return;
@@ -1649,6 +1649,16 @@ startInfo.Environment["REX_DRAW_RESOLUTION_SCALE_Y"] =
 
     protected override void OnFormClosing(FormClosingEventArgs e)
     {
+        if (P2pDirectActive)
+        {
+            StopP2pDirect();
+            if (e.CloseReason == CloseReason.UserClosing)
+            {
+                p2pDirectClosing = true;
+                e.Cancel = true;
+                Hide();
+            }
+        }
         if (gameRunning && e.CloseReason == CloseReason.UserClosing) {
             // Keep the launcher alive to restore the display after the game exits.
             closeAfterGame = true;
