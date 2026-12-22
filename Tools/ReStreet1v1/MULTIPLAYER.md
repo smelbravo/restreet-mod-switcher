@@ -50,4 +50,6 @@ Na partida Classic, o Line-up final registado pelo jogo tinha Rui Patrício, Ric
 
 A v7 adiciona o modo World Tour vs World Tour com os dois IDs de equipa zero, assinatura de compatibilidade do perfil e modo, e cópia isolada do save Settings e do cabeçalho de cada jogador. Os conteúdos diferentes dos saves não impedem a autenticação. Foram verificadas a deteção e as cópias do save Vanilla do utilizador. A partida real World Tour com dois saves diferentes ainda precisa de ser testada.
 
+No primeiro teste World Tour v7, o convidado recebeu o primeiro datagrama antes de enviar o seu próprio handshake. O runtime registou 1.0.0.127:1000 como origem inicial e 127.0.0.1:1000 nos seguintes. Ambos repetiram os pacotes de negociação até o jogo indicar perda da ligação. A v8 retém os datagramas iniciais até saber o endereço esperado pelo socket nativo. A validação real World Tour permanece pendente.
+
 As partidas Vanilla e modded por Radmin satisfazem o requisito para integrar o transporte direto no launcher. Os restantes métodos e a negociação UDP entre redes continuam em validação.

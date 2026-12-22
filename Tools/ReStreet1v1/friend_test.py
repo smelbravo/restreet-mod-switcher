@@ -2,6 +2,7 @@
 
 import argparse
 import asyncio
+from collections import deque
 from contextlib import AsyncExitStack, ExitStack, asynccontextmanager, suppress
 from contextvars import ContextVar
 from dataclasses import replace
@@ -45,7 +46,7 @@ MAX_DATAGRAM = 8192
 PING_PORT = 65520
 PING_KINDS = (b"FP", b"FQ")
 PING_SIZE = PACKET.size + 8
-PROTOCOL = "7"
+PROTOCOL = "8"
 READY = "ready/" + PROTOCOL
 MAX_TUNNEL_ATTEMPTS = 3
 DIAGNOSTICS = logging.getLogger("restreet.playtest")
@@ -96,6 +97,9 @@ class Relay(asyncio.DatagramProtocol):
         self.peer = socket.inet_aton(PLAYERS[1 - player])
         self.local_ports = {}
         self.game_targets = {}
+        self.early_packets = deque(maxlen=96)
+        self.early_count = 0
+        self.early_dropped = 0
         self.outgoing = asyncio.Queue(96)
         self.received = False
         self.sent_count = 0
@@ -117,6 +121,8 @@ class Relay(asyncio.DatagramProtocol):
         DIAGNOSTICS.info("UDP: enviados=%s entregues=%s sem_porta=%s fila_cheia=%s",
                          self.sent_count, self.received_count,
                          self.unregistered_count, self.queue_full_count)
+        DIAGNOSTICS.info("UDP inicial: aguardaram_destino=%s descartados=%s pendentes=%s",
+                         self.early_count, self.early_dropped, len(self.early_packets))
         DIAGNOSTICS.info("Ping: enviados=%s entregues=%s respostas=%s",
                          self.ping_sent, self.ping_delivered, self.ping_replies)
 
@@ -153,6 +159,15 @@ class Relay(asyncio.DatagramProtocol):
             self.queue_full_count += 1
         else:
             self.sent_count += 1
+
+        # The first outgoing FS packet identifies the native address used for
+        # the peer. Deliver any earlier packets only after learning that address.
+        for _ in range(len(self.early_packets)):
+            pending_port, pending_packet = self.early_packets.popleft()
+            if pending_port == port:
+                self.deliver(pending_packet)
+            else:
+                self.early_packets.append((pending_port, pending_packet))
 
     def send_ping(self, data, address, kind, src, port, dest, dest_port):
         if len(data) != PING_SIZE or port != PING_PORT:
@@ -218,7 +233,18 @@ class Relay(asyncio.DatagramProtocol):
             self.unregistered_count += 1
             return
         # Present the sender as the peer address that this game socket expects.
-        game_source, expected_port = self.game_targets.get(local_port, (src, src_port))
+        target = self.game_targets.get(local_port)
+        if target is None:
+            # Socket registration may precede the first native send. An incoming
+            # packet with the relay alias can poison XNet's initial handshake.
+            if len(self.early_packets) == self.early_packets.maxlen:
+                self.early_dropped += 1
+            self.early_packets.append((local_port, data))
+            self.early_count += 1
+            if self.early_count == 1:
+                DIAGNOSTICS.info("Pacote UDP inicial a aguardar destino na porta %s", local_port)
+            return
+        game_source, expected_port = target
         if self.split_offset and expected_port == src_port + self.split_offset:
             src_port = expected_port
         packet = PACKET.pack(kind, game_source, src_port, dest, local_port) + data[PACKET.size:]

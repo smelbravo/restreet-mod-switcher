@@ -43,6 +43,34 @@ class ConnectionTests(unittest.TestCase):
             delivered = tool.PACKET.pack(b"FS", relay.peer, expected_peer_port, relay.own, 1000) + b"data"
             relay.transport.sendto.assert_called_once_with(delivered, relay.local_ports[1000])
 
+    def test_early_native_packet_waits_for_peer_address(self):
+        relay = tool.Relay(1)
+        relay.transport = Mock()
+        endpoint = ("127.0.0.1", 12345)
+        port = 1000
+        registration = tool.PACKET.pack(b"FS", relay.own, port, bytes(4), 0)
+        relay.datagram_received(registration, endpoint)
+        packets = [tool.PACKET.pack(b"FS", relay.peer, port, relay.own, port) + payload
+                   for payload in (b"first", b"second")]
+        for packet in packets:
+            relay.deliver(packet)
+        relay.transport.sendto.assert_not_called()
+        self.assertEqual(relay.received_count, 0)
+        self.assertEqual(relay.early_count, 2)
+        dest = socket.inet_aton("26.55.239.16")
+        outgoing = tool.PACKET.pack(b"FS", relay.own, port, dest, port) + b"handshake"
+        relay.datagram_received(outgoing, endpoint)
+        delivered = [tool.PACKET.pack(b"FS", dest, port, relay.own, port) + payload
+                     for payload in (b"first", b"second")]
+        self.assertEqual([call.args for call in relay.transport.sendto.call_args_list],
+                         [(packet, endpoint) for packet in delivered])
+        self.assertEqual(relay.received_count, 2)
+        self.assertFalse(relay.early_packets)
+        self.assertEqual(relay.outgoing.get_nowait(),
+                         tool.PACKET.pack(b"FS", relay.own, port, relay.peer, port) + b"handshake")
+        relay.deliver(packets[0])
+        relay.transport.sendto.assert_called_with(delivered[0], endpoint)
+
     def test_native_ping_round_trip(self):
         host, guest = (tool.Relay(player) for player in (0, 1))
         endpoints = (("127.0.0.1", 12345), ("127.0.0.1", 12346))
