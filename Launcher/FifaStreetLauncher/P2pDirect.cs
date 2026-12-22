@@ -151,15 +151,17 @@ public partial class LauncherForm
                 string kind = message.RootElement.GetProperty("kind").GetString() ?? "";
                 string text = message.RootElement.GetProperty("message").GetString() ?? "";
                 if (kind == "logs") p2pDirectLogs = text;
-                else if (kind == "error") { p2pDirectStatus = text; p2pDirectError = true; }
+                else if (!p2pDirectStopping && kind == "error") { p2pDirectStatus = text; p2pDirectError = true; }
                 else if (!p2pDirectStopping && kind == "invite") { p2pDirectInvite = text; p2pDirectStatus = "Invite ready. Waiting for the other player."; }
                 else if (!p2pDirectStopping && kind == "status") p2pDirectStatus = text;
                 PushP2pDirect();
             }
             await process.WaitForExitAsync();
             string error = await stderr;
+            if (!string.IsNullOrWhiteSpace(error) && p2pDirectLogs.Length != 0)
+                File.AppendAllText(Path.Combine(p2pDirectLogs, "teste.log"), Environment.NewLine + error + Environment.NewLine);
             if (process.ExitCode != 0 && !p2pDirectError && !p2pDirectStopping)
-                throw new InvalidOperationException(string.IsNullOrWhiteSpace(error) ? "Private match helper failed." : error.Trim());
+                throw new InvalidOperationException("Private match failed. Check the session logs.");
             if (!p2pDirectError) p2pDirectStatus = "Session ended.";
         }
         catch (Exception error)

@@ -13,7 +13,8 @@ import unittest
 from unittest.mock import Mock, patch
 from urllib.request import build_opener, ProxyHandler
 
-from websockets.exceptions import InvalidStatus
+from websockets.exceptions import ConnectionClosedError, ConnectionClosedOK, InvalidStatus
+from websockets.frames import Close
 
 import connection as net
 import friend_test as tool
@@ -226,6 +227,26 @@ class WorldTourTests(unittest.TestCase):
         self.assertIn("ModProfiles", tour.profile_saves_root(install, mod).parts)
         self.assertNotEqual(tour.profile_saves_root(install, profile), tour.profile_saves_root(install, mod))
 class SessionTests(unittest.IsolatedAsyncioTestCase):
+    async def test_relay_send_race_on_close(self):
+        class ClosingSocket:
+            def __init__(self, error):
+                self.error = error
+
+            async def send(self, data):
+                raise self.error
+
+            async def __aiter__(self):
+                await asyncio.Future()
+                yield b""
+
+        normal = Close(1000, "")
+        relay = tool.Relay(0)
+        relay.outgoing.put_nowait(b"queued packet")
+        await asyncio.wait_for(relay.exchange(ClosingSocket(ConnectionClosedOK(normal, normal, True))), 2)
+        relay.outgoing.put_nowait(b"queued packet")
+        with self.assertRaises(ConnectionClosedError):
+            await asyncio.wait_for(relay.exchange(ClosingSocket(ConnectionClosedError(None, None))), 2)
+
     async def direct_exchange(self, local_ip, world_tour=False, dynamic=False):
         bind = ip_address(local_ip)
         family = socket.AF_INET6 if bind.version == 6 else socket.AF_INET

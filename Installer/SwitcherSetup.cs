@@ -264,6 +264,7 @@ internal static class SwitcherSetup
                 if (name.Split('/').Any(segment => segment.Length == 0 || segment.EndsWith(".") ||
                     segment.EndsWith(" ") || segment.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0) ||
                     (!name.StartsWith("ui/", StringComparison.OrdinalIgnoreCase) &&
+                     !name.StartsWith("P2P/", StringComparison.OrdinalIgnoreCase) &&
                      (name.Contains("/") || (!name.StartsWith("FifaStreetLauncher.", StringComparison.OrdinalIgnoreCase) &&
                       !name.StartsWith("Microsoft.Web.WebView2.", StringComparison.OrdinalIgnoreCase)))) ||
                     !seen.Add(name))
@@ -276,7 +277,7 @@ internal static class SwitcherSetup
                 files.Add(name);
             }
         }
-        if (!seen.Contains(LauncherName) || !seen.Contains("ui/launcher.html"))
+        if (!seen.Contains(LauncherName) || !seen.Contains("ui/launcher.html") || !seen.Contains("P2P/restreet-session.exe"))
             throw new InvalidDataException("The launcher archive is incomplete.");
         return files;
     }

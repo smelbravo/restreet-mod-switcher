@@ -10,6 +10,31 @@ try {
     $project = Join-Path $PSScriptRoot '..\Launcher\FifaStreetLauncher\FifaStreetLauncher.csproj'
     dotnet publish $project -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o $launcher
     if ($LASTEXITCODE -ne 0) { throw 'Launcher publish failed.' }
+    # The private match worker must accompany both the setup and portable ZIP.
+    $workerEnv = Join-Path $workspace 'worker-env'
+    python -m venv $workerEnv
+    if ($LASTEXITCODE -ne 0) { throw 'Unable to create the P2P build environment.' }
+    $workerPython = Join-Path $workerEnv 'Scripts\python.exe'
+    & $workerPython -m pip install --disable-pip-version-check --no-cache-dir websockets==15.0.1 cryptography==46.0.3 psutil==7.1.3 pyinstaller==6.16.0
+    if ($LASTEXITCODE -ne 0) { throw 'P2P build dependencies failed to install.' }
+    $workerDist = Join-Path $workspace 'worker-dist'
+    $workerBuild = Join-Path $workspace 'worker-build'
+    & $workerPython -m PyInstaller --noconfirm --onedir --console --name restreet-session --distpath $workerDist --workpath $workerBuild --specpath $workerBuild (Join-Path $projectRoot 'Tools\ReStreet1v1\launcher_session.py')
+    if ($LASTEXITCODE -ne 0) { throw 'P2P worker build failed.' }
+    $worker = Join-Path $launcher 'P2P'
+    Move-Item -LiteralPath (Join-Path $workerDist 'restreet-session') -Destination $worker
+    $workerLicenses = Join-Path $worker 'Licenses'
+    New-Item -ItemType Directory -Path $workerLicenses | Out-Null
+    $pythonLicense = & $workerPython -c 'import sys; from pathlib import Path; print(Path(sys.base_prefix) / "LICENSE.txt")'
+    Copy-Item -LiteralPath $pythonLicense -Destination (Join-Path $workerLicenses 'Python.txt')
+    $packages = Join-Path $workerEnv 'Lib\site-packages'
+    foreach ($package in Get-ChildItem -LiteralPath $packages -Directory -Filter '*.dist-info') {
+        $licenseFiles = Get-ChildItem -LiteralPath $package.FullName -Recurse -File | Where-Object { $_.Name -match '^(LICENSE|COPYING|NOTICE)' }
+        foreach ($license in $licenseFiles) {
+            Copy-Item -LiteralPath $license.FullName -Destination (Join-Path $workerLicenses ($package.Name + '-' + $license.Name))
+        }
+    }
+    if (!(Test-Path -LiteralPath (Join-Path $worker 'restreet-session.exe'))) { throw 'P2P worker missing from package.' }
     Get-ChildItem -LiteralPath $launcher -Filter '*.pdb' -Recurse -File | Remove-Item
     Add-Type -AssemblyName System.IO.Compression.FileSystem
     if ($Output) {

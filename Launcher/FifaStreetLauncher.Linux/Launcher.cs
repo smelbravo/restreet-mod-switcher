@@ -602,7 +602,7 @@ internal sealed partial class Launcher : IPageHost
                 modProfiles = new { selected = modProfile, path = ActiveModPath ?? "", installed = InstalledMods().ToArray(),
                     locked = ModsLocked, manualSetup = true, manualSetting = false, manualFolderPath = true, teamBrowser = false },
                 summary = $"{proton} · {fields["resolution"].Text} · {fields["refresh"].Text} Hz",
-                status, statusOk, running = gameRunning, deck, managed, uiLanguage = launcherLanguage,
+                status, statusOk, running = gameRunning, deck, managed, uiLanguage = launcherLanguage, p2pSupported = false,
                 api = fields["api"].Text, profile = fields["profile"].Text,
                 version = "V" + typeof(Launcher).Assembly.GetName().Version!.ToString(3) + " · ONLINE BETA",
             });

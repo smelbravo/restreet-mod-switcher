@@ -27,7 +27,7 @@ from urllib.request import Request, build_opener, HTTPRedirectHandler, HTTPSHand
 
 from websockets.asyncio.client import connect
 from websockets.asyncio.server import serve
-from websockets.exceptions import ConnectionClosed, InvalidHandshake
+from websockets.exceptions import ConnectionClosed, ConnectionClosedOK, InvalidHandshake
 
 import probe
 from profiles import select_profile, profile_fingerprint, VANILLA_TEAMS
@@ -267,7 +267,12 @@ class Relay(asyncio.DatagramProtocol):
             async for data in websocket:
                 self.deliver(data)
 
-        await run_until_one_ends(send(), receive())
+        # A normal WebSocket close can race with a queued UDP send when the
+        # host exits. Both receive and send must treat it as normal shutdown.
+        try:
+            await run_until_one_ends(send(), receive())
+        except ConnectionClosedOK:
+            DIAGNOSTICS.info("Relay encerrado normalmente pelo outro jogador.")
 
 
 async def run_until_one_ends(*operations):

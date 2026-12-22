@@ -580,8 +580,9 @@ body.deck .old-only,body:not(.deck) .deck-only{display:none!important}
       <h3>Private match · Radmin VPN</h3>
       <details open><summary>How to play with a friend</summary><ol>
         <li>Both players install and open Radmin VPN. One creates a network; the other joins the same network with its name and password.</li>
-        <li>Close ReStreet. Select the same profile and mod version below. Each player chooses their own team. The host selects the mode, stadium and Radmin VPN IPv4 interface and creates an invite.</li>
-        <li>Send the complete invite privately. Your friend pastes it below and joins. When both games open Match Setup, confirm Kick-Off.</li>
+        <li>Close ReStreet. Select the same profile and mod version below. The host chooses their team, mode, stadium and Radmin VPN IPv4 interface and creates an invite.</li>
+        <li>Send the complete invite privately. Your friend pastes it below, clicks Join match and confirms their team in the team picker.</li>
+        <li>When both games open Match Setup, confirm Kick-Off.</li>
       </ol></details>
       <div class="post p2p-match-row">
         <div><label for="p2pProfileSelect">Profile</label><select id="p2pProfileSelect"></select></div>
@@ -1898,6 +1899,11 @@ function renderOnlineName(message) {
 }
 
 function render(s) {
+  if (s.p2pSupported === false) {
+    $('gP2pTab').hidden = true;
+    $('onlineP2pMode').hidden = true;
+    if (preferredP2p) setPreferredConnection(false);
+  }
   if (s.modProfiles) {
     $('modsTab').hidden = false;
     $('manageMods').hidden = false;
@@ -2347,14 +2353,16 @@ function renderP2pMatches() {
   }[local?.status];
   $('gLocalLoading').hidden = local?.status !== 'starting';
   setP2pMarkup('gMine', mine ? matchTicket(mine, play + leave, heading, true) : '');
-  $('gNote').classList.toggle('match-info', !p2pError && !!localNote);
-  $('gNote').textContent = p2pError || localNote || (full && !local
+  const roomError = p2pError === 'The P2P room service is not configured.' && directState.available ? '' : p2pError;
+  $('gNote').classList.toggle('match-info', !roomError && !!localNote);
+  $('gNote').textContent = roomError || localNote || (full && !local
     ? 'Launching games from P2P rooms is still in development.' : '');
   const list = (p2pState.rooms || []).filter(r => r.players.length < r.seats);
-  setP2pMarkup('gList', list.map(room => matchTicket(room, '<button type="button" class="tbtn" data-p2p-join="' +
-    Number(room.id) + '"' + (mine || p2pBusy ? ' disabled' : '') + '>Join</button>', '', true)).join('') ||
-    '<div class="empty">' + (p2pAvailable ? 'No open P2P matches for this profile.' :
-      p2pAvailable === null ? 'Loading P2P rooms…' : 'P2P matches are unavailable.') + '</div>');
+  const privateCard = directState.active ? directMatchCard() : '';
+  const roomCards = list.map(room => matchTicket(room, '<button type="button" class="tbtn" data-p2p-join="' +
+    Number(room.id) + '"' + (mine || p2pBusy || directState.active ? ' disabled' : '') + '>Join</button>', '', true)).join('');
+  setP2pMarkup('gList', privateCard + roomCards || '<div class="empty">' + (p2pAvailable ? 'No open P2P matches for this profile.' :
+      directState.available ? 'Private matches are shared by invite.' : p2pAvailable === null ? 'Loading P2P rooms…' : 'P2P matches are unavailable.') + '</div>');
 }
 
 function setP2pMarkup(id, value) {
@@ -2475,6 +2483,16 @@ function renderDirectMatchup() {
   for(const card of $('p2pPics').children)card.disabled=directState.active;
   $('p2pHost').disabled = !ready || !$('p2pBind').value;
   $('p2pJoin').disabled = !ready || !$('p2pGuestInvite').value.trim();
+  if(p2pSelected) renderP2pMatches();
+}
+function directMatchCard() {
+  const host = directState.role === 'host';
+  const team = $('p2pWorldTour').checked ? worldTourMatchTeam : directTeam;
+  const badge = $('p2pTeamButton').querySelector('.crest')?.outerHTML || '';
+  const status = directState.stopping ? 'Ending session…' : directState.hasGameLog ? 'In game (P2P)' : host && directState.invite ? 'Waiting for player' : 'Preparing private match…';
+  const stadium = host ? '<div class="ph" style="background-image:url(https://restreet.thumbs/'+directStadium+'.png)"><span>'+esc(STADIUMS[directStadium]||'')+'</span></div>' : '<div class="ph"><span>Radmin VPN</span></div>';
+  const details = host ? esc(MODE[$('p2pMode').value]||'')+' · ' : '';
+  return '<div class="tk mine">'+stadium+'<div class="bd"><span class="hd">Private match · Radmin VPN</span><span class="nm">'+esc($('p2pProfileSelect').selectedOptions[0]?.textContent||'')+'</span><span class="hd">'+details+'<span>'+status+'</span></span><div class="vs">'+badge+'<span>'+esc(team?.name||'')+'</span></div></div><div class="st"><button type="button" class="tbtn out" data-direct-stop'+(directState.stopping?' disabled':'')+'>End session</button></div></div>';
 }
 function receiveP2pDirect(message) {
   directState = message;
@@ -2505,23 +2523,34 @@ function receiveP2pDirect(message) {
 function startP2pDirect(role) {
   if (directState.active || directProfileChanging || (role==='host' ? $('p2pHost').disabled : $('p2pJoin').disabled)) return;
   directState.active = true;
+  directState.role = role;
+  directState.hasGameLog = false;
+  directState.invite = '';
+  $('p2pDirectStatus').textContent = 'Preparing private match…';
+  $('p2pDirectStatus').classList.add('match-info');
   setPreferredConnection(true);
   renderDirectMatchup();
   send({cmd:'p2pDirect', action:role, worldTour:$('p2pWorldTour').checked, team:directTeam?.id||0, mode:$('p2pMode').value, stadium:directStadium, bind:$('p2pBind').value,
     advertise:$('p2pAdvertise').value, port:Number($('p2pPort').value), invite:$('p2pGuestInvite').value.trim()});
 }
 $('p2pProfileSelect').onchange=()=>{directProfileChanging=true;renderDirectMatchup();send({cmd:'selectModProfile',value:$('p2pProfileSelect').value});};
-$('p2pTeamButton').onclick=()=>{
-  const pick=team=>{if(!team.id){$('p2pWorldTour').checked=true;}else{directTeam=team;$('p2pWorldTour').checked=false;}renderDirectMatchup();};
+function chooseDirectTeam(join = false) {
+  if (join && $('p2pJoin').disabled) return;
+  const pick=team=>{
+    if(!team.id){$('p2pWorldTour').checked=true;}else{directTeam=team;$('p2pWorldTour').checked=false;}
+    renderDirectMatchup();
+    if(join) startP2pDirect('guest');
+  };
   if(hasActiveMod())openModTeams(pick);
-  else openTeamPicker({pick:directTeam?.id||1354,store:()=>{},run:id=>pick({id,name:id?TEAM_NAME[id]:worldTourMatchTeam.name})},'Pick your team','Choose the team you will play with.');
-};
+  else openTeamPicker({join,pick:$('p2pWorldTour').checked?0:directTeam?.id||1354,store:()=>{},run:id=>pick({id,name:id?TEAM_NAME[id]:worldTourMatchTeam.name})},'Pick your team','Choose the team you will play this match with.');
+}
+$('p2pTeamButton').onclick=()=>chooseDirectTeam();
 $('p2pViewTeams').onclick=()=>openModTeams();
 $('p2pWorldTour').onchange = renderDirectMatchup;
 $('p2pBind').onchange = renderDirectMatchup;
 $('p2pGuestInvite').oninput = renderDirectMatchup;
 $('p2pHost').onclick = () => startP2pDirect('host');
-$('p2pJoin').onclick = () => startP2pDirect('guest');
+$('p2pJoin').onclick = () => chooseDirectTeam(true);
 for (const [id, action] of [['p2pCopy','copy'],['p2pStop','stop'],['p2pTestLog','testLog'],['p2pGameLog','gameLog'],['p2pLogFolder','logFolder']])
   $(id).onclick = () => send({cmd:'p2pDirect',action});
 setInterval(() => { if (directState.active) send({cmd:'p2pDirect',action:'info'}); }, 3000);
@@ -2529,6 +2558,7 @@ $('gOfficialTab').onclick = () => selectMatchSection('official');
 $('gP2pTab').onclick = () => selectMatchSection('p2p');
 $('gCompTab').onclick = () => selectMatchSection('competitive');
 $('games').addEventListener('click', event => {
+  if (p2pSelected && event.target.closest('[data-direct-stop]')) { send({cmd:'p2pDirect',action:'stop'}); return; }
   if (!p2pSelected || p2pBusy) return;
   if (event.target.closest('[data-p2p-start]')) {
     if (p2pState.myRoom?.localGame?.canStart) sendP2pAction('start', {room: p2pState.myRoom.id});
