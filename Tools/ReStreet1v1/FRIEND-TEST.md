@@ -52,3 +52,5 @@ Para preparar a distribuição de teste, compila o launcher normalmente para uma
     python -m PyInstaller --onedir --console --name restreet-session --distpath <pasta-temporaria> --workpath <pasta-de-build> --specpath <pasta-de-build> Tools/ReStreet1v1/launcher_session.py
 
 Copia a pasta de saída `restreet-session` completa para `P2P` dentro da pasta de saída do launcher, mantendo `restreet-session.exe` e `_internal` juntos. Inclui as licenças de Python, PyInstaller e das dependências. O launcher passa a instalação e perfil resolvidos, envia o pedido por stdin, recebe eventos JSON por stdout e encerra o auxiliar pela mesma ligação. A distribuição pública ainda necessita de incluir esse auxiliar no seu empacotamento e de validar a partida a partir da interface em dois computadores.
+
+Para uma preview privada, mantém um ficheiro vazio `.private-p2p-preview` ao lado do launcher. O updater ignora esta cópia de teste. Na configuração da branch 0.3.2, `GameLanguage` é numérico; usa o valor da instalação existente para evitar que o carregamento de `settings.json` abandone os caminhos do jogo e dos mods.

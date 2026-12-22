@@ -40,6 +40,23 @@ public partial class LauncherForm
         hasGameLog = p2pDirectLogs.Length != 0 && File.Exists(Path.Combine(p2pDirectLogs, p2pDirectRole == "host" ? "A" : "B", "game.log")),
     });
 
+    private async Task SendP2pClubCrestAsync(JsonElement request)
+    {
+        if (!UseMod || !request.TryGetProperty("team", out var value) || !value.TryGetInt32(out int id) || id <= 0) return;
+        string profile = modProfile, data = ModGamePath;
+        try
+        {
+            byte[]? png = await Task.Run(() =>
+            {
+                var team = ModTeams.ReadTeams(data).FirstOrDefault(team => team.Id == id);
+                return team == null ? null : ModCrests.ReadModCrest(data, team.AssetId);
+            });
+            if (!IsDisposed && profile == modProfile && data == ModGamePath)
+                PostToPage(new { type = "p2pClubCrest", profile, id, png = png is null ? "" : Convert.ToBase64String(png) });
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException) { Debug.WriteLine(ex); }
+    }
+
     private void StopP2pDirect()
     {
         if (p2pDirectProcess == null || p2pDirectStopping) return;

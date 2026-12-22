@@ -317,6 +317,9 @@ public partial class LauncherForm
             case "room":
                 _ = SocialAsync(cmd, m.Clone());
                 return;
+            case "p2pClubCrest":
+                _ = SendP2pClubCrestAsync(m.Clone());
+                return;
             case "p2pDirect":
                 _ = P2pDirectAsync(m.Clone());
                 return;

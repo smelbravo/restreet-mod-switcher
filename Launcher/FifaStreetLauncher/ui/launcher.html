@@ -2364,7 +2364,9 @@ function receiveP2pRooms(message) {
 }
 
 let directState = {active:false, available:false};
-let directTeam = null, directStadium = 1047, directProfileChanging = false;
+let directTeam = null, directStadium = 1047, directProfileChanging = false, directCrestRequest = '';
+const directClubCrests={};
+function receiveP2pClubCrest(message){directClubCrests[message.profile+'|'+message.id]=message.png;renderDirectMatchup();}
 function updateDirectProfiles(mods, selected) {
   const profiles = [{id:'vanilla',name:'Vanilla'}].concat(mods.filter(m => !m.manual && ((m.id.toLowerCase().includes('mod_fifa_street_2026') && m.version === '1.0.2') || (m.id.toLowerCase().includes('fifa_street_classic') && m.version === '0.1.0'))).map(m => ({id:m.id,name:m.name.replaceAll('_',' ')+' · '+m.version})));
   const select = $('p2pProfileSelect'), key = JSON.stringify(profiles);
@@ -2383,7 +2385,7 @@ function pickDirectStadium(id) {
     card.classList.toggle('on',selected);card.setAttribute('aria-checked',String(selected));
   }
 }
-$('p2pPics').innerHTML=Object.entries(STADIUMS).map(([id,name])=>'<button type="button" class="spic" role="radio" data-id="'+id+'" title="'+esc(name)+'"><img alt="" decoding="async" src="https://restreet.thumbs/'+id+'.png" onerror="this.remove()"><span>'+esc(name)+'</span></button>').join('');
+$('p2pPics').innerHTML=Object.entries(STADIUMS).map(([id,name])=>'<button type="button" class="spic" role="radio" data-id="'+id+'" title="'+esc(name)+'"><img alt="" decoding="async" src="https://restreet.thumbs/'+id+'.png" onerror="if(this.dataset.r)this.remove();else{this.dataset.r=1;setTimeout(()=>this.src=this.src+\'?r\',15000)}"><span>'+esc(name)+'</span></button>').join('');
 $('p2pPics').onclick=e=>{const card=e.target.closest('.spic');if(card)pickDirectStadium(card.dataset.id);};
 $('p2pPics').addEventListener('wheel',e=>{if(Math.abs(e.deltaY)>Math.abs(e.deltaX)){e.preventDefault();$('p2pPics').scrollLeft+=e.deltaY;}},{passive:false});
 pickDirectStadium(1047);
@@ -2395,7 +2397,10 @@ function renderDirectMatchup() {
   if (!directTeam && defaultTeam) directTeam=defaultTeam;
   const wt=$('p2pWorldTour').checked;
   const team=wt ? worldTourMatchTeam : directTeam;
-  $('p2pTeamButton').innerHTML=(team ? (id==='vanilla' ? crest(team.id) : matchTeamBadge(team.id,team.name)) : '')+
+  const key=p2pProfileId+'|'+(team?.id||0);
+  if(p2pSelected && team?.id && id!=='vanilla' && !Object.hasOwn(directClubCrests,key) && directCrestRequest!==key){directCrestRequest=key;send({cmd:'p2pClubCrest',team:team.id});}
+  const png=directClubCrests[key];
+  $('p2pTeamButton').innerHTML=(team ? (id==='vanilla' ? crest(team.id) : png ? '<span class="crest"><img alt="" src="data:image/png;base64,'+png+'"></span>' : matchTeamBadge(team.id,team.name)) : '')+
     '<span class="tn"><span>'+esc(team?.name||'Pick your team')+'</span></span><span class="chg">Change</span>';
   $('p2pMatchup').textContent = defaultTeam ? (wt ? 'World Tour vs World Tour' : 'Each player chooses their own team.') : 'Select a supported profile in Mods.';
   const ready = directState.available && !directState.active && !directProfileChanging && !!defaultTeam && !!team;
@@ -2789,7 +2794,7 @@ function refreshCompetitivePanel() {
 document.querySelector('[data-p=p-matches]').addEventListener('click', () => {
   if (compOpen()) refreshCompetitivePanel();
 });
-if (host) { host.addEventListener('message', e => !e.data ? 0 : e.data.type === 'social' ? renderSocial(e.data) : e.data.type === 'p2pRooms' ? receiveP2pRooms(e.data) : e.data.type === 'p2pDirect' ? receiveP2pDirect(e.data) : e.data.type === 'comp' ? renderComp(e.data) : e.data.type === 'saves' ? renderSaves(e.data) : e.data.type === 'key' ? renderKey(e.data) : e.data.type === 'onlineName' ? renderOnlineName(e.data) : e.data.type === 'perf' ? renderPerf(e.data) : e.data.type === 'perfHistory' ? renderHistory(e.data) : e.data.type === 'teamRoster' ? renderTeamRoster(e.data) : e.data.type === 'modUninstall' ? renderModUninstall(e.data) : e.data.type === 'modTeams' || e.data.type === 'modTeamCrests' ? renderModCatalog(e.data) : String(e.data.type).startsWith('thunderstore') ? renderThunderstore(e.data) : String(e.data.type).startsWith('update') ? renderUpdate(e.data) : render(e.data)); send({cmd: 'state'}); }
+if (host) { host.addEventListener('message', e => !e.data ? 0 : e.data.type === 'social' ? renderSocial(e.data) : e.data.type === 'p2pRooms' ? receiveP2pRooms(e.data) : e.data.type === 'p2pDirect' ? receiveP2pDirect(e.data) : e.data.type === 'p2pClubCrest' ? receiveP2pClubCrest(e.data) : e.data.type === 'comp' ? renderComp(e.data) : e.data.type === 'saves' ? renderSaves(e.data) : e.data.type === 'key' ? renderKey(e.data) : e.data.type === 'onlineName' ? renderOnlineName(e.data) : e.data.type === 'perf' ? renderPerf(e.data) : e.data.type === 'perfHistory' ? renderHistory(e.data) : e.data.type === 'teamRoster' ? renderTeamRoster(e.data) : e.data.type === 'modUninstall' ? renderModUninstall(e.data) : e.data.type === 'modTeams' || e.data.type === 'modTeamCrests' ? renderModCatalog(e.data) : String(e.data.type).startsWith('thunderstore') ? renderThunderstore(e.data) : String(e.data.type).startsWith('update') ? renderUpdate(e.data) : render(e.data)); send({cmd: 'state'}); }
 // Controller (Steam Deck, Xbox pad): D-pad / left stick move the focus to the nearest control on screen, A presses it,
 // B closes a list or dialog (else goes back to Home), LB / RB step through the pages. Only while a pad is connected.
 const PAD = {A: 0, B: 1, LB: 4, RB: 5, UP: 12, DOWN: 13, LEFT: 14, RIGHT: 15};
