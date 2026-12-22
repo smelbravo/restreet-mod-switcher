@@ -17,7 +17,8 @@ from websockets.exceptions import InvalidStatus
 
 import connection as net
 import friend_test as tool
-from profiles import installed_profiles, profile_fingerprint, select_profile
+import world_tour as tour
+from profiles import Profile, installed_profiles, profile_fingerprint, select_profile
 
 
 class ConnectionTests(unittest.TestCase):
@@ -157,8 +158,47 @@ class ProfileTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 select_profile(install, "not-installed")
 
+
+class WorldTourTests(unittest.TestCase):
+    def test_select_and_copy_world_tour_without_changing_original(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            installation = root / "recompdata"
+            install = installation, installation / "base" / "Binaries", installation / "base" / "Game"
+            profile = installed_profiles(install)[0]
+            saves = tour.profile_saves_root(install, profile)
+            title = saves / "B13EBABEBABEBABE" / tour.TITLE_ID
+            name = "Settings 20261221132130A"
+            source = title / tour.SAVE_TYPE / name / name
+            header = title / "Headers" / tour.SAVE_TYPE / (name + ".header")
+            source.parent.mkdir(parents=True)
+            header.parent.mkdir(parents=True)
+            source.write_bytes(b"my team")
+            header.write_bytes(b"header")
+            selected = tour.find_world_tour(install, profile)
+            self.assertEqual(selected.file, source)
+            copied = root / "session"
+            selected.copy_to(copied)
+            relative = source.relative_to(saves)
+            self.assertEqual((copied / relative).read_bytes(), b"my team")
+            self.assertEqual((copied / header.relative_to(saves)).read_bytes(), b"header")
+            (copied / relative).write_bytes(b"changed by the game")
+            self.assertEqual(source.read_bytes(), b"my team")
+            self.assertEqual(tour.find_world_tour(install, profile, source), selected)
+            header.unlink()
+            with self.assertRaises(ValueError):
+                tour.find_world_tour(install, profile)
+
+    def test_profile_save_paths_are_distinct(self):
+        root = Path("E:/test-recompdata")
+        install = root, root / "base" / "Binaries", root / "base" / "Game"
+        profile = installed_profiles(install)[0]
+        mod = replace(profile, id="restreetmodswitcher/fifa_street_classic")
+        self.assertEqual(tour.profile_saves_root(install, profile), root / "saves")
+        self.assertIn("ModProfiles", tour.profile_saves_root(install, mod).parts)
+        self.assertNotEqual(tour.profile_saves_root(install, profile), tour.profile_saves_root(install, mod))
 class SessionTests(unittest.IsolatedAsyncioTestCase):
-    async def direct_exchange(self, local_ip):
+    async def direct_exchange(self, local_ip, world_tour=False):
         bind = ip_address(local_ip)
         family = socket.AF_INET6 if bind.version == 6 else socket.AF_INET
         with socket.socket(family) as sock:
@@ -245,10 +285,13 @@ class SessionTests(unittest.IsolatedAsyncioTestCase):
 
         token = tool.SESSION_EVENTS.set(event)
         try:
-            with tempfile.TemporaryDirectory() as directory, patch.object(tool, "play", game):
+            with tempfile.TemporaryDirectory() as directory, patch.object(tool, "play", game), \
+                    patch.object(tool.probe, "seed_test_room", wraps=tool.probe.seed_test_room) as seed:
                 run = Path(directory)
                 args = SimpleNamespace(local=False, method="direct", bind=local_ip,
                                        advertise="", port=port)
+                if world_tour:
+                    args.profile = Profile("vanilla", "", "Vanilla", run, (0, 0), "World Tour vs World Tour")
                 host = asyncio.create_task(tool.run_match("host", args, (), run, build))
                 try:
                     invite = await asyncio.wait_for(invitations.get(), 15)
@@ -268,6 +311,9 @@ class SessionTests(unittest.IsolatedAsyncioTestCase):
                     guest = tool.run_match("guest", SimpleNamespace(local=False, invite=invite), (), run, build)
                     await asyncio.wait_for(asyncio.gather(host, guest), 25)
                     self.assertEqual(passed, {0, 1, "TCP", "ping-0", "ping-1"})
+                    if world_tour:
+                        self.assertEqual(seed.call_args.kwargs["host_team"], 0)
+                        self.assertEqual(seed.call_args.kwargs["guest_team"], 0)
                 finally:
                     host.cancel()
                     await asyncio.gather(host, return_exceptions=True)
@@ -276,6 +322,9 @@ class SessionTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_real_direct_ipv4(self):
         await self.direct_exchange("127.0.0.1")
+
+    async def test_world_tour_direct(self):
+        await self.direct_exchange("127.0.0.1", world_tour=True)
 
     async def test_real_direct_ipv6(self):
         if not socket.has_ipv6:

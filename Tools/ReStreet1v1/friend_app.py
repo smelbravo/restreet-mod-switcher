@@ -13,6 +13,7 @@ from types import SimpleNamespace
 import friend_test as session
 from connection import available_interfaces, direct_parameters
 from profiles import installed_profiles
+from world_tour import find_world_tour, profile_saves_root, WorldTourSave
 
 
 BG, SURFACE, FIELD = "#10181e", "#17232c", "#101a22"
@@ -62,6 +63,11 @@ class PlaytestApp:
         self.profile_choice = tk.StringVar(value="Vanilla")
         self.profiles = {}
         self.matchup = tk.StringVar(value="Seleciona a instalação.")
+        self.world_tour = tk.BooleanVar(value=False)
+        self.save_hint = tk.StringVar(value="")
+        self.save_override = None
+        self.save_profile = None
+        self.validated_install = None
         self.host_invite = tk.StringVar()
         self.guest_invite = tk.StringVar()
         self.status = tk.StringVar(value="Seleciona a pasta do ReStreet para começar.")
@@ -100,7 +106,7 @@ class PlaytestApp:
         header = tk.Frame(layout, bg=BG)
         header.grid(row=0, column=0, columnspan=2, sticky="ew", pady=(0, 12))
         label(header, "ReStreet 1v1", background=BG, size=26, bold=True).pack(anchor="w")
-        label(header, "Teste privado · Vanilla e Mods · v6", background=BG, color=YELLOW, bold=True).pack(anchor="w")
+        label(header, "Teste privado · Vanilla e Mods · v7", background=BG, color=YELLOW, bold=True).pack(anchor="w")
 
         install = card(layout)
         install.grid(row=1, column=0, columnspan=2, sticky="ew", pady=(0, 10))
@@ -126,6 +132,19 @@ class PlaytestApp:
         match = label(profile_row, "", color=MUTED, size=9)
         match.configure(textvariable=self.matchup)
         match.pack(side="left", padx=(9, 0))
+        world_tour_row = tk.Frame(install, bg=SURFACE)
+        world_tour_row.grid(row=4, column=0, columnspan=3, sticky="ew", pady=(6, 0))
+        self.world_tour_box = tk.Checkbutton(world_tour_row, text="World Tour vs World Tour",
+                                             variable=self.world_tour, command=self.update_matchup,
+                                             bg=SURFACE, fg=TEXT, activebackground=SURFACE,
+                                             activeforeground=TEXT, selectcolor=FIELD, font=(FONT, 10))
+        self.world_tour_box.pack(side="left", padx=(0, 6))
+        self.choose_save_button = button(world_tour_row, "Escolher save…", self.browse_save, compact=True)
+        self.choose_save_button.pack(side="left", padx=(0, 8))
+        self.choose_save_button.configure(state="disabled")
+        save_label = label(world_tour_row, "", color=MUTED, size=9)
+        save_label.configure(textvariable=self.save_hint)
+        save_label.pack(side="left", fill="x", expand=True)
 
         transport = card(layout)
         transport.grid(row=2, column=0, columnspan=2, sticky="ew", pady=(0, 10))
@@ -208,6 +227,7 @@ class PlaytestApp:
         except (OSError, ValueError) as error:
             self.version.set("Instalação por verificar.")
             self.profiles.clear()
+            self.validated_install = None
             self.profile_box.configure(values=())
             self.profile_choice.set("")
             self.update_matchup()
@@ -215,6 +235,7 @@ class PlaytestApp:
             return None
         finally:
             session.SESSION_EVENTS.reset(token)
+        self.validated_install = install
         self.path.set(str(install[0]))
         self.profiles = {profile.label: profile for profile in installed_profiles(install)}
         self.profile_box.configure(values=list(self.profiles))
@@ -227,7 +248,38 @@ class PlaytestApp:
 
     def update_matchup(self):
         profile = self.profiles.get(self.profile_choice.get())
-        self.matchup.set(profile.matchup if profile else "Seleciona a instalação.")
+        key = (profile.id, profile.data) if profile else None
+        if key != self.save_profile:
+            self.save_override = None
+            self.save_profile = key
+        active = self.world_tour.get() and profile is not None
+        self.choose_save_button.configure(state="normal" if active else "disabled")
+        if not active:
+            self.matchup.set(profile.matchup if profile else "Seleciona a instalação.")
+            self.save_hint.set("")
+            return
+        self.matchup.set("World Tour vs World Tour")
+        try:
+            save = find_world_tour(self.validated_install, profile, self.save_override)
+            self.save_hint.set(f"Save: {save.file.name}")
+        except (ValueError, OSError):
+            self.save_hint.set("Escolhe ou cria um save deste perfil.")
+
+    def browse_save(self):
+        profile = self.profiles.get(self.profile_choice.get())
+        if profile is None:
+            return
+        root = profile_saves_root(self.validated_install, profile)
+        path = filedialog.askopenfilename(parent=self.root, title="Seleciona o ficheiro Settings do World Tour",
+                                          initialdir=str(root) if root.is_dir() else str(self.folder),
+                                          filetypes=(("Save World Tour", "Settings *"), ("Todos os ficheiros", "*")))
+        if path:
+            try:
+                self.save_override = WorldTourSave.from_file(path).file
+            except (OSError, ValueError) as error:
+                self.show(str(error), ERROR)
+                return
+            self.update_matchup()
 
     def browse(self):
         path = filedialog.askdirectory(parent=self.root, title="Pasta da instalação do ReStreet",
@@ -242,6 +294,8 @@ class PlaytestApp:
             widget.configure(state="disabled" if busy else "normal")
         self.method_box.configure(state="disabled" if busy else "readonly")
         self.profile_box.configure(state="disabled" if busy else "readonly")
+        self.world_tour_box.configure(state="disabled" if busy else "normal")
+        self.choose_save_button.configure(state="normal" if not busy and self.world_tour.get() else "disabled")
         for widget in (self.bind_box, self.advertise_box, self.port_box):
             widget.configure(state="disabled" if busy else "normal")
         self.stop_button.configure(state="normal" if busy else "disabled")
@@ -258,6 +312,13 @@ class PlaytestApp:
             self.show("O perfil anterior deixou de estar disponível. Seleciona o perfil e tenta novamente.", ERROR)
             return
         profile = self.profiles[self.profile_choice.get()]
+        save_file = None
+        if self.world_tour.get():
+            try:
+                save_file = find_world_tour(install_and_build[0], profile, self.save_override).file
+            except (OSError, ValueError) as error:
+                self.show(str(error), ERROR)
+                return
         invite = self.guest_invite.get().strip() if role == "guest" else None
         if role == "guest":
             try:
@@ -287,7 +348,8 @@ class PlaytestApp:
             return
         args = SimpleNamespace(local=False, invite=invite, cloudflared=None, scratch_dir=scratch,
                                method=method, bind=bind, advertise=advertised, port=port,
-                               tunnel_timeout=75, public_timeout=180, profile_id=profile.id)
+                               tunnel_timeout=75, public_timeout=180, profile_id=profile.id,
+                               world_tour=self.world_tour.get(), save_file=save_file)
         self.role = role
         self.host_invite.set("")
         self.copy_button.configure(text="Copiar convite")

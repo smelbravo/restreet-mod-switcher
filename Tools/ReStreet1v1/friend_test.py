@@ -4,6 +4,7 @@ import argparse
 import asyncio
 from contextlib import AsyncExitStack, ExitStack, asynccontextmanager, suppress
 from contextvars import ContextVar
+from dataclasses import replace
 import hashlib
 from ipaddress import IPv4Address
 import logging
@@ -29,6 +30,7 @@ from websockets.exceptions import ConnectionClosed, InvalidHandshake
 
 import probe
 from profiles import select_profile, profile_fingerprint, VANILLA_TEAMS
+from world_tour import find_world_tour
 from connection import (parse_invite, quick_hostname, direct_parameters, authority,
                         new_tls_identity, trusted_certificate)
 
@@ -43,7 +45,7 @@ MAX_DATAGRAM = 8192
 PING_PORT = 65520
 PING_KINDS = (b"FP", b"FQ")
 PING_SIZE = PACKET.size + 8
-PROTOCOL = "6"
+PROTOCOL = "7"
 READY = "ready/" + PROTOCOL
 MAX_TUNNEL_ATTEMPTS = 3
 DIAGNOSTICS = logging.getLogger("restreet.playtest")
@@ -438,13 +440,13 @@ async def open_relay(player, address, stack, split_offset=0):
     return relay
 
 
-async def play(stack, install, run, player, relay, online, offset=0, ready=None, disconnected=None):
+async def play(stack, install, run, player, relay, online, offset=0, ready=None, disconnected=None, world_tour_save=None):
     root, binaries, data = install
     label = "AB"[player]
     process = probe.launch(root, data, run / "Binaries", run, label, offset, False,
                            probe.guest_server(stack, probe.PLAYERS[player]), True, True,
                            online, PLAYERS[player], keyboard=True, source_bin=binaries,
-                           udp_relay=f"{online}:{relay.port}")
+                           udp_relay=f"{online}:{relay.port}", world_tour_save=world_tour_save)
     try:
         user_event("Quando aparecer MATCH SETUP, confirma KICK-OFF com J, Enter ou A no comando.")
         while process.poll() is None and not (disconnected and disconnected.is_set()):
@@ -556,7 +558,7 @@ async def host(args, stack, install, run, fingerprint):
                 raise OSError("O convite expirou após 10 minutos. Abre um novo teste.") from None
             user_event("Jogador ligado. A iniciar o jogo…")
             await play(stack, install, run, 0, relay, HOST, 1000 if args.local else 0,
-                       room.peer_connection_confirmed, disconnected)
+                       room.peer_connection_confirmed, disconnected, getattr(args, "world_tour_save", None))
 
         async def watch_connector():
             code = await connector_process.wait()
@@ -602,7 +604,8 @@ async def guest(args, stack, install, run, fingerprint):
         user_event("Ligação autenticada. A iniciar o jogo…")
         await asyncio.sleep(4)
         await run_until_one_ends(relay.exchange(websocket),
-            play(stack, install, run, 1, relay, GUEST, 1000 if args.local else 0))
+            play(stack, install, run, 1, relay, GUEST, 1000 if args.local else 0, None, None,
+                 getattr(args, "world_tour_save", None)))
 
 
 def saved_install(settings):
@@ -661,6 +664,12 @@ async def start_session(role, args, folder, install, fingerprint):
     probe.event = DIAGNOSTICS.info
     try:
         profile = select_profile(install, getattr(args, "profile_id", "vanilla"))
+        args.world_tour_save = None
+        if getattr(args, "world_tour", False):
+            args.world_tour_save = find_world_tour(install, profile, getattr(args, "save_file", None))
+            profile = replace(profile, teams=(0, 0), matchup="World Tour vs World Tour")
+            DIAGNOSTICS.info("World Tour: save local selecionado (%s); será usada uma cópia.",
+                             args.world_tour_save.file.name)
         args.profile = profile
         user_event(f"A verificar os ficheiros de {profile.label}…")
         DIAGNOSTICS.info("Versão base: %s", fingerprint[:12])
@@ -701,6 +710,8 @@ def main():
     parser.add_argument("role", nargs="?", choices=("host", "guest", "check"))
     parser.add_argument("--install")
     parser.add_argument("--profile-id", default="vanilla", help="Perfil instalado do Mod Switcher")
+    parser.add_argument("--world-tour", action="store_true", help="Usa uma cópia do teu save World Tour")
+    parser.add_argument("--save-file", type=Path, help="Ficheiro Settings do perfil World Tour")
     parser.add_argument("--invite")
     parser.add_argument("--scratch-dir", type=Path)
     parser.add_argument("--cloudflared", type=Path)

@@ -1026,10 +1026,13 @@ def guest_server(stack, player):
 
 
 def launch(install, game_data, binaries, run, label, guest_offset, offline, local_port, session_fixture, invite_test,
-           server_ip=SERVER_IP, vpn_local=None, *, keyboard=False, source_bin=None, udp_relay=None):
+           server_ip=SERVER_IP, vpn_local=None, *, keyboard=False, source_bin=None, udp_relay=None, world_tour_save=None):
     client = run / label
     binary = binaries / label / "bin"
     (client / "saves").mkdir(parents=True)
+    if world_tour_save is not None:
+        world_tour_save.copy_to(client / "saves")
+        event(f"{label}: World Tour save copied into the disposable session.")
     (client / "online-state").mkdir()
     (client / "local-app-data").mkdir()
     offset = guest_offset if label == "B" else 0
