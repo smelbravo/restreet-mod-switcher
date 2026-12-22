@@ -25,7 +25,7 @@ Os dois mods aparecem quando essas versões estão instaladas e registadas no se
 2. Na mini app, escolhe o mesmo perfil que o teu adversário e marca **World Tour vs World Tour**.
 3. A app procura o save atual nos dados desse perfil. Se houver vários perfis de save, usa **Escolher save** e seleciona o ficheiro Settings dentro da pasta de save ativa. Cada jogador escolhe a sua própria equipa.
 4. Cria ou aceita o convite como nas outras partidas. O jogo abre com uma cópia local do teu ficheiro Settings e do respetivo cabeçalho, dentro da pasta descartável da sessão. Os saves originais não são alterados por este ensaio. A assinatura verifica os dados do jogo e o modo World Tour, mas permite saves distintos.
-5. Confirma os dois plantéis no Match Setup e joga até ao apito final. A troca de equipas World Tour entre dois PCs continua por validar.
+5. Confirma os dois plantéis no Match Setup e joga até ao apito final. A v8 foi validada numa partida completa World Tour Vanilla com saves diferentes. Os dados das equipas são trocados no Match Setup. A apresentação de alguns nomes da equipa remota durante a partida continua em investigação.
 
 ## Cloudflare opcional
 
