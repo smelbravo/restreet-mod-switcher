@@ -7,6 +7,19 @@
   const COL = {'pt-PT': 0, 'pt-BR': 0, es: 1, fr: 2, de: 3, it: 4};
   // English: [Português (Brasil), Español, Français, Deutsch, Italiano]
   const D = {
+    "OPEN P2P": ["ABRIR P2P", "ABRIR P2P", "OUVRIR P2P", "P2P ÖFFNEN", "APRI P2P"],
+    "Connection": ["Ligação", "Conexión", "Connexion", "Verbindung", "Connessione"],
+    "CONNECTION": ["LIGAÇÃO", "CONEXIÓN", "CONNEXION", "VERBINDUNG", "CONNESSIONE"],
+    "SESSION": ["SESSÃO", "SESIÓN", "SESSION", "SITZUNG", "SESSIONE"],
+    "Private connection": ["Ligação privada", "Conexión privada", "Connexion privée", "Private Verbindung", "Connessione privata"],
+    "Private matches with friends": ["Partidas privadas com amigos", "Partidos privados con amigos", "Matchs privés entre amis", "Private Matches mit Freunden", "Partite private con amici"],
+    "Private P2P matches": ["Partidas privadas P2P", "Partidos privados P2P", "Matchs privés P2P", "Private P2P-Matches", "Partite private P2P"],
+    "Create or join a private match using Radmin VPN.": ["Cria ou entra numa partida privada através do Radmin VPN.", "Crea o únete a un partido privado con Radmin VPN.", "Créez ou rejoignez un match privé via Radmin VPN.", "Erstelle ein privates Match über Radmin VPN oder tritt bei.", "Crea o unisciti a una partita privata tramite Radmin VPN."],
+    "Open P2P": ["Abrir P2P", "Abrir P2P", "Ouvrir P2P", "P2P öffnen", "Apri P2P"],
+    "Waiting for player": ["À espera do jogador", "Esperando al jugador", "En attente du joueur", "Warte auf Spieler", "In attesa del giocatore"],
+    "In game (P2P)": ["A jogar (P2P)", "Jugando (P2P)", "En jeu (P2P)", "Im Spiel (P2P)", "In gioco (P2P)"],
+    "Private 1v1": ["1v1 privado", "1v1 privado", "1v1 privé", "Privates 1v1", "1v1 privato"],
+
     "Open log folder": ["Abrir pasta de registos", "Abrir carpeta de registros", "Ouvrir le dossier des journaux", "Logordner öffnen", "Apri cartella log"],
 
     "Mode (host)": ["Modo (anfitrião)", "Modo (anfitrión)", "Mode (hôte)", "Modus (Host)", "Modalità (host)"],

@@ -2,6 +2,9 @@
 <link href="fonts.css" rel="stylesheet">
 <style>
 /* Shared layout for the launcher pages and dialogs. */
+#homeP2pCard[hidden],#homeOfficialCommunity[hidden],#onlineOfficialSettings[hidden],#onlineP2pInfo[hidden],#p2pPresence[hidden],#cP2pServer[hidden],#cP2pConnection[hidden],#cP2pSession[hidden],#cP2pSessionSub[hidden],#cServer[hidden],#cPing[hidden],#cOnline[hidden],#cOnlineSub[hidden],#meStatus[hidden],#meserver[hidden],#medot[hidden],#mename[hidden],#meav[hidden],#p2pPresenceName[hidden],#status[hidden],#homeP2pStatus[hidden]{display:none!important}
+#homeP2pCard{margin-top:18px}
+body.p2p-mode .side-tg[data-id="onlineMode"]{display:none!important}
 :root{
   --night:#0f1117; --panel:#161922; --panel-2:#1c202b; --seam:#272b37; --seam-2:#343949;
   --ink:#eef0f5; --muted:#9298a8; --faint:#80869a;
@@ -510,7 +513,7 @@ body.deck .old-only,body:not(.deck) .deck-only{display:none!important}
     <button type="button" class="nav" data-p="p-advanced"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span class="lb">Advanced</span></button>
     <div class="spacer"></div>
     <div class="tg side-tg" data-id="onlineMode" tabindex="0" role="switch" title="Off: the game starts offline, with no server, friends or rooms."><div>Play online</div><div class="sw"></div></div>
-    <div class="me"><div class="av" id="meav">?</div><div><b id="mename">Offline</b><small><span class="dot" id="medot"></span><span id="meserver">Not set up</span></small><button type="button" class="stbtn" id="meStatus" title="Choose how other players see you">Online</button><span class="tag" id="ver">V2.1 &middot; ONLINE BETA</span></div></div>
+    <div class="me"><div class="av" id="meav">?</div><div><b id="mename">Offline</b><b id="p2pPresenceName" hidden>P2P</b><small><span class="dot" id="medot"></span><span id="meserver">Not set up</span></small><button type="button" class="stbtn" id="meStatus" title="Choose how other players see you">Online</button><button type="button" class="stbtn" id="p2pPresence" hidden>P2P</button><span class="tag" id="ver">V2.1 &middot; ONLINE BETA</span></div></div>
     <div class="credits"><h4>CREDITS</h4><div>Performance &middot; <b>AnDr3zF</b></div><div>PT-BR translation &middot; <b>Eze_.</b></div></div>
   </aside>
 
@@ -525,17 +528,17 @@ body.deck .old-only,body:not(.deck) .deck-only{display:none!important}
             <button type="button" class="play" data-cmd="play" id="play">PLAY</button>
             <button type="button" class="btn" data-go="p-mods" id="manageMods" hidden>Manage mods</button>
           </div>
-          <p class="status" id="status" role="status"></p>
+          <p class="status" id="status" role="status"></p><p class="status" id="homeP2pStatus" hidden>Private connection</p>
         </div>
       </header>
       <div class="fields home-fields">
-        <div class="fld"><span class="lbl">SERVER</span><span class="big" id="cServer">&ndash;</span><small id="cPing"></small></div>
-        <div class="fld"><span class="lbl">ONLINE NOW</span><span class="big" id="cOnline">&ndash;</span><small id="cOnlineSub">on your server</small></div>
+        <div class="fld"><span class="lbl" id="cServerLabel">SERVER</span><span class="big" id="cServer">&ndash;</span><small id="cPing"></small><span class="big" id="cP2pServer" hidden>Radmin VPN</span><small id="cP2pConnection" hidden>Private connection</small></div>
+        <div class="fld"><span class="lbl" id="cOnlineLabel">ONLINE NOW</span><span class="big" id="cOnline">&ndash;</span><small id="cOnlineSub">on your server</small><span class="big" id="cP2pSession" hidden>Ready</span><small id="cP2pSessionSub" hidden>Private 1v1</small></div>
         <div class="fld"><span class="lbl">GRAPHICS</span><span class="big" id="cApi">&ndash;</span><small id="cProfile"></small><small id="cPerf" style="display:none"><b id="cFps">&ndash;</b> <span id="cFpsSub"></span></small></div>
         <div class="fld"><span class="lbl">YOUR TEAM</span><div class="team" id="hTeam"></div></div>
       </div>
       <span id="summary" hidden></span>
-      <div class="home-community">
+      <section class="home-card" id="homeP2pCard" hidden><div class="rowhead"><h2>Private P2P matches</h2><button type="button" class="linkbtn" id="homeP2pOpen">Open P2P</button></div><p class="sub" id="homeP2pNote">Create or join a private match using Radmin VPN.</p></section><div class="home-community" id="homeOfficialCommunity">
         <section class="home-card">
           <div class="rowhead"><h2>Open matches</h2><button type="button" class="linkbtn" data-go="p-matches">Post a match</button></div>
           <div class="tix row3" id="hList"><div class="empty">No open matches right now. Post one and anyone on your server can join.</div></div>
@@ -670,7 +673,13 @@ body.deck .old-only,body:not(.deck) .deck-only{display:none!important}
   </div></section>
   <section class="page" id="p-online"><div class="panel">
     <h2>Online</h2><p class="sub">Your online name and the server you play on. Each server has its own players, seasons and friends.</p>
-    <div class="sec">SERVER</div>
+    <div class="sec">Connection</div>
+    <div class="regions" role="group" aria-label="Connection">
+      <button type="button" class="region" id="onlineOfficialMode" aria-pressed="true"><b>Official</b><small>Europe / South America</small></button>
+      <button type="button" class="region" id="onlineP2pMode" aria-pressed="false"><b>P2P · Radmin VPN</b><small>Private matches with friends</small></button>
+    </div>
+    <div id="onlineP2pInfo" hidden><p class="sub" id="onlineP2pStatus">Create or join a private match using Radmin VPN.</p><button type="button" class="btn" id="onlineP2pOpen">Open P2P</button></div>
+    <div id="onlineOfficialSettings"><div class="sec">SERVER</div>
     <div class="regions" id="regions"></div>
     <div class="sec">ACCOUNT</div>
     <form id="changeOnlineName">
@@ -685,7 +694,7 @@ body.deck .old-only,body:not(.deck) .deck-only{display:none!important}
         <p class="sub" id="onlineNameNote" role="status"></p>
       </div>
     </form>
-    <p class="sub" id="onlineNamePatchHint" style="margin-top:10px">To change your online name, run the online patch again.</p>
+    <p class="sub" id="onlineNamePatchHint" style="margin-top:10px">To change your online name, run the online patch again.</p></div>
   </div></section>
   <section class="page" id="p-display"><div class="panel">
     <h2>Display</h2><p class="sub">Screen, refresh rate and language.</p>
@@ -1990,6 +1999,7 @@ function render(s) {
   } else {
     $('mename').textContent = 'Offline'; $('meserver').textContent = 'Online patch not installed'; $('medot').style.background = '#6b7280';
   }
+  renderConnectionMode();
 }
 
 // ---------- Social: players, friends, requests, server chat and private chats (data comes from the launcher) ----------
@@ -2379,6 +2389,45 @@ function receiveP2pRooms(message) {
 }
 
 let directState = {active:false, available:false};
+let preferredP2p = false;
+try { preferredP2p = localStorage.getItem('restreet.connection') === 'p2p'; } catch (e) { /* default official */ }
+function setPreferredConnection(p2p) {
+  preferredP2p = p2p;
+  try { localStorage.setItem('restreet.connection', p2p ? 'p2p' : 'official'); } catch (e) { /* session only */ }
+  renderConnectionMode();
+  if (p2p && !directState.active) send({cmd:'p2pDirect',action:'info'});
+}
+function openPrivateMatches() { goPage('p-matches'); selectMatchSection('p2p'); }
+function renderConnectionMode() {
+  const p2p = preferredP2p || !!directState.active;
+  const status = directState.active ? (directState.stopping ? 'Ending session…' : directState.hasGameLog ? 'In game (P2P)' : directState.invite ? 'Waiting for player' : 'Preparing private match…') : directState.available ? 'Ready' : 'P2P matches are unavailable.';
+  document.body.classList.toggle('p2p-mode', p2p);
+  $('onlineOfficialMode').classList.toggle('on', !p2p);
+  $('onlineP2pMode').classList.toggle('on', p2p);
+  $('onlineOfficialMode').setAttribute('aria-pressed', String(!p2p));
+  $('onlineP2pMode').setAttribute('aria-pressed', String(p2p));
+  $('onlineOfficialMode').disabled = !!directState.active;
+  $('onlineOfficialSettings').hidden = p2p;
+  $('onlineP2pInfo').hidden = !p2p;
+  $('onlineP2pStatus').textContent = directState.active ? status : 'Create or join a private match using Radmin VPN.';
+  for (const id of ['cServer','cPing','cOnline','cOnlineSub','homeOfficialCommunity','meStatus','meserver','medot','mename','meav','status']) $(id).hidden = p2p;
+  for (const id of ['cP2pServer','cP2pConnection','cP2pSession','cP2pSessionSub','homeP2pCard','p2pPresence','p2pPresenceName','homeP2pStatus']) $(id).hidden = !p2p;
+  $('cServerLabel').textContent = p2p ? 'CONNECTION' : 'SERVER';
+  $('cOnlineLabel').textContent = p2p ? 'SESSION' : 'ONLINE NOW';
+  $('cP2pSession').textContent = status;
+  $('p2pPresence').textContent = directState.active ? status : 'P2P · Radmin VPN';
+  $('homeP2pNote').textContent = directState.active ? status : 'Create or join a private match using Radmin VPN.';
+  $('homeP2pStatus').textContent = status;
+  $('play').textContent = p2p ? 'OPEN P2P' : gameIsRunning ? 'PLAYING' : 'PLAY';
+  $('play').disabled = !p2p && gameIsRunning;
+}
+$('onlineOfficialMode').onclick = () => setPreferredConnection(false);
+$('onlineP2pMode').onclick = () => setPreferredConnection(true);
+$('onlineP2pOpen').onclick = openPrivateMatches;
+$('homeP2pOpen').onclick = openPrivateMatches;
+$('p2pPresence').onclick = openPrivateMatches;
+$('play').onclick = () => preferredP2p || directState.active ? openPrivateMatches() : send({cmd:'play'});
+document.querySelector('[data-p=p-matches]').addEventListener('click', () => { if(preferredP2p || directState.active) selectMatchSection('p2p'); });
 let directTeam = null, directStadium = 1047, directProfileChanging = false, directCrestRequest = '';
 const directClubCrests={};
 function receiveP2pClubCrest(message){directClubCrests[message.profile+'|'+message.id]=message.png;renderDirectMatchup();}
@@ -2429,6 +2478,7 @@ function renderDirectMatchup() {
 }
 function receiveP2pDirect(message) {
   directState = message;
+  renderConnectionMode();
   if (message.interfaces) {
     const previous = $('p2pBind').value;
     $('p2pBind').replaceChildren();
@@ -2455,6 +2505,7 @@ function receiveP2pDirect(message) {
 function startP2pDirect(role) {
   if (directState.active || directProfileChanging || (role==='host' ? $('p2pHost').disabled : $('p2pJoin').disabled)) return;
   directState.active = true;
+  setPreferredConnection(true);
   renderDirectMatchup();
   send({cmd:'p2pDirect', action:role, worldTour:$('p2pWorldTour').checked, team:directTeam?.id||0, mode:$('p2pMode').value, stadium:directStadium, bind:$('p2pBind').value,
     advertise:$('p2pAdvertise').value, port:Number($('p2pPort').value), invite:$('p2pGuestInvite').value.trim()});
@@ -2473,7 +2524,7 @@ $('p2pHost').onclick = () => startP2pDirect('host');
 $('p2pJoin').onclick = () => startP2pDirect('guest');
 for (const [id, action] of [['p2pCopy','copy'],['p2pStop','stop'],['p2pTestLog','testLog'],['p2pGameLog','gameLog'],['p2pLogFolder','logFolder']])
   $(id).onclick = () => send({cmd:'p2pDirect',action});
-setInterval(() => { if (p2pSelected && directState.active) send({cmd:'p2pDirect',action:'info'}); }, 3000);
+setInterval(() => { if (directState.active) send({cmd:'p2pDirect',action:'info'}); }, 3000);
 $('gOfficialTab').onclick = () => selectMatchSection('official');
 $('gP2pTab').onclick = () => selectMatchSection('p2p');
 $('gCompTab').onclick = () => selectMatchSection('competitive');
@@ -2809,7 +2860,7 @@ function refreshCompetitivePanel() {
 document.querySelector('[data-p=p-matches]').addEventListener('click', () => {
   if (compOpen()) refreshCompetitivePanel();
 });
-if (host) { host.addEventListener('message', e => !e.data ? 0 : e.data.type === 'social' ? renderSocial(e.data) : e.data.type === 'p2pRooms' ? receiveP2pRooms(e.data) : e.data.type === 'p2pDirect' ? receiveP2pDirect(e.data) : e.data.type === 'p2pClubCrest' ? receiveP2pClubCrest(e.data) : e.data.type === 'comp' ? renderComp(e.data) : e.data.type === 'saves' ? renderSaves(e.data) : e.data.type === 'key' ? renderKey(e.data) : e.data.type === 'onlineName' ? renderOnlineName(e.data) : e.data.type === 'perf' ? renderPerf(e.data) : e.data.type === 'perfHistory' ? renderHistory(e.data) : e.data.type === 'teamRoster' ? renderTeamRoster(e.data) : e.data.type === 'modUninstall' || e.data.type === 'modAction' ? renderModUninstall(e.data) : e.data.type === 'modTeams' || e.data.type === 'modTeamCrests' ? renderModCatalog(e.data) : String(e.data.type).startsWith('thunderstore') ? renderThunderstore(e.data) : String(e.data.type).startsWith('update') ? renderUpdate(e.data) : render(e.data)); send({cmd: 'state'}); }
+if (host) { host.addEventListener('message', e => !e.data ? 0 : e.data.type === 'social' ? renderSocial(e.data) : e.data.type === 'p2pRooms' ? receiveP2pRooms(e.data) : e.data.type === 'p2pDirect' ? receiveP2pDirect(e.data) : e.data.type === 'p2pClubCrest' ? receiveP2pClubCrest(e.data) : e.data.type === 'comp' ? renderComp(e.data) : e.data.type === 'saves' ? renderSaves(e.data) : e.data.type === 'key' ? renderKey(e.data) : e.data.type === 'onlineName' ? renderOnlineName(e.data) : e.data.type === 'perf' ? renderPerf(e.data) : e.data.type === 'perfHistory' ? renderHistory(e.data) : e.data.type === 'teamRoster' ? renderTeamRoster(e.data) : e.data.type === 'modUninstall' || e.data.type === 'modAction' ? renderModUninstall(e.data) : e.data.type === 'modTeams' || e.data.type === 'modTeamCrests' ? renderModCatalog(e.data) : String(e.data.type).startsWith('thunderstore') ? renderThunderstore(e.data) : String(e.data.type).startsWith('update') ? renderUpdate(e.data) : render(e.data)); send({cmd: 'state'}); send({cmd:'p2pDirect',action:'info'}); renderConnectionMode(); }
 // Controller (Steam Deck, Xbox pad): D-pad / left stick move the focus to the nearest control on screen, A presses it,
 // B closes a list or dialog (else goes back to Home), LB / RB step through the pages. Only while a pad is connected.
 const PAD = {A: 0, B: 1, LB: 4, RB: 5, UP: 12, DOWN: 13, LEFT: 14, RIGHT: 15};
