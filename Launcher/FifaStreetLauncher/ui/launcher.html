@@ -681,7 +681,7 @@ body.deck .old-only,body:not(.deck) .deck-only{display:none!important}
     </div>
     <div id="onlineP2pInfo" hidden><p class="sub" id="onlineP2pStatus">Create or join a private match using Radmin VPN.</p><button type="button" class="btn" id="onlineP2pOpen">Open P2P</button></div>
     <div id="onlineOfficialSettings"><div class="sec">SERVER</div>
-    <div class="regions" id="regions"></div>
+    <div class="regions" id="regions"></div></div>
     <div class="sec">ACCOUNT</div>
     <form id="changeOnlineName">
       <div class="grid2">
@@ -695,7 +695,7 @@ body.deck .old-only,body:not(.deck) .deck-only{display:none!important}
         <p class="sub" id="onlineNameNote" role="status"></p>
       </div>
     </form>
-    <p class="sub" id="onlineNamePatchHint" style="margin-top:10px">To change your online name, run the online patch again.</p></div>
+    <p class="sub" id="onlineNamePatchHint" style="margin-top:10px">To change your online name, run the online patch again.</p>
   </div></section>
   <section class="page" id="p-display"><div class="panel">
     <h2>Display</h2><p class="sub">Screen, refresh rate and language.</p>
@@ -1985,6 +1985,7 @@ function render(s) {
     const cur = (o.servers || []).find(x => x.address === selectedOnlineServer);
     $('meserver').textContent = configured ? (cur ? cur.name : o.server) + ' server' : 'Online is not set up';
     $('cServer').textContent = cur ? cur.name : o.server;
+    $('ostatus').dataset.officialStatus = o.status || '';
     $('ostatus').value = o.status || '';
     $('regions').innerHTML = (o.servers || []).map(x => '<button type="button" class="region' + (x.address === selectedOnlineServer ? ' on' : '') + '" aria-pressed="' + (x.address === selectedOnlineServer) + '" data-a="' + esc(x.address) + '">' +
       '<span class="ping">' + (x.ping >= 0 ? '<span class="dot"></span>' + x.ping + ' ms' : 'offline') + '</span><b>' + esc(x.name) + '</b><small>' +
@@ -2418,8 +2419,13 @@ function renderConnectionMode() {
   $('onlineOfficialSettings').hidden = p2p;
   $('onlineP2pInfo').hidden = !p2p;
   $('onlineP2pStatus').textContent = directState.active ? status : 'Create or join a private match using Radmin VPN.';
-  for (const id of ['cServer','cPing','cOnline','cOnlineSub','homeOfficialCommunity','meStatus','meserver','medot','mename','meav','status']) $(id).hidden = p2p;
-  for (const id of ['cP2pServer','cP2pConnection','cP2pSession','cP2pSessionSub','homeP2pCard','p2pPresence','p2pPresenceName','homeP2pStatus']) $(id).hidden = !p2p;
+  for (const id of ['cServer','cPing','cOnline','cOnlineSub','homeOfficialCommunity','meStatus','meserver','medot','status']) $(id).hidden = p2p;
+  for (const id of ['cP2pServer','cP2pConnection','cP2pSession','cP2pSessionSub','homeP2pCard','p2pPresence','homeP2pStatus']) $(id).hidden = !p2p;
+  $('p2pPresenceName').hidden = true;
+  $('mename').hidden = false;
+  $('meav').hidden = false;
+  const accountStatus = p2p ? status : $('ostatus').dataset.officialStatus || '';
+  $('ostatus').value = window.translateLauncherText ? window.translateLauncherText(accountStatus) : accountStatus;
   $('cServerLabel').textContent = p2p ? 'CONNECTION' : 'SERVER';
   $('cOnlineLabel').textContent = p2p ? 'SESSION' : 'ONLINE NOW';
   $('cP2pSession').textContent = status;

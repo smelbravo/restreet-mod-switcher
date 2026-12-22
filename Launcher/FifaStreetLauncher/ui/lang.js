@@ -68,6 +68,7 @@
     "Game data differs. Compare both teste.log files.": ["Os dados de jogo são diferentes. Compara os dois ficheiros teste.log.", "Los datos del juego son distintos. Compara ambos archivos teste.log.", "Les données de jeu diffèrent. Comparez les deux fichiers teste.log.", "Die Spieldaten unterscheiden sich. Vergleiche beide teste.log-Dateien.", "I dati di gioco sono diversi. Confronta entrambi i file teste.log."],
     "Both players need the same launcher version.": ["Os dois jogadores precisam da mesma versão do launcher.", "Ambos jugadores necesitan la misma versión del launcher.", "Les deux joueurs doivent utiliser la même version du launcher.", "Beide Spieler benötigen dieselbe Launcher-Version.", "Entrambi i giocatori devono usare la stessa versione del launcher."],
     "Select a team in the active profile.": ["Seleciona uma equipa no perfil ativo.", "Selecciona un equipo en el perfil activo.", "Sélectionnez une équipe dans le profil actif.", "Wähle ein Team im aktiven Profil.", "Seleziona una squadra nel profilo attivo."],
+    "Choose a valid, distinct P2P player name.": ["Escolhe um nome P2P válido e diferente do outro jogador.", "Elige un nombre P2P válido y distinto al del otro jugador.", "Choisissez un nom P2P valide et différent de celui de l’autre joueur.", "Wähle einen gültigen P2P-Namen, der sich vom anderen Spieler unterscheidet.", "Scegli un nome P2P valido e diverso da quello dell’altro giocatore."],
     "Invite expired. Create a new invite.": ["Convite expirado. Cria um novo convite.", "Invitación caducada. Crea otra invitación.", "Invitation expirée. Créez une nouvelle invitation.", "Einladung abgelaufen. Erstelle eine neue Einladung.", "Invito scaduto. Crea un nuovo invito."],
     "Could not connect. Request a new invite.": ["Não foi possível ligar. Pede um novo convite.", "No se pudo conectar. Solicita otra invitación.", "Impossible de se connecter. Demandez une nouvelle invitation.", "Verbindung fehlgeschlagen. Fordere eine neue Einladung an.", "Impossibile connettersi. Richiedi un nuovo invito."],
     "Create or select a World Tour team in this profile first.": ["Cria ou seleciona uma equipa World Tour neste perfil primeiro.", "Primero crea o selecciona un equipo World Tour en este perfil.", "Créez ou sélectionnez d'abord une équipe World Tour dans ce profil.", "Erstelle oder wähle zuerst ein World-Tour-Team in diesem Profil.", "Prima crea o seleziona una squadra World Tour in questo profilo."],
@@ -1010,6 +1011,7 @@
   }
 
   // English source of each text node, so a later language change (or a text the page rewrites) starts from it.
+  window.translateLauncherText = tr;
   const source = new WeakMap(), shown = new WeakMap();
   function doText(node) {
     if (node.parentElement?.closest('[translate="no"]')) return;

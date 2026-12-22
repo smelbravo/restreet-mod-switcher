@@ -47,7 +47,7 @@ PING_PORT = 65520
 PING_KINDS = (b"FP", b"FQ")
 PING_SIZE = PACKET.size + 8
 PROTOCOL = "8"
-MATCH_PROTOCOL = "9"
+MATCH_PROTOCOL = "10"
 MATCH_MODES = ("fives", "sixes", "futsal")
 MATCH_STADIUMS = {1047, 1000, 1001, 1005, 1046, 1048, 1049, 1051, 1054, 1055, 1040, 1034, 1022, 1028, 1010, 1016, 1068}
 READY = "ready/" + PROTOCOL
@@ -474,13 +474,23 @@ async def open_relay(player, address, stack, split_offset=0):
     return relay
 
 
-async def play(stack, install, run, player, relay, online, offset=0, ready=None, disconnected=None, world_tour_save=None):
+def match_player_name(value, fallback):
+    name = value.strip() if isinstance(value, str) else ""
+    if not name:
+        return fallback
+    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9 _-]{0,31}", name):
+        raise ValueError("Invalid P2P player name.")
+    return name
+
+
+async def play(stack, install, run, player, relay, online, offset=0, ready=None, disconnected=None, world_tour_save=None, player_name=None):
     root, binaries, data = install
     label = "AB"[player]
+    player_name = player_name or probe.PLAYERS[player]
     process = probe.launch(root, data, run / "Binaries", run, label, offset, False,
-                           probe.guest_server(stack, probe.PLAYERS[player]), True, True,
+                           probe.guest_server(stack, player_name), True, True,
                            online, PLAYERS[player], keyboard=True, source_bin=binaries,
-                           udp_relay=f"{online}:{relay.port}", world_tour_save=world_tour_save)
+                           udp_relay=f"{online}:{relay.port}", world_tour_save=world_tour_save, player_name=player_name)
     try:
         user_event("Quando aparecer MATCH SETUP, confirma KICK-OFF com J, Enter ou A no comando.")
         while process.poll() is None and not (disconnected and disconnected.is_set()):
@@ -505,6 +515,8 @@ async def host(args, stack, install, run, fingerprint):
     connections = asyncio.Semaphore(12)
     dynamic = getattr(args, "dynamic_match", False)
     protocol = MATCH_PROTOCOL if dynamic else PROTOCOL
+    host_name = match_player_name(getattr(args, "player_name", ""), "Player 1") if dynamic else probe.PLAYERS[0]
+    room = None
     if dynamic:
         if args.mode not in MATCH_MODES or args.stadium not in MATCH_STADIUMS:
             raise ValueError("Invalid match mode or stadium.")
@@ -530,12 +542,20 @@ async def host(args, stack, install, run, fingerprint):
             if (len(selected) != 1 or not re.fullmatch(r"[0-9]{1,10}", selected[0]) or
                     int(selected[0]) not in args.allowed_teams):
                 return connection.respond(HTTPStatus.UNPROCESSABLE_ENTITY, "Select a valid team in the same profile.")
+            names = request.headers.get_all("X-ReStreet-Player")
+            try:
+                guest_name = match_player_name(names[0], "Player 2") if len(names) == 1 else ""
+            except ValueError:
+                guest_name = ""
+            if not guest_name or guest_name.casefold() == host_name.casefold():
+                return connection.respond(HTTPStatus.BAD_REQUEST, "Choose a valid, distinct P2P player name.")
         if name != "game" and name not in PORTS:
             return connection.respond(HTTPStatus.NOT_FOUND, "Caminho inválido.")
         if name != "game" and (not connected.is_set() or disconnected.is_set()):
             return connection.respond(HTTPStatus.FORBIDDEN, "Liga primeiro o convidado.")
 
     async def route(websocket):
+        nonlocal room
         name = websocket.request.path[1:]
         if name == "game":
             if connected.is_set():
@@ -543,6 +563,9 @@ async def host(args, stack, install, run, fingerprint):
                 return
             if dynamic:
                 guest_team = int(websocket.request.headers["X-ReStreet-Team"])
+                guest_name = match_player_name(websocket.request.headers["X-ReStreet-Player"], "Player 2")
+                probe.PLAYERS = (host_name, guest_name)
+                room = start_room()
                 probe.seed_test_room(args.mode, HOST, stadium=args.stadium,
                                      host_team=args.team, guest_team=guest_team)
                 DIAGNOSTICS.info("Private match: mode=%s stadium=%s host_team=%s guest_team=%s",
@@ -569,11 +592,13 @@ async def host(args, stack, install, run, fingerprint):
             await bridge(websocket, reader, writer)
 
     user_event("A iniciar servidor local…")
-    room = probe.start_room_servers(stack, HOST,
-        players_by_ip={HOST: probe.PLAYERS[0], SESSION: probe.PLAYERS[0], GUEST: probe.PLAYERS[1]},
-        fixture=args.mode if dynamic else "fives", invite_test=True, game_ip=SESSION, guest_endpoint=(GUEST, SESSION, GUEST_PORT))
+    def start_room():
+        return probe.start_room_servers(stack, HOST,
+            players_by_ip={HOST: probe.PLAYERS[0], SESSION: probe.PLAYERS[0], GUEST: probe.PLAYERS[1]},
+            fixture=args.mode if dynamic else "fives", invite_test=True, game_ip=SESSION, guest_endpoint=(GUEST, SESSION, GUEST_PORT))
     teams = args.profile.teams if getattr(args, "profile", None) else VANILLA_TEAMS
     if not dynamic:
+        room = start_room()
         probe.seed_test_room("fives", HOST, host_team=teams[0], guest_team=teams[1])
     relay = await open_relay(0, HOST, stack, 1000 if args.local else 0)
     direct = not args.local and getattr(args, "method", "cloudflare") == "direct"
@@ -630,6 +655,7 @@ async def guest(args, stack, install, run, fingerprint):
     headers = invite_headers(invitation.secret, fingerprint, protocol)
     if protocol == MATCH_PROTOCOL:
         headers["X-ReStreet-Team"] = str(args.team)
+        headers["X-ReStreet-Player"] = match_player_name(getattr(args, "player_name", ""), "Player 2")
     user_event("A ligar por IP direto…" if invitation.direct else "A ligar ao relay…")
 
     def dial(name):
@@ -661,7 +687,7 @@ async def guest(args, stack, install, run, fingerprint):
         await asyncio.sleep(4)
         await run_until_one_ends(relay.exchange(websocket),
             play(stack, install, run, 1, relay, GUEST, 1000 if args.local else 0, None, None,
-                 getattr(args, "world_tour_save", None)))
+                 getattr(args, "world_tour_save", None), headers.get("X-ReStreet-Player")))
 
 
 def saved_install(settings):
@@ -692,8 +718,13 @@ def selected_install(settings, path=None):
 
 async def run_match(role, args, install, run, fingerprint):
     # On Windows, Proactor transports have to close while their loop is running.
-    with ExitStack() as stack:
-        await (host if role == "host" else guest)(args, stack, install, run, fingerprint)
+    original_players = probe.PLAYERS
+    try:
+        with ExitStack() as stack:
+            await (host if role == "host" else guest)(args, stack, install, run, fingerprint)
+    finally:
+        if role == "host":
+            probe.PLAYERS = original_players
     await asyncio.sleep(0)
 
 
@@ -757,7 +788,7 @@ async def start_session(role, args, folder, install, fingerprint):
 def error_message(error):
     if isinstance(error, InvalidHandshake):
         status = getattr(getattr(error, "response", None), "status_code", None)
-        reason = {401: "Convite inválido.", 409: "Os dados de jogo são diferentes. Enviem os dois teste.log para comparar.",
+        reason = {400: "Invalid P2P player name.", 401: "Convite inválido.", 409: "Os dados de jogo são diferentes. Enviem os dois teste.log para comparar.",
                   426: "Os dois PCs precisam da mesma versão da ferramenta.",
                   422: "Seleciona uma equipa válida no mesmo perfil do anfitrião."}
         return reason.get(status, "Não foi possível ligar. Pede um convite novo ao anfitrião.")

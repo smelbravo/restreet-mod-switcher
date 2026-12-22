@@ -27,6 +27,7 @@ STATUS = {
     "A ligação do convidado fechou. Cria outro convite para repetir.": "Session ended.",
 }
 ERRORS = {
+    "Invalid P2P player name.": "Choose a valid, distinct P2P player name.",
     "A ligação ao relay fechou. Cria ou pede um novo convite.": "Connection lost. Create or request a new invite.",
     "Convite inválido.": "Invalid invite. Request a new invite.",
     "O convite está incompleto ou é inválido. Pede um convite novo ao anfitrião.": "Invalid invite. Request a new invite.",
@@ -83,7 +84,7 @@ async def run(request, stopped):
     allowed = frozenset(request["allowedTeams"])
     if type(team) is not int or team not in allowed:
         raise ValueError("Select a valid team in the active profile.")
-    args = SimpleNamespace(dynamic_match=True, team=team, allowed_teams=allowed,
+    args = SimpleNamespace(dynamic_match=True, team=team, allowed_teams=allowed, player_name=request.get("playerName", ""),
                            mode=request.get("mode", "fives"), stadium=request.get("stadium", 1047),
                            local=False, invite=request.get("invite"), cloudflared=None,
                            scratch_dir=scratch, method="direct", bind=request.get("bind", ""),

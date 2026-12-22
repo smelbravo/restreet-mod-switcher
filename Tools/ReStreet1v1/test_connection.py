@@ -269,8 +269,14 @@ class SessionTests(unittest.IsolatedAsyncioTestCase):
                 def check():
                     opener = build_opener(ProxyHandler({}))
                     with opener.open(f"http://{online}:29812/probe", timeout=5) as response:
-                        return response.read()
+                        payload = response.read()
+                    if dynamic:
+                        with opener.open(f"http://{online}:29812/v1/online", timeout=5) as response:
+                            self.assertEqual([p["name"] for p in json.load(response)["players"]], ["HostNick", "GuestNick"])
+                    return payload
                 self.assertIn(b'"probe": true', await asyncio.to_thread(check))
+                if dynamic:
+                    self.assertEqual(args[-1], "GuestNick")
                 reader, writer = await asyncio.open_connection(online, 29813)
                 writer.write(tool.probe.TRANSPORT_PROBE)
                 await writer.drain()
@@ -341,6 +347,7 @@ class SessionTests(unittest.IsolatedAsyncioTestCase):
                                        advertise="", port=port)
                 if dynamic:
                     args.dynamic_match=True
+                    args.player_name="HostNick"
                     args.team=0 if world_tour else 241
                     args.allowed_teams={0} if world_tour else {241,243}
                     args.mode="fives" if world_tour else "sixes"
@@ -371,7 +378,14 @@ class SessionTests(unittest.IsolatedAsyncioTestCase):
                                                     additional_headers=bad_headers):
                                 pass
                         self.assertEqual(invalid_team.exception.response.status_code, 422)
-                    guest = tool.run_match("guest", SimpleNamespace(local=False, invite=invite, dynamic_match=dynamic, team=0 if world_tour else 243), (), run, build)
+                        bad_headers["X-ReStreet-Team"]=str(0 if world_tour else 243)
+                        bad_headers["X-ReStreet-Player"]="hostnick"
+                        with self.assertRaises(InvalidStatus) as duplicate:
+                            async with tool.connect(parsed.endpoint + "/game", ssl=parsed.tls, proxy=None,
+                                                    additional_headers=bad_headers):
+                                pass
+                        self.assertEqual(duplicate.exception.response.status_code, 400)
+                    guest = tool.run_match("guest", SimpleNamespace(local=False, invite=invite, dynamic_match=dynamic, team=0 if world_tour else 243, player_name="GuestNick"), (), run, build)
                     await asyncio.wait_for(asyncio.gather(host, guest), 25)
                     self.assertEqual(passed, {0, 1, "TCP", "ping-0", "ping-1"})
                     if dynamic:

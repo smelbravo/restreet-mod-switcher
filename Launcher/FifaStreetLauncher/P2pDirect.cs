@@ -126,7 +126,7 @@ public partial class LauncherForm
             int port = request.TryGetProperty("port", out var p) && p.TryGetInt32(out int parsed) ? parsed : 29817;
             string? savesRoot = RecompSetup.DataRoot is { } managed ? Path.Combine(managed, "saves") : PrivateP2pPreview.ImportedSavesRoot;
             var settings = new { role = action, root = RecompSetup.UserRoot, binaries, vanilla, data, savesRoot,
-                profileId = id, version, worldTour, team, allowedTeams, mode, stadium, scratch, bind = Field("bind"), advertise = Field("advertise"),
+                profileId = id, version, worldTour, team, allowedTeams, mode, stadium, scratch, playerName = LoadOnlineConfig()?.Name ?? "", bind = Field("bind"), advertise = Field("advertise"),
                 port, invite = Field("invite").Trim() };
             var start = new ProcessStartInfo(P2pHelperPath)
             {

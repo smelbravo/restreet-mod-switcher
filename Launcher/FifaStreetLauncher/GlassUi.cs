@@ -353,7 +353,7 @@ public partial class LauncherForm
 
     private PlayerKey.Result ChangeOnlineName(string? name, string? address)
     {
-        if (launchingGame || gameRunning || AnyGameRunning()) return new(false, "Close the game first.");
+        if (P2pDirectActive || launchingGame || gameRunning || AnyGameRunning()) return new(false, "Close the game first.");
         if (inRoom) return new(false, "Leave your match room first.");
         if (LoadOnlineConfig() != null) return PlayerKey.SwitchName(OnlineFiles(), name);
         if (!File.Exists(exePathBox.Text.Trim())) return new(false, "Select your ReStreet executable first.");

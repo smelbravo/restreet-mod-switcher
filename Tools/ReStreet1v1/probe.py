@@ -1026,7 +1026,9 @@ def guest_server(stack, player):
 
 
 def launch(install, game_data, binaries, run, label, guest_offset, offline, local_port, session_fixture, invite_test,
-           server_ip=SERVER_IP, vpn_local=None, *, keyboard=False, source_bin=None, udp_relay=None, world_tour_save=None):
+           server_ip=SERVER_IP, vpn_local=None, *, keyboard=False, source_bin=None, udp_relay=None, world_tour_save=None,
+           player_name=None):
+    player_name = player_name or PLAYERS["AB".index(label)]
     client = run / label
     binary = binaries / label / "bin"
     (client / "saves").mkdir(parents=True)
@@ -1044,7 +1046,7 @@ def launch(install, game_data, binaries, run, label, guest_offset, offline, loca
             "session_id": "f57d829d05d942a2a33a9825df467ead",
             "room_code": "PROBE1",
             "role": "host" if label == "A" else "peer",
-            "player_name": f"VpnProbe{label}",
+            "player_name": player_name,
         }
         (client / "online-state" / "online-session.json").write_text(
             json.dumps(session), encoding="utf-8"
@@ -1082,7 +1084,7 @@ def launch(install, game_data, binaries, run, label, guest_offset, offline, loca
     if not offline:
         env.update({
             "FIFASTREET_SERVER": server_ip,
-            "FIFASTREET_PLAYER_NAME": f"VpnProbe{label}",
+            "FIFASTREET_PLAYER_NAME": player_name,
             "FIFASTREET_PLAYER_KEY": hashlib.sha256(f"local-test-{label}".encode()).hexdigest()[:32],
             "FIFASTREET_ONLINE_EXPERIMENT": "1",
             "FIFASTREET_ONLINE_ENDPOINT_PROBE": "1",
