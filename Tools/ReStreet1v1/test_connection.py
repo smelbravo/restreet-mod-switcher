@@ -320,10 +320,10 @@ class SessionTests(unittest.IsolatedAsyncioTestCase):
                                        advertise="", port=port)
                 if dynamic:
                     args.dynamic_match=True
-                    args.team=241
-                    args.allowed_teams={241,243}
-                    args.mode="sixes"
-                    args.stadium=1051
+                    args.team=0 if world_tour else 241
+                    args.allowed_teams={0} if world_tour else {241,243}
+                    args.mode="fives" if world_tour else "sixes"
+                    args.stadium=1047 if world_tour else 1051
                 if world_tour:
                     args.profile = Profile("vanilla", "", "Vanilla", run, (0, 0), "World Tour vs World Tour")
                 host = asyncio.create_task(tool.run_match("host", args, (), run, build))
@@ -350,12 +350,12 @@ class SessionTests(unittest.IsolatedAsyncioTestCase):
                                                     additional_headers=bad_headers):
                                 pass
                         self.assertEqual(invalid_team.exception.response.status_code, 422)
-                    guest = tool.run_match("guest", SimpleNamespace(local=False, invite=invite, dynamic_match=dynamic, team=243), (), run, build)
+                    guest = tool.run_match("guest", SimpleNamespace(local=False, invite=invite, dynamic_match=dynamic, team=0 if world_tour else 243), (), run, build)
                     await asyncio.wait_for(asyncio.gather(host, guest), 25)
                     self.assertEqual(passed, {0, 1, "TCP", "ping-0", "ping-1"})
                     if dynamic:
-                        self.assertEqual(seed.call_args.args[0], "sixes")
-                        self.assertEqual(seed.call_args.kwargs, {"stadium":1051,"host_team":241,"guest_team":243})
+                        self.assertEqual(seed.call_args.args[0], "fives" if world_tour else "sixes")
+                        self.assertEqual(seed.call_args.kwargs, {"stadium":1047,"host_team":0,"guest_team":0} if world_tour else {"stadium":1051,"host_team":241,"guest_team":243})
                     if world_tour:
                         self.assertEqual(seed.call_args.kwargs["host_team"], 0)
                         self.assertEqual(seed.call_args.kwargs["guest_team"], 0)
@@ -373,6 +373,9 @@ class SessionTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_dynamic_match_selection(self):
         await self.direct_exchange("127.0.0.1", dynamic=True)
+
+    async def test_dynamic_world_tour_selection(self):
+        await self.direct_exchange("127.0.0.1", world_tour=True, dynamic=True)
 
     async def test_real_direct_ipv6(self):
         if not socket.has_ipv6:

@@ -152,6 +152,7 @@ body.deck .old-only,body:not(.deck) .deck-only{display:none!important}
 #p2pDirect .p2p-invite-row{grid-template-columns:minmax(0,1fr) auto}
 #p2pDirect .p2p-match-row{grid-template-columns:minmax(0,1.3fr) minmax(0,.8fr) minmax(0,1.3fr) auto}
 #p2pDirect .spics{padding:0 0 7px}
+#p2pPics .spic{padding:0;color:#fff;text-align:left}
 #p2pDirect .p2p-stadium-label{color:var(--muted);font:700 11px Archivo;letter-spacing:1.9px;text-transform:uppercase}
 #p2pDirect .p2p-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 #p2pDirect .p2p-world{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:13px}
@@ -1990,7 +1991,7 @@ setInterval(() => {
 // Messages that arrived while the page was hidden could not scroll it: open Social at the newest one.
 document.querySelector('[data-p=p-social]').addEventListener('click', () => { $('msgs').scrollTop = $('msgs').scrollHeight; setTimeout(pollSocial, 50); });
 document.querySelector('[data-p=p-matches]').addEventListener('click', () => { setTimeout(pollSocial, 50); setTimeout(pollP2p, 50);
-  requestAnimationFrame(() => { const t = document.querySelector('.spic.on'); if (t) $('gPics').scrollLeft = t.offsetLeft - $('gPics').offsetLeft - 16; }); });
+  requestAnimationFrame(() => { const t = $('gPics').querySelector('.spic.on'); if (t) $('gPics').scrollLeft = t.offsetLeft - $('gPics').offsetLeft - 16; }); });
 document.querySelectorAll('.ptab').forEach(t => t.onclick = () => { document.querySelectorAll('.ptab').forEach(x => x.classList.toggle('on', x === t));
   document.querySelectorAll('.plist').forEach(l => l.style.display = l.id === t.dataset.t ? 'flex' : 'none'); });
 // Online / Away, picked in the profile card: kept on this PC and sent again when the server shows otherwise (a
@@ -2118,12 +2119,12 @@ const postMatch = () => {
   $('gTitle').value = ''; $('gPass').value = ''; endInvite();
 };
 $('gInvCancel').onclick = endInvite;
-const pickStadium = id => { $('gStadium').value = id; document.querySelectorAll('.spic').forEach(t => { const on = t.dataset.id === String(id); t.classList.toggle('on', on); t.setAttribute('aria-checked', on); t.tabIndex = on ? 0 : -1; }); };
+const pickStadium = id => { $('gStadium').value = id; $('gPics').querySelectorAll('.spic').forEach(t => { const on = t.dataset.id === String(id); t.classList.toggle('on', on); t.setAttribute('aria-checked', on); t.tabIndex = on ? 0 : -1; }); };
 $('gPostBtn').onclick = () => postMatch();
 $('gPics').innerHTML = Object.entries(STADIUMS).map(([id, n]) => '<div class="spic" role="radio" data-id="' + id + '" title="' + esc(n) + '"><img alt="" decoding="async" src="https://restreet.thumbs/' + id + '.png" onerror="if(this.dataset.r)this.remove();else{this.dataset.r=1;setTimeout(()=>this.src=this.src+\'?r\',15000)}"><span>' + esc(n) + '</span><button type="button" class="splay">' + ICO.play + '<span>Post match</span></button></div>').join('');
 $('gPics').onclick = e => { if (e.target.closest('.splay')) return postMatch(); const t = e.target.closest('.spic'); if (t) pickStadium(t.dataset.id); };
 $('gPics').onkeydown = e => {
-  const tiles = [...document.querySelectorAll('.spic')], i = tiles.findIndex(t => t.classList.contains('on'));
+  const tiles = [...$('gPics').querySelectorAll('.spic')], i = tiles.findIndex(t => t.classList.contains('on'));
   const step = {ArrowRight: 1, ArrowLeft: -1}[e.key];
   if (step) { e.preventDefault(); const t = tiles[Math.max(0, Math.min(tiles.length - 1, i + step))]; pickStadium(t.dataset.id); t.focus(); t.scrollIntoView({block: 'nearest', inline: 'nearest'}); }
   else if ((e.key === 'Enter' || e.key === ' ') && e.target.classList.contains('spic')) { e.preventDefault(); postMatch(); }
@@ -2277,6 +2278,7 @@ function selectMatchSection(section) {
   } else if (p2p) {
     showP2pTeam();
     renderDirectMatchup();
+    requestAnimationFrame(() => { const card = $('p2pPics').querySelector('.spic.on'); if (card) $('p2pPics').scrollLeft = card.offsetLeft - $('p2pPics').offsetLeft; });
     send({cmd: 'p2pDirect', action: 'info'});
     renderP2pMatches();
     pollP2p();
